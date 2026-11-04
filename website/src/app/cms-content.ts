@@ -97,6 +97,7 @@ export type CmsPageContent = {
 
 export const CMS_PAGE_STORAGE_KEY = "gathering-co-public-pages-v1";
 export const CMS_PAGE_EVENT = "gathering-co-public-pages-updated";
+export const CMS_PREVIEW_PAGE_STORAGE_KEY = "gathering-co-page-previews-v1";
 export const CMS_DESIGN_STORAGE_KEY = "gathering-co-site-design-v1";
 export const CMS_DESIGN_EVENT = "gathering-co-site-design-updated";
 
@@ -115,6 +116,32 @@ export function saveCmsPage(slug: string, page: CmsPageContent) {
   const pages = readCmsPages();
   pages[slug] = page;
   window.localStorage.setItem(CMS_PAGE_STORAGE_KEY, JSON.stringify(pages));
+  window.dispatchEvent(new Event(CMS_PAGE_EVENT));
+}
+
+export function readCmsPreviewPages(): Record<string, CmsPageContent> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(CMS_PREVIEW_PAGE_STORAGE_KEY) ?? "{}") as Record<string, CmsPageContent>;
+  } catch {
+    window.localStorage.removeItem(CMS_PREVIEW_PAGE_STORAGE_KEY);
+    return {};
+  }
+}
+
+export function saveCmsPreviewPage(slug: string, page: CmsPageContent) {
+  if (typeof window === "undefined") return;
+  const pages = readCmsPreviewPages();
+  pages[slug] = page;
+  window.localStorage.setItem(CMS_PREVIEW_PAGE_STORAGE_KEY, JSON.stringify(pages));
+  window.dispatchEvent(new Event(CMS_PAGE_EVENT));
+}
+
+export function clearCmsPreviewPage(slug: string) {
+  if (typeof window === "undefined") return;
+  const pages = readCmsPreviewPages();
+  delete pages[slug];
+  window.localStorage.setItem(CMS_PREVIEW_PAGE_STORAGE_KEY, JSON.stringify(pages));
   window.dispatchEvent(new Event(CMS_PAGE_EVENT));
 }
 

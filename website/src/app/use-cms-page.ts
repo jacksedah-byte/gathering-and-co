@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { CMS_PAGE_EVENT, readCmsPages, type CmsPageContent } from "./cms-content";
+import { CMS_PAGE_EVENT, readCmsPages, readCmsPreviewPages, type CmsPageContent } from "./cms-content";
+
+function readPage(slug: string): CmsPageContent | undefined {
+  const preview = new URLSearchParams(window.location.search).get("cmsPreview") === "1"
+    ? readCmsPreviewPages()[slug]
+    : undefined;
+  const page = preview ?? readCmsPages()[slug];
+  return preview ? { ...page, status: "Published" } : page;
+}
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange);
@@ -22,13 +30,13 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
 
   const serialized = useSyncExternalStore(
     subscribe,
-    () => (isMounted ? JSON.stringify(readCmsPages()[slug] ?? null) : "null"),
+    () => (isMounted ? JSON.stringify(readPage(slug) ?? null) : "null"),
     () => "null",
   );
 
   useEffect(() => {
     if (!isMounted) return;
-    const page = readCmsPages()[slug];
+    const page = readPage(slug);
     if (page?.status !== "Published") return;
 
     const previousTitle = document.title;

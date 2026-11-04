@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_CMS_DESIGN,
   readCmsDesign,
   readCmsPages,
+  saveCmsPreviewPage,
+  clearCmsPreviewPage,
   saveCmsDesign,
   saveCmsPage,
   type CmsDesignSettings,
   type CmsPageBlock,
   type CmsPageBlockType,
 } from "../cms-content";
-import CmsPageBuilder from "../cms-page-builder";
 
 type Section =
   | "Overview"
@@ -279,6 +280,45 @@ const icons: Record<Section, string> = {
   "Design & Identity": "◉",
 };
 
+const pageLayouts: Record<string, Omit<CmsPageBlock, "id">[]> = {
+  blank: [],
+  editorial: [
+    { type: "rich-text", eyebrow: "THE STORY", title: "Start with a clear point of view.", body: "Introduce the subject and what readers should understand." },
+    { type: "two-column", eyebrow: "IN CONTEXT", title: "The idea behind the work.", body: "Explain the central idea in a little more detail.", items: [{ body: "Add the supporting context, perspective, or detail in this column." }] },
+    { type: "quote", body: "Add a considered statement worth carrying forward.", eyebrow: "A guiding thought" },
+    { type: "callout", eyebrow: "CONTINUE THE CONVERSATION", title: "Bring the next idea to life.", body: "Invite visitors to take a clear next step.", linkLabel: "Start a conversation", linkUrl: "/contact" },
+  ],
+  service: [
+    { type: "rich-text", eyebrow: "THE SERVICE", title: "A clear outcome, thoughtfully delivered.", body: "Describe the need this service answers and how you approach it." },
+    { type: "card-grid", eyebrow: "CAPABILITIES", title: "What the work can include.", items: [{ label: "01", title: "Strategy", body: "Describe the planning and direction." }, { label: "02", title: "Experience", body: "Describe the guest and audience experience." }, { label: "03", title: "Delivery", body: "Describe the production and coordination." }] },
+    { type: "two-column", eyebrow: "HOW WE WORK", title: "Purpose before production.", body: "Explain the method and key decisions.", items: [{ body: "Share what collaboration with the team looks like." }] },
+    { type: "callout", eyebrow: "NEXT STEP", title: "Let’s talk about what you’re planning.", body: "Share a short invitation to start a project.", linkLabel: "Start a project", linkUrl: "/start-a-project" },
+  ],
+  caseStudy: [
+    { type: "stats", eyebrow: "AT A GLANCE", title: "The gathering in context.", items: [{ value: "01", label: "Add a verified outcome" }, { value: "02", label: "Add a second measure" }, { value: "03", label: "Add a third measure" }] },
+    { type: "two-column", eyebrow: "THE BRIEF", title: "What needed to happen.", body: "Explain the situation and the objective.", items: [{ body: "Describe the response, your role, and collaborators." }] },
+    { type: "image", eyebrow: "THE EXPERIENCE", title: "Show the room and the people.", body: "Add approved photography and a concise caption." },
+    { type: "card-grid", eyebrow: "DELIVERY", title: "The details that made it work.", items: [{ label: "01", title: "Programme", body: "Describe the programme and its flow." }, { label: "02", title: "People", body: "Describe speakers, guests, and collaborators." }] },
+    { type: "quote", body: "Add a verified participant or organiser reflection.", eyebrow: "A reflection" },
+  ],
+  platform: [
+    { type: "rich-text", eyebrow: "THE PLATFORM", title: "An idea people can return to.", body: "Explain the concept, its audience, and what it makes possible." },
+    { type: "card-grid", eyebrow: "THE EXPERIENCE", title: "How the gathering comes together.", items: [{ label: "01", title: "The conversation", body: "Describe the central theme." }, { label: "02", title: "The community", body: "Describe who it is for." }, { label: "03", title: "The format", body: "Describe how people take part." }] },
+    { type: "faq", eyebrow: "CURRENT STATUS", title: "A few useful details.", items: [{ question: "Is this platform confirmed?", answer: "State whether it is proposed, in development, or operating." }, { question: "Who is it for?", answer: "Describe the intended community." }] },
+    { type: "callout", eyebrow: "GET INVOLVED", title: "Interested in the idea?", body: "Invite a licensing, partnership, or community conversation.", linkLabel: "Contact the team", linkUrl: "/contact" },
+  ],
+};
+
+function makePageLayout(name: string): CmsPageBlock[] {
+  return (pageLayouts[name] ?? pageLayouts.editorial).map((block) => ({ ...block, id: crypto.randomUUID() })) as CmsPageBlock[];
+}
+
+function cmsSlugForRecord(record: ContentRecord) {
+  const rawSlug = record.slug || record.id;
+  const customPage = record.type === "Page" && !initialRecords.some((item) => item.id === record.id);
+  return customPage && !rawSlug.startsWith("pages/") ? `pages/${rawSlug}` : rawSlug;
+}
+
 export default function AdminPage() {
   const [activeSection, setActiveSection] = useState<Section>("Overview");
   const [records, setRecords] = useState<ContentRecord[]>(initialRecords);
@@ -289,6 +329,47 @@ export default function AdminPage() {
   const [saved, setSaved] = useState(false);
   const [editorTab, setEditorTab] = useState<"Content" | "Builder" | "SEO">("Content");
   const [design, setDesign] = useState<CmsDesignSettings>(DEFAULT_CMS_DESIGN);
+  const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
+  const [layoutPreset, setLayoutPreset] = useState("editorial");
+  const previewFrameRef = useRef<HTMLIFrameElement>(null);
+  const previewDraftSlugRef = useRef<string | null>(null);
+  const addBlock = (type: CmsPageBlockType) => {
+    const defaults: Record<CmsPageBlockType, Partial<CmsPageBlock>> = {
+      "rich-text": { eyebrow: "Section label", title: "A thoughtful heading", body: "Add your page copy here." },
+      image: { eyebrow: "Image description", title: "A visual moment", body: "Add a short caption or supporting copy." },
+      quote: { body: "Add a quote or statement.", eyebrow: "Attribution" },
+      callout: { eyebrow: "Next step", title: "Bring people together.", body: "Add a clear invitation.", linkLabel: "Start a conversation", linkUrl: "/contact" },
+      faq: { eyebrow: "Questions", title: "Frequently asked questions", items: [{ question: "Add a question", answer: "Add its answer." }] },
+      divider: {},
+      "card-grid": { eyebrow: "Selected work", title: "A few things we make possible.", items: [{ label: "01", title: "A gathering", body: "Describe this item." }] },
+      "two-column": { eyebrow: "Our perspective", title: "Start with a reason.", body: "Write the first column here.", items: [{ body: "Write the supporting second column here." }] },
+      stats: { eyebrow: "By the numbers", title: "A little perspective.", items: [{ value: "01", label: "Add a metric" }] },
+      video: { eyebrow: "Watch", title: "A moment from the gathering.", videoUrl: "" },
+    };
+    const block: CmsPageBlock = { id: crypto.randomUUID(), type, ...defaults[type] };
+    setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current);
+  };
+  useEffect(() => {
+    if (!showEditor || !editing) return;
+    const slug = cmsSlugForRecord(editing);
+    if (previewDraftSlugRef.current && previewDraftSlugRef.current !== slug) {
+      clearCmsPreviewPage(previewDraftSlugRef.current);
+    }
+    previewDraftSlugRef.current = slug;
+    const timer = window.setTimeout(() => saveCmsPreviewPage(slug, {
+      title: editing.title,
+      lead: editing.summary,
+      body: editing.body,
+      image: editing.image,
+      sections: editing.sections,
+      replaceDefaultSections: editing.replaceDefaultSections,
+      seoTitle: editing.seoTitle,
+      seoDescription: editing.seoDescription,
+      socialImage: editing.socialImage,
+      status: "Published",
+    }), 100);
+    return () => window.clearTimeout(timer);
+  }, [editing, showEditor]);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -381,6 +462,8 @@ export default function AdminPage() {
               : activeSection === "Insights"
                 ? "Article"
                 : "Page";
+    const starter = activeSection === "Services" ? "service" : activeSection === "Experiences" ? "caseStudy" : activeSection === "Platforms" ? "platform" : "editorial";
+    setLayoutPreset(starter);
     setEditing({
       id,
       slug: type === "Page" ? `pages/${id}` : undefined,
@@ -388,27 +471,12 @@ export default function AdminPage() {
       type,
       status: "Draft",
       updated: "Just now",
+      sections: makePageLayout(starter),
+      replaceDefaultSections: true,
     });
     setShowEditor(true);
     setSaved(false);
     setEditorTab("Content");
-  };
-
-  const addBlock = (type: CmsPageBlockType) => {
-    const defaults: Record<CmsPageBlockType, Partial<CmsPageBlock>> = {
-      "rich-text": { eyebrow: "Section label", title: "A thoughtful heading", body: "Add your page copy here." },
-      image: { eyebrow: "Image description", title: "A visual moment", body: "Add a short caption or supporting copy." },
-      quote: { body: "Add a quote or statement.", eyebrow: "Attribution" },
-      callout: { eyebrow: "Next step", title: "Bring people together.", body: "Add a clear invitation.", linkLabel: "Start a conversation", linkUrl: "/contact" },
-      faq: { eyebrow: "Questions", title: "Frequently asked questions", items: [{ question: "Add a question", answer: "Add its answer." }] },
-      divider: {},
-      "card-grid": { eyebrow: "Selected work", title: "A few things we make possible.", items: [{ label: "01", title: "A gathering", body: "Describe this item." }] },
-      "two-column": { eyebrow: "Our perspective", title: "Start with a reason.", body: "Write the first column here.", items: [{ body: "Write the supporting second column here." }] },
-      stats: { eyebrow: "By the numbers", title: "A little perspective.", items: [{ value: "01", label: "Add a metric" }] },
-      video: { eyebrow: "Watch", title: "A moment from the gathering.", videoUrl: "" },
-    };
-    const block: CmsPageBlock = { id: crypto.randomUUID(), type, ...defaults[type] };
-    setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current);
   };
 
   const updateBlock = (id: string, patch: Partial<CmsPageBlock>) => {
@@ -439,9 +507,7 @@ export default function AdminPage() {
   const saveRecord = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing || !editing.title.trim()) return;
-    const rawSlug = editing.slug || editing.id;
-    const isCustomPage = editing.type === "Page" && !initialRecords.some((record) => record.id === editing.id);
-    const slug = isCustomPage && !rawSlug.startsWith("pages/") ? `pages/${rawSlug}` : rawSlug;
+    const slug = cmsSlugForRecord(editing);
     if (records.some((record) => record.id !== editing.id && record.slug === slug)) {
       window.alert("That page slug is already in use.");
       return;
@@ -465,9 +531,78 @@ export default function AdminPage() {
       socialImage: updated.socialImage,
       status: updated.status === "Published" ? "Published" : "Draft",
     });
+    clearCmsPreviewPage(slug);
+    previewDraftSlugRef.current = null;
     setShowEditor(false);
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2400);
+  };
+
+  const closeEditor = () => {
+    if (editing) clearCmsPreviewPage(cmsSlugForRecord(editing));
+    previewDraftSlugRef.current = null;
+    setShowEditor(false);
+  };
+
+  const importCurrentLayout = () => {
+    const document = previewFrameRef.current?.contentDocument;
+    const root = document?.querySelector("main");
+    if (!root) return;
+    const elements = [...root.querySelectorAll<HTMLElement>([
+      ":scope > section:not(.reference-hero)",
+      ":scope > .reference-subpage-body > section",
+    ].join(","))];
+    const imported = elements.map((element): CmsPageBlock | undefined => {
+      const title = element.querySelector("h2, h3")?.textContent?.trim() ?? "";
+      const eyebrow = element.querySelector(".reference-kicker, .eyebrow")?.textContent?.trim() ?? "";
+      const questions = [...element.querySelectorAll("details")].map((detail) => ({
+        question: detail.querySelector("summary")?.textContent?.trim() ?? "",
+        answer: detail.querySelector("p")?.textContent?.trim() ?? "",
+      }));
+      const cards = [...element.querySelectorAll<HTMLElement>(".experience-card, .process-card, .platform-chip, .route-card, .capability-row, .service-row, .service-tab, .principle-line, .principle-row, .process-row, .purpose-row, .platform-feature, .route-list-item, .leader-tile")];
+      const imageElement = element.querySelector<HTMLElement>(".reference-cta-photo, .experience-photo, .project-art, .service-detail-photo, .subpage-photo img");
+      const image = imageElement?.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1]
+        ?? imageElement?.getAttribute("src")
+        ?? element.querySelector<HTMLImageElement>("img")?.src;
+      const body = [...element.querySelectorAll("p")]
+        .filter((paragraph) => !paragraph.closest("article"))
+        .map((paragraph) => paragraph.textContent?.trim())
+        .filter(Boolean)
+        .join("\n\n");
+      const id = crypto.randomUUID();
+      if (questions.length) return { id, type: "faq", eyebrow, title, items: questions };
+      if (cards.length) return {
+        id,
+        type: "card-grid",
+        eyebrow,
+        title,
+        items: cards.map((card, index) => ({
+          label: card.querySelector(".experience-tag, .platform-chip-index, .process-card-number, .experience-card-number, .purpose-index")?.textContent?.trim() ?? String(index + 1).padStart(2, "0"),
+          title: card.querySelector("h2, h3, h4, .platform-chip-title, .capability-title")?.textContent?.trim() ?? card.querySelector("p")?.textContent?.trim() ?? "",
+          body: [...card.querySelectorAll("p")].map((paragraph) => paragraph.textContent?.trim()).filter(Boolean).join("\n\n") || card.textContent?.trim() || "",
+        })),
+      };
+      if (element.querySelector("blockquote")) return { id, type: "quote", eyebrow, title, body: element.querySelector("blockquote")?.textContent?.trim() };
+      if (element.querySelector("video, .film-placeholder, .subpage-video")) return { id, type: "video", eyebrow, title, body };
+      if (element.matches(".reference-cta, .route-cta, .story-ambition, .route-banner, .service-next")) {
+        const action = element.querySelector<HTMLAnchorElement>("a");
+        return { id, type: "callout", eyebrow, title, body, linkLabel: action?.textContent?.trim(), linkUrl: action?.getAttribute("href") ?? undefined };
+      }
+      if (!title && !body) return undefined;
+      if (element.querySelector(".subpage-media-grid, figure, .film-placeholder")) return { id, type: "image", eyebrow, title, body, image };
+      return { id, type: "rich-text", eyebrow, title, body };
+    }).filter((block): block is CmsPageBlock => Boolean(block));
+
+    if (!imported.length) {
+      window.alert("This page has no importable content sections. Add a section from the builder instead.");
+      return;
+    }
+    setEditing((current) => current ? { ...current, sections: imported, replaceDefaultSections: true } : current);
+  };
+
+  const previewPath = (record: ContentRecord) => {
+    const slug = cmsSlugForRecord(record);
+    return slug === "home" ? "/" : `/${slug.replace(/^\/+/, "")}`;
   };
 
   const togglePublish = (record: ContentRecord) => {
@@ -1094,7 +1229,7 @@ export default function AdminPage() {
           className="editor-backdrop"
           role="presentation"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowEditor(false);
+            if (event.target === event.currentTarget) closeEditor();
           }}
         >
           <section
@@ -1114,7 +1249,7 @@ export default function AdminPage() {
               </div>
               <button
                 aria-label="Close editor"
-                onClick={() => setShowEditor(false)}
+                onClick={closeEditor}
               >
                 ×
               </button>
@@ -1122,7 +1257,8 @@ export default function AdminPage() {
             <div className="editor-tabs" role="tablist" aria-label="Page editor">
               {(["Content", "Builder", "SEO"] as const).map((tab) => <button type="button" role="tab" aria-selected={editorTab === tab} className={editorTab === tab ? "editor-tab-active" : ""} key={tab} onClick={() => setEditorTab(tab)}>{tab}{tab === "Builder" && <span>{editing.sections?.length ?? 0}</span>}</button>)}
             </div>
-            <form onSubmit={saveRecord}>
+            <div className="editor-workspace-grid">
+            <form className="editor-form" onSubmit={saveRecord}>
               {editorTab === "Content" && <div className="editor-fields">
                 <label>Title<input autoFocus required value={editing.title} onChange={(event) => setEditing({ ...editing, title: event.target.value })} /></label>
                 <label>Page URL slug<input required={editing.type === "Page"} value={editing.slug ?? ""} onChange={(event) => setEditing({ ...editing, slug: event.target.value })} placeholder={editing.type === "Page" ? "pages/about-us or our-story" : "Optional route key"} /><small>Existing routes use their current path. New pages publish at /pages/your-slug.</small></label>
@@ -1134,7 +1270,13 @@ export default function AdminPage() {
                 <div className="editor-note">Published content updates the matching public route in this browser. Drafts stay private here; database and authentication are not connected.</div>
               </div>}
               {editorTab === "Builder" && <div className="cms-builder-editor">
-                <div className="builder-intro"><div><p className="admin-kicker">VISUAL PAGE BUILDER</p><h3>Compose the page</h3><p>Add and order sections. Published pages use the site&apos;s existing visual system.</p></div><label className="builder-replace-toggle"><input type="checkbox" checked={editing.replaceDefaultSections ?? false} onChange={(event) => setEditing({ ...editing, replaceDefaultSections: event.target.checked })} /><span><b>Use builder as full page body</b><small>Replace the coded page sections after the hero.</small></span></label></div>
+                <div className="builder-intro"><div><p className="admin-kicker">VISUAL PAGE BUILDER</p><h3>Build the whole page</h3><p>Start from a page layout or import this route’s existing sections. Preview updates as you edit.</p></div><label className="builder-replace-toggle"><input type="checkbox" checked={editing.replaceDefaultSections ?? false} onChange={(event) => setEditing({ ...editing, replaceDefaultSections: event.target.checked })} /><span><b>Use builder sections on publish</b><small>Replace the coded page content after the hero.</small></span></label></div>
+                <div className="builder-preset-bar">
+                  <label>Start with a page layout<select value={layoutPreset} onChange={(event) => setLayoutPreset(event.target.value)}><option value="editorial">Editorial / about</option><option value="service">Service page</option><option value="caseStudy">Experience / case study</option><option value="platform">Platform / event</option><option value="blank">Blank canvas</option></select></label>
+                  <button type="button" className="admin-secondary" onClick={() => setEditing({ ...editing, sections: makePageLayout(layoutPreset), replaceDefaultSections: true })}>Load layout</button>
+                  <button type="button" className="builder-import-current" onClick={importCurrentLayout}>Import this page’s content</button>
+                  <span>{editing.sections?.length ?? 0} sections · changes preview live</span>
+                </div>
                 <div className="builder-layout">
                   <div className="builder-controls">
                     <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
@@ -1157,7 +1299,6 @@ export default function AdminPage() {
                     </article>)}
                     {!editing.sections?.length && <div className="builder-empty">Add a section to begin. Your existing page stays intact until you enable the full-page body option.</div>}
                   </div>
-                  <aside className="builder-preview-wrap"><div className="builder-preview-label"><span>PAGE PREVIEW</span><Link href={editing.type === "Page" && editing.slug ? `/${editing.slug.startsWith("pages/") ? editing.slug : `pages/${editing.slug}`}` : editing.slug ? `/${editing.slug}` : "/"} target="_blank">Open page ↗</Link></div><div className="builder-preview reference-site"><div className="builder-preview-hero" style={{ backgroundImage: editing.image ? `linear-gradient(90deg, rgba(31,57,84,.92), rgba(31,57,84,.28)), url("${editing.image}")` : undefined }}><p className="reference-kicker">The Gathering & Co.</p><h2>{editing.title || "Page title"}</h2><p>{editing.summary || "Your introduction will appear here."}</p></div>{editing.sections?.length ? <CmsPageBuilder sections={editing.sections} /> : <p className="builder-preview-placeholder">Add sections to preview your page.</p>}</div></aside>
                 </div>
               </div>}
               {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><label>Social sharing image URL<input type="url" value={editing.socialImage ?? ""} onChange={(event) => setEditing({ ...editing, socialImage: event.target.value })} placeholder={editing.image || "https://example.com/social-image.jpg"} /></label><p className="editor-note">Metadata is updated in this browser preview when the page is published.</p></div>}
@@ -1165,7 +1306,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   className="admin-secondary"
-                  onClick={() => setShowEditor(false)}
+                  onClick={closeEditor}
                 >
                   Cancel
                 </button>
@@ -1174,6 +1315,26 @@ export default function AdminPage() {
                 </button>
               </div>
             </form>
+            <aside className={`builder-preview-wrap builder-preview-${previewViewport}`}>
+              <div className="builder-preview-toolbar">
+                <div className="builder-viewport-switch" role="group" aria-label="Preview size">
+                  <button type="button" aria-pressed={previewViewport === "desktop"} onClick={() => setPreviewViewport("desktop")}>Desktop</button>
+                  <button type="button" aria-pressed={previewViewport === "mobile"} onClick={() => setPreviewViewport("mobile")}>Mobile</button>
+                </div>
+                <button type="button" className="builder-import-layout" onClick={importCurrentLayout}>Import current page content</button>
+                <Link href={previewPath(editing)} target="_blank" rel="noreferrer">Open page ↗</Link>
+              </div>
+              <div className={`builder-preview-canvas builder-preview-canvas-${previewViewport}`}>
+                <iframe
+                  key={`${editing.slug || editing.id}-${previewViewport}`}
+                  ref={previewFrameRef}
+                  className={`builder-live-frame builder-live-frame-${previewViewport}`}
+                  title={`Live preview of ${editing.title || "untitled page"}`}
+                  src={`${previewPath(editing)}?cmsPreview=1`}
+                />
+              </div>
+            </aside>
+            </div>
           </section>
         </div>
       )}
