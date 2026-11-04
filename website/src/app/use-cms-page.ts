@@ -26,6 +26,38 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
     () => "null",
   );
 
+  useEffect(() => {
+    if (!isMounted) return;
+    const page = readCmsPages()[slug];
+    if (page?.status !== "Published") return;
+
+    const previousTitle = document.title;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const previousDescription = description?.content;
+    const socialImage = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+    const previousSocialImage = socialImage?.content;
+    let createdSocialImage: HTMLMetaElement | undefined;
+
+    if (page.seoTitle) document.title = page.seoTitle;
+    if (page.seoDescription && description) description.content = page.seoDescription;
+    if (page.socialImage) {
+      const meta = socialImage ?? document.createElement("meta");
+      if (!socialImage) {
+        meta.setAttribute("property", "og:image");
+        document.head.append(meta);
+        createdSocialImage = meta;
+      }
+      meta.content = page.socialImage;
+    }
+
+    return () => {
+      document.title = previousTitle;
+      if (description && previousDescription !== undefined) description.content = previousDescription;
+      if (socialImage && previousSocialImage !== undefined) socialImage.content = previousSocialImage;
+      createdSocialImage?.remove();
+    };
+  }, [isMounted, serialized, slug]);
+
   if (!isMounted) return undefined;
   const value = JSON.parse(serialized) as CmsPageContent | null;
   return value ?? undefined;

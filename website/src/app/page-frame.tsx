@@ -6,6 +6,7 @@ import Link from "next/link";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
 import { useCmsPage } from "./use-cms-page";
+import CmsPageBuilder from "./cms-page-builder";
 
 export type PageFrameProps = {
   section: string;
@@ -75,15 +76,17 @@ export default function PageFrame({ section, title, description, children, pageK
         <div className="hero-bottom-label"><span>GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER</span><span>NAIROBI / KE</span></div>
       </section>
       <div className={`reference-sheet route-body reference-subpage-body reference-subpage-body-${pageKey.split("/")[0]}`}>
-        {paragraphs.length ? <div className="cms-page-body">{paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}</div> : children}
-        {hasMedia && <section className="subpage-visuals" aria-label="Photo and video media placeholders">
+        {isPublished && cmsPage.replaceDefaultSections ? <CmsPageBuilder sections={cmsPage.sections ?? []} /> : <>
+          {paragraphs.length ? <div className="cms-page-body">{paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}</div> : children}
+          {hasMedia && <section className="subpage-visuals" aria-label="Photo and video media placeholders">
           <div className="subpage-visuals-heading"><div><p className="reference-kicker">Visual story · {section}</p><h2>Show what this gathering <em>feels like.</em></h2></div><p>Illustrative media only. Replace with approved company photographs and video before publication.</p></div>
           <div className="subpage-media-grid">
             <figure className="subpage-photo subpage-photo-primary"><Image src={primaryImage.src} alt={primaryImage.alt} fill sizes="(max-width: 700px) 90vw, 55vw" /><figcaption>Illustrative image · replace with approved photography</figcaption></figure>
             <figure className="subpage-photo subpage-photo-secondary"><Image src={secondaryImage.src} alt={secondaryImage.alt} fill sizes="(max-width: 700px) 45vw, 35vw" /><figcaption>Illustrative image · not a company project</figcaption></figure>
             <div className="subpage-video" role="img" aria-label="Video placeholder for approved event footage"><span className="subpage-video-play" aria-hidden="true">▶</span><p className="reference-kicker">Video placeholder</p><p>Add approved event film or behind-the-scenes footage</p><small>NO VIDEO PROVIDED</small></div>
           </div>
-        </section>}
+          </section>}
+        </>}
       </div>
     </main>
     <SiteFooter />

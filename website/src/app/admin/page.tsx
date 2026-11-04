@@ -2,7 +2,17 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { saveCmsPage } from "../cms-content";
+import {
+  DEFAULT_CMS_DESIGN,
+  readCmsDesign,
+  readCmsPages,
+  saveCmsDesign,
+  saveCmsPage,
+  type CmsDesignSettings,
+  type CmsPageBlock,
+  type CmsPageBlockType,
+} from "../cms-content";
+import CmsPageBuilder from "../cms-page-builder";
 
 type Section =
   | "Overview"
@@ -14,7 +24,8 @@ type Section =
   | "Our Team"
   | "Insights"
   | "Enquiries"
-  | "Settings";
+  | "Settings"
+  | "Design & Identity";
 type RecordState = "Published" | "Draft" | "In development" | "Review";
 type ContentRecord = {
   id: string;
@@ -27,6 +38,11 @@ type ContentRecord = {
   summary?: string;
   body?: string;
   image?: string;
+  sections?: CmsPageBlock[];
+  replaceDefaultSections?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  socialImage?: string;
 };
 
 const serviceSlugs = [
@@ -52,7 +68,7 @@ const initialRecords: ContentRecord[] = [
     slug: "what-we-do",
     title: "What We Do",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   {
@@ -60,7 +76,7 @@ const initialRecords: ContentRecord[] = [
     slug: "experiences",
     title: "Experiences & Work",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   {
@@ -68,7 +84,7 @@ const initialRecords: ContentRecord[] = [
     slug: "platforms",
     title: "Our Platforms",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   {
@@ -76,7 +92,7 @@ const initialRecords: ContentRecord[] = [
     slug: "our-story",
     title: "Our Story",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   {
@@ -84,7 +100,7 @@ const initialRecords: ContentRecord[] = [
     slug: "our-team",
     title: "Our Team",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   {
@@ -92,7 +108,7 @@ const initialRecords: ContentRecord[] = [
     slug: "insights",
     title: "Insights",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   {
@@ -100,7 +116,7 @@ const initialRecords: ContentRecord[] = [
     slug: "contact",
     title: "Contact",
     type: "Page",
-    status: "Draft",
+    status: "Published",
     updated: "Today",
   },
   ...[
@@ -131,7 +147,7 @@ const initialRecords: ContentRecord[] = [
     slug,
     title,
     type: "Page",
-    status: "Draft" as const,
+    status: "Published" as const,
     updated: "Today",
   })),
   ...[
@@ -247,6 +263,7 @@ const sections: Section[] = [
   "Insights",
   "Enquiries",
   "Settings",
+  "Design & Identity",
 ];
 const icons: Record<Section, string> = {
   Overview: "⌂",
@@ -259,6 +276,7 @@ const icons: Record<Section, string> = {
   Insights: "≡",
   Enquiries: "↗",
   Settings: "⚙",
+  "Design & Identity": "◉",
 };
 
 export default function AdminPage() {
@@ -269,16 +287,40 @@ export default function AdminPage() {
   const [editing, setEditing] = useState<ContentRecord | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [editorTab, setEditorTab] = useState<"Content" | "Builder" | "SEO">("Content");
+  const [design, setDesign] = useState<CmsDesignSettings>(DEFAULT_CMS_DESIGN);
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const stored = window.localStorage.getItem("gathering-co-admin-preview");
+      setDesign(readCmsDesign());
+      const publicPages = readCmsPages();
+      const hydrateRecord = (record: ContentRecord): ContentRecord => {
+        const page = record.slug ? publicPages[record.slug] : undefined;
+        if (!page) return record;
+        return {
+          ...record,
+          title: page.title ?? record.title,
+          summary: page.lead ?? record.summary,
+          body: page.body,
+          image: page.image,
+          sections: page.sections,
+          replaceDefaultSections: page.replaceDefaultSections,
+          seoTitle: page.seoTitle,
+          seoDescription: page.seoDescription,
+          socialImage: page.socialImage,
+          status: page.status ?? record.status,
+        };
+      };
       if (stored) {
         try {
-          setRecords(JSON.parse(stored) as ContentRecord[]);
+          setRecords((JSON.parse(stored) as ContentRecord[]).map(hydrateRecord));
         } catch {
           window.localStorage.removeItem("gathering-co-admin-preview");
+          setRecords(initialRecords.map(hydrateRecord));
         }
+      } else {
+        setRecords(initialRecords.map(hydrateRecord));
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -349,12 +391,57 @@ export default function AdminPage() {
     });
     setShowEditor(true);
     setSaved(false);
+    setEditorTab("Content");
+  };
+
+  const addBlock = (type: CmsPageBlockType) => {
+    const defaults: Record<CmsPageBlockType, Partial<CmsPageBlock>> = {
+      "rich-text": { eyebrow: "Section label", title: "A thoughtful heading", body: "Add your page copy here." },
+      image: { eyebrow: "Image description", title: "A visual moment", body: "Add a short caption or supporting copy." },
+      quote: { body: "Add a quote or statement.", eyebrow: "Attribution" },
+      callout: { eyebrow: "Next step", title: "Bring people together.", body: "Add a clear invitation.", linkLabel: "Start a conversation", linkUrl: "/contact" },
+      faq: { eyebrow: "Questions", title: "Frequently asked questions", items: [{ question: "Add a question", answer: "Add its answer." }] },
+      divider: {},
+      "card-grid": { eyebrow: "Selected work", title: "A few things we make possible.", items: [{ label: "01", title: "A gathering", body: "Describe this item." }] },
+      "two-column": { eyebrow: "Our perspective", title: "Start with a reason.", body: "Write the first column here.", items: [{ body: "Write the supporting second column here." }] },
+      stats: { eyebrow: "By the numbers", title: "A little perspective.", items: [{ value: "01", label: "Add a metric" }] },
+      video: { eyebrow: "Watch", title: "A moment from the gathering.", videoUrl: "" },
+    };
+    const block: CmsPageBlock = { id: crypto.randomUUID(), type, ...defaults[type] };
+    setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current);
+  };
+
+  const updateBlock = (id: string, patch: Partial<CmsPageBlock>) => {
+    setEditing((current) => current ? {
+      ...current,
+      sections: (current.sections ?? []).map((block) => block.id === id ? { ...block, ...patch } : block),
+    } : current);
+  };
+
+  const moveBlock = (index: number, direction: -1 | 1) => {
+    setEditing((current) => {
+      if (!current?.sections) return current;
+      const target = index + direction;
+      if (target < 0 || target >= current.sections.length) return current;
+      const sections = [...current.sections];
+      [sections[index], sections[target]] = [sections[target], sections[index]];
+      return { ...current, sections };
+    });
+  };
+
+  const saveDesign = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    saveCmsDesign(design);
+    setSaved(true);
+    window.setTimeout(() => setSaved(false), 2400);
   };
 
   const saveRecord = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing || !editing.title.trim()) return;
-    const slug = editing.slug || editing.id;
+    const rawSlug = editing.slug || editing.id;
+    const isCustomPage = editing.type === "Page" && !initialRecords.some((record) => record.id === editing.id);
+    const slug = isCustomPage && !rawSlug.startsWith("pages/") ? `pages/${rawSlug}` : rawSlug;
     if (records.some((record) => record.id !== editing.id && record.slug === slug)) {
       window.alert("That page slug is already in use.");
       return;
@@ -371,6 +458,11 @@ export default function AdminPage() {
       lead: updated.summary,
       body: updated.body,
       image: updated.image,
+      sections: updated.sections,
+      replaceDefaultSections: updated.replaceDefaultSections,
+      seoTitle: updated.seoTitle,
+      seoDescription: updated.seoDescription,
+      socialImage: updated.socialImage,
       status: updated.status === "Published" ? "Published" : "Draft",
     });
     setShowEditor(false);
@@ -393,6 +485,11 @@ export default function AdminPage() {
         lead: updated.summary,
         body: updated.body,
         image: updated.image,
+        sections: record.sections,
+        replaceDefaultSections: record.replaceDefaultSections,
+        seoTitle: record.seoTitle,
+        seoDescription: record.seoDescription,
+        socialImage: record.socialImage,
         status: status === "Published" ? "Published" : "Draft",
       });
     }
@@ -480,7 +577,7 @@ export default function AdminPage() {
                   </p>
                 </div>
                 <button className="admin-primary" onClick={createRecord}>
-                  ＋ Create content
+                  + Create content
                 </button>
               </div>
               <div className="preview-notice">
@@ -655,6 +752,7 @@ export default function AdminPage() {
                     setEditing(
                       records.find((record) => record.id === "home") ?? null,
                     );
+                    setEditorTab("Content");
                     setShowEditor(true);
                   }}
                 >
@@ -664,9 +762,8 @@ export default function AdminPage() {
               <div className="preview-notice">
                 <span>i</span>
                 <p>
-                  Homepage section ordering and media are visual preview
-                  controls only; the public site is currently maintained in
-                  code.
+                  Edit hero content in Content, or replace the coded sections
+                  with your own ordered layout in Page Builder.
                 </p>
               </div>
               <section className="admin-box home-editor-list">
@@ -689,21 +786,132 @@ export default function AdminPage() {
                     <span className="home-enabled">Visible</span>
                     <button
                       onClick={() => {
-                        setEditing({
-                          id: `section-${index}`,
-                          title: section,
-                          type: "Page section",
-                          status: "Published",
-                          updated: "Today",
-                        });
+                        setEditing(records.find((record) => record.id === "home") ?? null);
+                        setEditorTab(index === 0 ? "Content" : "Builder");
                         setShowEditor(true);
                       }}
                     >
-                      Edit ↗
+                      Open editor ↗
                     </button>
                   </div>
                 ))}
               </section>
+            </>
+          ) : activeSection === "Design & Identity" ? (
+            <>
+              <div className="admin-page-title">
+                <div>
+                  <p className="admin-kicker">PUBLIC WEBSITE</p>
+                  <h1>Design & identity</h1>
+                  <p className="admin-title-sub">Shape the visual system shared by every published page.</p>
+                </div>
+                <button className="admin-secondary" type="button" onClick={() => setDesign(DEFAULT_CMS_DESIGN)}>Reset to defaults</button>
+              </div>
+              <div className="preview-notice">
+                <span>i</span>
+                <p><b>Browser-local preview.</b> Applied changes update the public site in this browser. Uploaded favicon images are stored locally in this browser only.</p>
+              </div>
+              <form className="design-workspace" onSubmit={saveDesign}>
+                <section className="admin-box design-preview" style={{
+                  "--preview-paper": design.paper,
+                  "--preview-ink": design.ink,
+                  "--preview-accent": design.accent,
+                  "--preview-dark": design.dark,
+                  "--preview-font": `\"${design.font}\", sans-serif`,
+                  "--preview-display-font": `\"${design.displayFont}\", sans-serif`,
+                  "--preview-radius": `${design.cornerRadius}px`,
+                } as React.CSSProperties}>
+                  <div className="design-preview-bar"><span>LIVE STYLE SAMPLE</span><span style={design.logoImageUrl ? { backgroundImage: `url("${design.logoImageUrl}")` } : undefined}>{design.logoImageUrl ? "" : design.logoMark || "TG"}</span></div>
+                  <div className="design-preview-body">
+                    <p className="reference-kicker">The Gathering & Co.</p>
+                    <h2>Make room for <em>good things.</em></h2>
+                    <p>Purposeful gatherings begin with a reason, and grow through people.</p>
+                    <span>Start a conversation <b>↗</b></span>
+                  </div>
+                </section>
+                <section className="admin-box design-panel">
+                  <div className="admin-box-heading"><div><p className="admin-kicker">01 / BRAND PALETTE</p><h2>Color system</h2></div></div>
+                  <div className="design-color-grid">
+                    {([
+                      ["paper", "Page background"],
+                      ["paperDeep", "Soft background"],
+                      ["ink", "Primary text"],
+                      ["muted", "Supporting text"],
+                      ["accent", "Accent color"],
+                      ["accentSoft", "Soft accent"],
+                      ["dark", "Dark background"],
+                      ["darkAlt", "Alternate dark"],
+                    ] as const).map(([key, label]) => (
+                      <label className="design-color-field" key={key}>
+                        <span className="design-swatch" style={{ backgroundColor: design[key] }} />
+                        <span>{label}<small>{design[key]}</small></span>
+                        <input aria-label={label} type="color" value={design[key]} onChange={(event) => setDesign({ ...design, [key]: event.target.value })} />
+                      </label>
+                    ))}
+                  </div>
+                </section>
+                <section className="admin-box design-panel">
+                  <div className="admin-box-heading"><div><p className="admin-kicker">02 / TYPOGRAPHY & LAYOUT</p><h2>Type and proportion</h2></div></div>
+                  <div className="design-controls-grid">
+                    <label>Body font<select value={design.font} onChange={(event) => setDesign({ ...design, font: event.target.value })}><option>Host Grotesk</option><option>Open Sans</option><option>Montserrat</option><option>DM Serif Display</option><option>Georgia</option><option>Arial</option></select></label>
+                    <label>Display font<select value={design.displayFont} onChange={(event) => setDesign({ ...design, displayFont: event.target.value })}><option>Host Grotesk</option><option>DM Serif Display</option><option>Open Sans</option><option>Montserrat</option><option>Georgia</option><option>Arial</option></select></label>
+                    <label>Content width <output>{design.contentWidth}px</output><input type="range" min="880" max="1500" step="20" value={design.contentWidth} onChange={(event) => setDesign({ ...design, contentWidth: Number(event.target.value) })} /></label>
+                    <label>Corner radius <output>{design.cornerRadius}px</output><input type="range" min="0" max="40" step="1" value={design.cornerRadius} onChange={(event) => setDesign({ ...design, cornerRadius: Number(event.target.value) })} /></label>
+                  </div>
+                </section>
+                <section className="admin-box design-panel">
+                  <div className="admin-box-heading"><div><p className="admin-kicker">03 / SITE IDENTITY</p><h2>Logo mark and browser icon</h2></div></div>
+                  <div className="design-identity-grid">
+                    <label>Navigation logo mark<input maxLength={3} value={design.logoMark} onChange={(event) => setDesign({ ...design, logoMark: event.target.value })} placeholder="Leave blank to use the woven mark" /><small>Enter up to three characters, or choose a mark below.</small></label>
+                    <div className="design-mark-options" aria-label="Logo mark presets">{["TG", "✳", "◉", "&", ""].map((mark, index) => <button type="button" className={design.logoMark === mark ? "design-mark-active" : ""} key={`${mark}-${index}`} aria-label={mark || "Use original woven mark"} onClick={() => setDesign({ ...design, logoMark: mark })}>{mark || "Original"}</button>)}</div>
+                    <label>Navigation logo image URL<input type="url" value={design.logoImageUrl.startsWith("data:") ? "" : design.logoImageUrl} onChange={(event) => setDesign({ ...design, logoImageUrl: event.target.value })} placeholder="https://example.com/logo-mark.png" /><small>A transparent square PNG, SVG, or WebP works best.</small></label>
+                    <label>Or upload a logo icon<input type="file" accept="image/png,image/svg+xml,image/webp" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 512_000) {
+                        window.alert("Choose a logo image smaller than 500 KB.");
+                        event.target.value = "";
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => setDesign((current) => ({ ...current, logoImageUrl: String(reader.result) }));
+                      reader.readAsDataURL(file);
+                    }} /><small>Stored in this browser only; maximum file size 500 KB.</small></label>
+                    <button className="design-remove-logo" type="button" disabled={!design.logoImageUrl} onClick={() => setDesign({ ...design, logoImageUrl: "" })}>Remove logo image</button>
+                    <label className="design-favicon-field">Favicon image URL<input type="url" value={design.faviconUrl.startsWith("data:") ? "" : design.faviconUrl} onChange={(event) => setDesign({ ...design, faviconUrl: event.target.value })} placeholder="https://example.com/favicon.png" /><small>PNG, SVG, ICO, or another browser-supported icon URL.</small></label>
+                    <label className="design-favicon-field">Or choose an icon file<input type="file" accept="image/png,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,image/webp" onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      if (file.size > 512_000) {
+                        window.alert("Choose a favicon smaller than 500 KB.");
+                        event.target.value = "";
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onload = () => setDesign((current) => ({ ...current, faviconUrl: String(reader.result) }));
+                      reader.readAsDataURL(file);
+                    }} /><small>Files are stored in this browser. Keep the image under 500 KB.</small></label>
+                    <div className="favicon-preview" aria-label="Favicon preview"><span className="favicon-preview-icon" style={design.faviconUrl ? { backgroundImage: `url("${design.faviconUrl}")` } : undefined}>{design.faviconUrl ? "" : design.logoMark || "TG"}</span><span>Gathering & Co.</span><button type="button" disabled={!design.faviconUrl} onClick={() => setDesign({ ...design, faviconUrl: "" })}>Remove favicon</button></div>
+                  </div>
+                </section>
+                <section className="admin-box design-panel design-navigation-panel">
+                  <div className="admin-box-heading"><div><p className="admin-kicker">04 / GLOBAL CONTENT</p><h2>Navigation and footer</h2></div></div>
+                  <div className="design-controls-grid design-global-copy">
+                    <label>Header action label<input value={design.headerActionLabel} onChange={(event) => setDesign({ ...design, headerActionLabel: event.target.value })} /></label>
+                    <label>Header action URL<input value={design.headerActionUrl} onChange={(event) => setDesign({ ...design, headerActionUrl: event.target.value })} placeholder="/start-a-project" /></label>
+                    <label className="design-footer-tagline">Footer tagline<input value={design.footerTagline} onChange={(event) => setDesign({ ...design, footerTagline: event.target.value })} /></label>
+                  </div>
+                  <div className="design-navigation-list">
+                    <div className="design-navigation-heading"><span>PUBLIC MENU</span><button type="button" onClick={() => setDesign({ ...design, navigation: [...design.navigation, { label: "New page", href: "/pages/new-page" }] })}>+ Add link</button></div>
+                    {design.navigation.map((item, index) => <div className="design-navigation-item" key={`${index}-${item.href}`}>
+                      <label><span>Label</span><input value={item.label} onChange={(event) => setDesign({ ...design, navigation: design.navigation.map((navItem, i) => i === index ? { ...navItem, label: event.target.value } : navItem) })} /></label>
+                      <label><span>URL</span><input value={item.href} onChange={(event) => setDesign({ ...design, navigation: design.navigation.map((navItem, i) => i === index ? { ...navItem, href: event.target.value } : navItem) })} placeholder="/pages/your-page" /></label>
+                      <div><button type="button" aria-label="Move link up" disabled={index === 0} onClick={() => setDesign({ ...design, navigation: design.navigation.map((navItem, i, all) => i === index - 1 ? all[index] : i === index ? all[index - 1] : navItem) })}>↑</button><button type="button" aria-label="Move link down" disabled={index === design.navigation.length - 1} onClick={() => setDesign({ ...design, navigation: design.navigation.map((navItem, i, all) => i === index + 1 ? all[index] : i === index ? all[index + 1] : navItem) })}>↓</button><button type="button" aria-label={`Remove ${item.label || "navigation"} link`} onClick={() => setDesign({ ...design, navigation: design.navigation.filter((_, i) => i !== index) })}>×</button></div>
+                    </div>)}
+                  </div>
+                </section>
+                <div className="design-save-row"><span>Changes are applied to the public pages when saved.</span><button className="admin-primary" type="submit">Apply design changes</button></div>
+              </form>
             </>
           ) : activeSection === "Settings" ? (
             <>
@@ -786,7 +994,7 @@ export default function AdminPage() {
                   </p>
                 </div>
                 <button className="admin-primary" onClick={createRecord}>
-                  ＋ Add{" "}
+                  + Add{" "}
                   {activeSection === "Experiences"
                     ? "experience"
                     : activeSection === "Our Team"
@@ -911,106 +1119,48 @@ export default function AdminPage() {
                 ×
               </button>
             </div>
+            <div className="editor-tabs" role="tablist" aria-label="Page editor">
+              {(["Content", "Builder", "SEO"] as const).map((tab) => <button type="button" role="tab" aria-selected={editorTab === tab} className={editorTab === tab ? "editor-tab-active" : ""} key={tab} onClick={() => setEditorTab(tab)}>{tab}{tab === "Builder" && <span>{editing.sections?.length ?? 0}</span>}</button>)}
+            </div>
             <form onSubmit={saveRecord}>
-              <label>
-                Title
-                <input
-                  autoFocus
-                  required
-                  value={editing.title}
-                  onChange={(event) =>
-                    setEditing({ ...editing, title: event.target.value })
-                  }
-                />
-              </label>
-              <label>
-                Page URL slug
-                <input
-                  required
-                  value={editing.slug ?? ""}
-                  onChange={(event) =>
-                    setEditing({ ...editing, slug: event.target.value })
-                  }
-                  placeholder="for example, our-story"
-                />
-              </label>
-              <label>
-                Introduction / lead
-                <textarea
-                  rows={3}
-                  value={editing.summary ?? ""}
-                  onChange={(event) =>
-                    setEditing({ ...editing, summary: event.target.value })
-                  }
-                  placeholder="Use verified, approved company information."
-                />
-              </label>
-              <label>
-                Page copy
-                <textarea
-                  rows={9}
-                  value={editing.body ?? ""}
-                  onChange={(event) =>
-                    setEditing({ ...editing, body: event.target.value })
-                  }
-                  placeholder="Separate paragraphs with a blank line. Published page copy replaces the coded body for this route."
-                />
-              </label>
-              <label>
-                Image URL
-                <input
-                  type="url"
-                  value={editing.image ?? ""}
-                  onChange={(event) =>
-                    setEditing({ ...editing, image: event.target.value })
-                  }
-                  placeholder="Use an approved image URL; uploads are not configured."
-                />
-              </label>
-              {editing.type === "Project" && (
-                <label>
-                  Attribution classification
-                  <select
-                    required
-                    value={editing.attribution ?? ""}
-                    onChange={(event) =>
-                      setEditing({
-                        ...editing,
-                        attribution: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="">Select attribution</option>
-                    <option>Delivered by The Gathering & Co.</option>
-                    <option>Founder experience</option>
-                    <option>Team experience</option>
-                    <option>Collaborative delivery</option>
-                    <option>Portfolio reference</option>
-                  </select>
-                </label>
-              )}
-              <label>
-                Publication status
-                <select
-                  value={editing.status}
-                  onChange={(event) =>
-                    setEditing({
-                      ...editing,
-                      status: event.target.value as RecordState,
-                    })
-                  }
-                >
-                  <option>Draft</option>
-                  <option>Review</option>
-                  <option>Published</option>
-                  <option>In development</option>
-                </select>
-              </label>
-              <div className="editor-note">
-                Publishing updates this route in this browser. Drafts remain
-                private here. This local preview has no server database or
-                authentication.
-              </div>
+              {editorTab === "Content" && <div className="editor-fields">
+                <label>Title<input autoFocus required value={editing.title} onChange={(event) => setEditing({ ...editing, title: event.target.value })} /></label>
+                <label>Page URL slug<input required={editing.type === "Page"} value={editing.slug ?? ""} onChange={(event) => setEditing({ ...editing, slug: event.target.value })} placeholder={editing.type === "Page" ? "pages/about-us or our-story" : "Optional route key"} /><small>Existing routes use their current path. New pages publish at /pages/your-slug.</small></label>
+                <label>Introduction / lead<textarea rows={3} value={editing.summary ?? ""} onChange={(event) => setEditing({ ...editing, summary: event.target.value })} placeholder="A concise introduction for the page." /></label>
+                <label>Page copy<textarea rows={7} value={editing.body ?? ""} onChange={(event) => setEditing({ ...editing, body: event.target.value })} placeholder="Separate paragraphs with a blank line. Use Builder for designed sections and layouts." /></label>
+                <label>Hero image URL<input type="url" value={editing.image ?? ""} onChange={(event) => setEditing({ ...editing, image: event.target.value })} placeholder="https://example.com/approved-image.jpg" /></label>
+                {editing.type === "Project" && <label>Attribution classification<select required value={editing.attribution ?? ""} onChange={(event) => setEditing({ ...editing, attribution: event.target.value })}><option value="">Select attribution</option><option>Delivered by The Gathering & Co.</option><option>Founder experience</option><option>Team experience</option><option>Collaborative delivery</option><option>Portfolio reference</option></select></label>}
+                <label>Publication status<select value={editing.status} onChange={(event) => setEditing({ ...editing, status: event.target.value as RecordState })}><option>Draft</option><option>Review</option><option>Published</option><option>In development</option></select></label>
+                <div className="editor-note">Published content updates the matching public route in this browser. Drafts stay private here; database and authentication are not connected.</div>
+              </div>}
+              {editorTab === "Builder" && <div className="cms-builder-editor">
+                <div className="builder-intro"><div><p className="admin-kicker">VISUAL PAGE BUILDER</p><h3>Compose the page</h3><p>Add and order sections. Published pages use the site&apos;s existing visual system.</p></div><label className="builder-replace-toggle"><input type="checkbox" checked={editing.replaceDefaultSections ?? false} onChange={(event) => setEditing({ ...editing, replaceDefaultSections: event.target.checked })} /><span><b>Use builder as full page body</b><small>Replace the coded page sections after the hero.</small></span></label></div>
+                <div className="builder-layout">
+                  <div className="builder-controls">
+                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
+                    {(editing.sections ?? []).map((block, index) => <article className="builder-block-card" key={block.id}>
+                      <div className="builder-block-heading"><span><i>{String(index + 1).padStart(2, "0")}</i>{block.type.replaceAll("-", " ")}</span><div><button type="button" aria-label="Move section up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button><button type="button" aria-label="Move section down" disabled={index === (editing.sections?.length ?? 0) - 1} onClick={() => moveBlock(index, 1)}>↓</button><button type="button" aria-label="Remove section" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).filter((item) => item.id !== block.id) })}>×</button></div></div>
+                      {block.type !== "divider" && <div className="builder-block-fields">
+                        {block.type !== "quote" && <label>Section label<input value={block.eyebrow ?? ""} onChange={(event) => updateBlock(block.id, { eyebrow: event.target.value })} /></label>}
+                        {block.type !== "quote" && <label>Heading<input value={block.title ?? ""} onChange={(event) => updateBlock(block.id, { title: event.target.value })} /></label>}
+                        <label>{block.type === "quote" ? "Quote" : "Text"}<textarea rows={4} value={block.body ?? ""} onChange={(event) => updateBlock(block.id, { body: event.target.value })} /></label>
+                        {block.type === "image" && <label>Image URL<input type="url" value={block.image ?? ""} onChange={(event) => updateBlock(block.id, { image: event.target.value })} placeholder="https://example.com/image.jpg" /></label>}
+                        {block.type === "video" && <><label>Video URL<input type="url" value={block.videoUrl ?? ""} onChange={(event) => updateBlock(block.id, { videoUrl: event.target.value })} placeholder="https://example.com/video.mp4" /></label><label>Poster image URL<input type="url" value={block.image ?? ""} onChange={(event) => updateBlock(block.id, { image: event.target.value })} placeholder="https://example.com/poster.jpg" /></label></>}
+                        {block.type === "two-column" && <label>Supporting column<textarea rows={4} value={block.items?.[0]?.body ?? ""} onChange={(event) => updateBlock(block.id, { items: [{ ...(block.items?.[0] ?? {}), body: event.target.value }] })} /></label>}
+                        {block.type === "card-grid" && <div className="builder-faq-fields"><span>Cards</span>{(block.items ?? []).map((item, itemIndex) => <div key={`${block.id}-card-${itemIndex}`}><label>Card label<input value={item.label ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, label: event.target.value } : card) })} /></label><label>Heading<input value={item.title ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, title: event.target.value } : card) })} /></label><label>Copy<textarea rows={2} value={item.body ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, body: event.target.value } : card) })} /></label><label>Image URL<input type="url" value={item.image ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, image: event.target.value } : card) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove card</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { label: String((block.items?.length ?? 0) + 1).padStart(2, "0"), title: "New card", body: "Card description." }] })}>+ Add card</button></div>}
+                        {block.type === "stats" && <div className="builder-faq-fields"><span>Metrics</span>{(block.items ?? []).map((item, itemIndex) => <div className="builder-link-fields" key={`${block.id}-metric-${itemIndex}`}><label>Value<input value={item.value ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((metric, i) => i === itemIndex ? { ...metric, value: event.target.value } : metric) })} /></label><label>Label<input value={item.label ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((metric, i) => i === itemIndex ? { ...metric, label: event.target.value } : metric) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove metric</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { value: "00", label: "New metric" }] })}>+ Add metric</button></div>}
+                        {block.type === "faq" && <div className="builder-faq-fields"><span>Questions</span>{(block.items ?? []).map((item, itemIndex) => <div key={`${block.id}-faq-${itemIndex}`}><label>Question<input value={item.question} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((faq, i) => i === itemIndex ? { ...faq, question: event.target.value } : faq) })} /></label><label>Answer<textarea rows={2} value={item.answer} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((faq, i) => i === itemIndex ? { ...faq, answer: event.target.value } : faq) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove question</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { question: "", answer: "" }] })}>+ Add question</button></div>}
+                        {(block.type === "rich-text" || block.type === "callout") && <div className="builder-link-fields"><label>Link label<input value={block.linkLabel ?? ""} onChange={(event) => updateBlock(block.id, { linkLabel: event.target.value })} /></label><label>Link URL<input value={block.linkUrl ?? ""} onChange={(event) => updateBlock(block.id, { linkUrl: event.target.value })} placeholder="/contact" /></label></div>}
+                        <div className="builder-style-fields"><label>Text alignment<select value={block.textAlign ?? "left"} onChange={(event) => updateBlock(block.id, { textAlign: event.target.value as CmsPageBlock["textAlign"] })}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><label>Section spacing<select value={block.spacing ?? "standard"} onChange={(event) => updateBlock(block.id, { spacing: event.target.value as CmsPageBlock["spacing"] })}><option value="compact">Compact</option><option value="standard">Standard</option><option value="generous">Generous</option></select></label></div>
+                        <div className="builder-background-field"><label>Background<input aria-label="Section background" type="color" value={block.background ?? "#faf5f0"} onChange={(event) => updateBlock(block.id, { background: event.target.value })} /></label><button type="button" onClick={() => updateBlock(block.id, { background: undefined })}>Use site default</button><label>Text color<input aria-label="Section text color" type="color" value={block.textColor ?? "#1b1411"} onChange={(event) => updateBlock(block.id, { textColor: event.target.value })} /></label><button type="button" onClick={() => updateBlock(block.id, { textColor: undefined })}>Default text</button></div>
+                      </div>}
+                    </article>)}
+                    {!editing.sections?.length && <div className="builder-empty">Add a section to begin. Your existing page stays intact until you enable the full-page body option.</div>}
+                  </div>
+                  <aside className="builder-preview-wrap"><div className="builder-preview-label"><span>PAGE PREVIEW</span><Link href={editing.type === "Page" && editing.slug ? `/${editing.slug.startsWith("pages/") ? editing.slug : `pages/${editing.slug}`}` : editing.slug ? `/${editing.slug}` : "/"} target="_blank">Open page ↗</Link></div><div className="builder-preview reference-site"><div className="builder-preview-hero" style={{ backgroundImage: editing.image ? `linear-gradient(90deg, rgba(31,57,84,.92), rgba(31,57,84,.28)), url("${editing.image}")` : undefined }}><p className="reference-kicker">The Gathering & Co.</p><h2>{editing.title || "Page title"}</h2><p>{editing.summary || "Your introduction will appear here."}</p></div>{editing.sections?.length ? <CmsPageBuilder sections={editing.sections} /> : <p className="builder-preview-placeholder">Add sections to preview your page.</p>}</div></aside>
+                </div>
+              </div>}
+              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><label>Social sharing image URL<input type="url" value={editing.socialImage ?? ""} onChange={(event) => setEditing({ ...editing, socialImage: event.target.value })} placeholder={editing.image || "https://example.com/social-image.jpg"} /></label><p className="editor-note">Metadata is updated in this browser preview when the page is published.</p></div>}
               <div className="editor-actions">
                 <button
                   type="button"

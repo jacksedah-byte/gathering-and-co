@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
 import { useCmsPage } from "./use-cms-page";
+import CmsPageBuilder from "./cms-page-builder";
 
 const services = [
   { title: "Event Strategy & Concept Development", short: "Find the purpose. Shape the idea.", description: "Turn an objective or early idea into a clear concept, format and audience journey.", capabilities: ["Concept development", "Event positioning and objectives", "Audience and format planning", "Programme architecture", "Creative direction"], href: "/what-we-do/event-strategy", photo: "https://images.unsplash.com/photo-1787767296743-b59cbed3809d?auto=format&fit=crop&w=960&q=80" },
@@ -69,6 +70,7 @@ export default function HomeExperience() {
         <div className="hero-bottom-label"><span>GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER</span><span>NAIROBI / KE</span></div>
       </section>
 
+      {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>
       <section className="reference-sheet purpose-section" id="purpose">
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">01 / A reason to gather</p><h2>Every gathering<br />begins with a <em>reason.</em></h2><p className="reference-section-lead">Some gatherings create opportunities. Others exchange ideas, celebrate progress or address challenges that matter.</p></div>
         <div className="purpose-stage">
@@ -137,6 +139,7 @@ export default function HomeExperience() {
         <div className="reference-cta-copy"><p className="reference-kicker">Every gathering begins with a reason</p><h2>What are you bringing people together for?</h2><p>Tell us what you are planning, what you want to bring to life or what kind of collaboration you have in mind.</p><Link className="reference-pill" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></div>
         <span className="reference-cta-note">ILLUSTRATIVE IMAGE · NOT COMPANY PROJECT PHOTOGRAPHY</span>
       </section>
+      </>}
     </main>
     <SiteFooter />
     <ScrollScenes />

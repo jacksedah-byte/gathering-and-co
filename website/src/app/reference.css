@@ -11,7 +11,10 @@
   --ref-dark: #2e241f;
   --ref-stone: #b8aba3;
   --ref-font: "Host Grotesk", sans-serif;
+  --ref-display-font: "Host Grotesk", sans-serif;
   --ref-gutter: clamp(24px, 4.2vw, 72px);
+  --ref-content-width: 1240px;
+  --ref-radius: 25px;
 }
 
 html { scroll-behavior: auto; }

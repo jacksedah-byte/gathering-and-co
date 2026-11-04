@@ -1,0 +1,40 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { useCmsDesign } from "./use-cms-design";
+
+export default function CmsDesignProvider({ children }: { children: ReactNode }) {
+  const design = useCmsDesign();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--ref-paper", design.paper);
+    root.style.setProperty("--ref-paper-deep", design.paperDeep);
+    root.style.setProperty("--ref-ink", design.ink);
+    root.style.setProperty("--ref-muted", design.muted);
+    root.style.setProperty("--ref-green", design.accent);
+    root.style.setProperty("--ref-accent", design.accent);
+    root.style.setProperty("--ref-blue", design.accentSoft);
+    root.style.setProperty("--ref-navy", design.dark);
+    root.style.setProperty("--ref-dark", design.darkAlt);
+    root.style.setProperty("--ref-font", `"${design.font}", sans-serif`);
+    root.style.setProperty("--ref-display-font", `"${design.displayFont}", sans-serif`);
+    root.style.setProperty("--ref-content-width", `${design.contentWidth}px`);
+    root.style.setProperty("--ref-radius", `${design.cornerRadius}px`);
+
+    let favicon = document.querySelector<HTMLLinkElement>("link[data-cms-favicon]");
+    if (design.faviconUrl) {
+      if (!favicon) {
+        favicon = document.createElement("link");
+        favicon.rel = "icon";
+        favicon.dataset.cmsFavicon = "true";
+        document.head.append(favicon);
+      }
+      favicon.href = design.faviconUrl;
+    } else {
+      favicon?.remove();
+    }
+  }, [design]);
+
+  return children;
+}
