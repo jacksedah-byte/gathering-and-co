@@ -33,7 +33,7 @@ The public website provides the company's online presence. It includes:
 
 ### 1.2 Administration and CMS interface
 
-The administration interface is available at `/admin`.
+The administration interface is available at `/admin`. It uses Clerk email verification codes for administrator sign-in and Convex for shared content, media, and enquiry storage.
 
 It provides a browser-based workspace for managing and previewing website content. Its implemented areas include:
 
@@ -48,7 +48,7 @@ It provides a browser-based workspace for managing and previewing website conten
 - Enquiries.
 - Settings.
 
-The CMS currently uses browser-local storage. It is therefore a front-end CMS preview, not a production multi-user content management service.
+The CMS supports published and draft pages, page-builder sections, global design settings, media uploads, and an enquiry inbox. Browser-local content from the earlier preview can be imported into a new empty Convex deployment by the first allowlisted administrator.
 
 ---
 
@@ -56,7 +56,7 @@ The CMS currently uses browser-local storage. It is therefore a front-end CMS pr
 
 The website is an implemented Next.js application with a public-facing structure and an administration interface.
 
-The following checks were completed on 4 November 2026:
+The following checks were completed on 5 November 2026:
 
 | Check | Result |
 |---|---|
@@ -64,24 +64,21 @@ The following checks were completed on 4 November 2026:
 | Next.js production build | Passed |
 | TypeScript build checks | Passed |
 | Static page generation | Completed |
-| Git repository synchronisation | Confirmed |
+| Convex schema and functions | Typechecked locally |
 
 The production build generated 35 static pages.
 
 ### 2.1 Important implementation distinction
 
-The current website and CMS are not connected to a production database or server-side content management service.
+The application code includes the Convex database schema and functions, Clerk-to-Convex authentication, protected CMS operations, Convex media storage, and enquiry handling. These services become operational only after a Convex deployment and Clerk application are configured using the setup below.
 
-The current implementation does not establish:
+This repository does not include deployment credentials or a Clerk application. Until configured:
 
-- Production user authentication.
-- Server-side CMS permissions.
-- Shared content storage across browsers and devices.
-- A production database.
-- A configured media upload service.
-- A server-side enquiry management workflow.
+- `/admin` displays a setup screen rather than falling back to unprotected browser-only editing.
+- Enquiry submission remains disabled and displays a setup message.
+- Convex CLI code generation has not been run against the project deployment; local generated type shims are replaced by `npx convex dev` after linking.
 
-These are production development requirements. They should not be represented as already operational functionality.
+Admin mutations and private queries require a verified Clerk email listed in Convex's `CMS_ADMIN_EMAILS` environment variable. Public site queries return published page content only.
 
 ---
 
@@ -97,6 +94,8 @@ The application uses the following technologies and packages.
 | TypeScript 5 | Typed application development |
 | Tailwind CSS 4 | Styling infrastructure |
 | GSAP 3.15.0 | Animation and motion |
+| Convex 1.49.0 | Database, functions, and file storage |
+| Clerk Next.js | Email-code sign-in and identity |
 | ESLint 9 | Code quality and linting |
 | Playwright | Browser testing dependency |
 | Turbopack | Development and build tooling |
@@ -945,7 +944,7 @@ Recommended practices:
 
 ## 18. Documentation Maintenance
 
-This README describes the implementation inspected on 4 November 2026.
+This README describes the implementation inspected on 5 November 2026.
 
 Update this document whenever significant changes are made to:
 
@@ -975,3 +974,59 @@ Do not describe planned features as operational functionality.
 
 **The Gathering & Co.**
 Website and CMS Technical Documentation
+
+---
+
+## 19. Clerk and Convex Setup
+
+### 19.1 Create the Clerk application
+
+Create a Clerk application and enable email address sign-in with **email verification codes**. Disable password sign-in if you want codes to be the only method. Add the approved administrators to Clerk; Convex's `CMS_ADMIN_EMAILS` allowlist remains the final CMS authorization check.
+
+In Clerk, enable the Convex integration or create a JWT template named `convex` with audience `convex`. Ensure the token contains these claims so Convex can enforce the verified-email allowlist:
+
+```json
+{
+    "aud": "convex",
+    "email": "{{user.primary_email_address}}",
+    "email_verified": "{{user.primary_email_address_verified}}",
+    "name": "{{user.full_name}}"
+}
+```
+
+Copy the Clerk **Publishable key** and the JWT template's **Issuer URL**. The issuer URL is the value for `CLERK_JWT_ISSUER_DOMAIN`; it must match the token's `iss` claim.
+
+### 19.2 Configure the app and Convex
+
+Set these values in `website/.env.local`:
+
+```env
+NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_JWT_ISSUER_DOMAIN=https://your-clerk-domain.clerk.accounts.dev
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+CMS_ADMIN_EMAILS=admin@example.com,another-admin@example.com
+```
+
+Do not put a Clerk secret key in `NEXT_PUBLIC_` variables or share it in chat. The app only needs the publishable key in the browser. `CLERK_JWT_ISSUER_DOMAIN` is read by `convex/auth.config.ts` during deployment, so load `.env.local` into the shell when running Convex:
+
+```bash
+set -a && . ./.env.local && set +a && npx convex dev --once --typecheck disable
+```
+
+The command deploys the schema, functions, and Clerk auth provider to the linked development deployment. Configure the production Clerk issuer and Convex deployment separately before production use.
+
+### 19.3 Sign in and migrate content
+
+Start the app with `npm run dev`, open `/admin`, and request an email code for an allowlisted address. After sign-in, Convex checks the verified email against `CMS_ADMIN_EMAILS`. On a new deployment, the CMS imports browser-local content and design data; preserve that browser's local data until the import is verified.
+
+New uploads are stored in Convex file storage. Draft content and admin-only enquiry records are returned only through Clerk-authorized Convex functions.
+
+### 19.4 Local checks
+
+```bash
+npm run lint
+npm run build
+```
+
+These checks do not verify a real Clerk email delivery or authenticated Convex session. After linking, the `npx convex dev` deployment check verifies the schema, functions, and auth configuration.

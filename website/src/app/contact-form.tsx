@@ -1,28 +1,66 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { useMutation } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { isConvexConfigured } from "./cms-runtime-provider";
 
 type ContactFormProps = { kind: "project" | "partnership" | "collaborator" };
 
 const formLabels: Record<ContactFormProps["kind"], { title: string; submit: string }> = {
-  project: { title: "Project enquiry", submit: "Save enquiry preview" },
-  partnership: { title: "Partnership enquiry", submit: "Save partnership preview" },
-  collaborator: { title: "Collaborator enquiry", submit: "Save application preview" },
+  project: { title: "Project enquiry", submit: "Send project enquiry" },
+  partnership: { title: "Partnership enquiry", submit: "Send partnership enquiry" },
+  collaborator: { title: "Collaborator enquiry", submit: "Send collaborator enquiry" },
 };
 
 export default function ContactForm({ kind }: ContactFormProps) {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const createEnquiry = useMutation(api.cms.createEnquiry);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(true);
+    setError("");
+    if (!isConvexConfigured) {
+      setError("Enquiry storage is not configured yet. Please contact the site administrator.");
+      return;
+    }
+    const formData = new FormData(event.currentTarget);
+    const optional = (key: string) => String(formData.get(key) ?? "").trim() || undefined;
+    setSubmitting(true);
+    try {
+      await createEnquiry({
+        kind,
+        name: String(formData.get("name") ?? "").trim(),
+        organisation: optional("organisation"),
+        email: String(formData.get("email") ?? "").trim(),
+        phone: optional("phone"),
+        type: optional("type"),
+        location: optional("location"),
+        timeframe: optional("timeframe"),
+        audience: optional("audience"),
+        platform: optional("platform"),
+        area: optional("area"),
+        portfolio: optional("portfolio"),
+        summary: optional("summary"),
+        message: String(formData.get("message") ?? "").trim(),
+        consent: true,
+        website: optional("website"),
+      });
+      setSubmitted(true);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Unable to send your enquiry. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (submitted) return <div className="form-response" role="status"><h2>Form preview complete</h2><p>No personal information was stored or sent. The company will receive submissions only after a secure enquiry service is connected.</p></div>;
+  if (submitted) return <div className="form-response" role="status"><h2>Thank you. Your enquiry has been received.</h2><p>Your information was sent to The Gathering & Co. and is available to the team in the CMS inbox.</p></div>;
 
   return <form className="route-form" onSubmit={handleSubmit}>
     <p className="route-quote">{formLabels[kind].title}</p>
-    <div className="form-preview-warning">Preview only. This form does not store or send personal information. A secure submission service must be connected before launch.</div>
+    {!isConvexConfigured && <div className="form-preview-warning">Enquiry storage is not configured. This form is disabled until Convex is connected.</div>}
     <div className="route-form-grid">
       <label>Full name<input name="name" autoComplete="name" required /></label>
       <label>Organisation<input name="organisation" autoComplete="organization" /></label>
@@ -46,6 +84,8 @@ export default function ContactForm({ kind }: ContactFormProps) {
     <label>{kind === "collaborator" ? "Experience summary" : kind === "partnership" ? "Proposed contribution" : "Services required"}<input name="summary" /></label>
     <label>Tell us more<textarea name="message" required rows={5} /></label>
     <label className="form-consent"><input type="checkbox" name="consent" required /><span>I agree that my information can be used to respond to this enquiry. See the privacy notice for details.</span></label>
-    <button className="button button-dark" type="submit">{formLabels[kind].submit} <span aria-hidden="true">↗</span></button>
+    <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : formLabels[kind].submit} <span aria-hidden="true">↗</span></button>
   </form>;
 }

@@ -2,9 +2,11 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useCmsDesign } from "./use-cms-design";
+import { useCmsMediaUrl } from "./cms-media";
 
 export default function CmsDesignProvider({ children }: { children: ReactNode }) {
   const design = useCmsDesign();
+  const faviconUrl = useCmsMediaUrl(design.faviconUrl);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -23,18 +25,18 @@ export default function CmsDesignProvider({ children }: { children: ReactNode })
     root.style.setProperty("--ref-radius", `${design.cornerRadius}px`);
 
     let favicon = document.querySelector<HTMLLinkElement>("link[data-cms-favicon]");
-    if (design.faviconUrl) {
+    if (faviconUrl) {
       if (!favicon) {
         favicon = document.createElement("link");
         favicon.rel = "icon";
         favicon.dataset.cmsFavicon = "true";
         document.head.append(favicon);
       }
-      favicon.href = design.faviconUrl;
+      favicon.href = faviconUrl;
     } else {
       favicon?.remove();
     }
-  }, [design]);
+  }, [design, faviconUrl]);
 
   return children;
 }

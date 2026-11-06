@@ -7,6 +7,8 @@ import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
 import { useCmsPage } from "./use-cms-page";
 import CmsPageBuilder from "./cms-page-builder";
+import { safeCmsHref } from "./cms-content";
+import { useCmsMediaUrl } from "./cms-media";
 
 export type PageFrameProps = {
   section: string;
@@ -46,8 +48,13 @@ function assetIndexFor(pageKey: string) {
 export default function PageFrame({ section, title, description, children, pageKey }: PageFrameProps) {
   const cmsPage = useCmsPage(pageKey);
   const isPublished = cmsPage?.status === "Published";
+  const publishedPage = isPublished ? cmsPage : undefined;
+  const heroPhoto = useCmsMediaUrl(isPublished ? cmsPage.image : undefined);
   const pageTitle = isPublished && cmsPage.title ? cmsPage.title : title;
   const pageDescription = isPublished && cmsPage.lead ? cmsPage.lead : description;
+  const heroProofPoints = publishedPage?.heroProofPoints?.filter(Boolean);
+  const primaryActionUrl = safeCmsHref(publishedPage?.primaryActionUrl ?? "") || "/start-a-project";
+  const secondaryActionUrl = safeCmsHref(publishedPage?.secondaryActionUrl ?? "") || "/contact";
   const paragraphs = isPublished && cmsPage.body ? cmsPage.body.split(/\n\s*\n/).filter(Boolean) : [];
   const hasMedia = !["privacy-policy", "terms-and-conditions", "thank-you"].includes(pageKey);
   const assetIndex = assetIndexFor(pageKey);
@@ -58,22 +65,22 @@ export default function PageFrame({ section, title, description, children, pageK
     <SiteHeader />
     <main>
       <section className="reference-hero reference-subpage-hero" aria-labelledby="page-title">
-        <div className="reference-hero-photo" role="img" aria-label="Illustrative gathering photograph; not a company project image" style={{ backgroundImage: `url("${cmsPage?.image && isPublished ? cmsPage.image : heroImageFor(pageKey)}")` }} />
+        <div className="reference-hero-photo" role="img" aria-label="Illustrative gathering photograph; not a company project image" style={{ backgroundImage: `url("${heroPhoto || heroImageFor(pageKey)}")` }} />
         <div className="reference-hero-shade" />
         <div className="reference-hero-copy" data-motion="rise">
-          <p className="reference-kicker"><span className="live-dot" /> {section} · The Gathering & Co.</p>
+          <p className="reference-kicker"><span className="live-dot" /> {publishedPage?.heroEyebrow || `${section} · The Gathering & Co.`}</p>
           <h1 id="page-title">{pageTitle}</h1>
           <p className="reference-lead">{pageDescription}</p>
                 <div className="reference-actions">
-                  <Link className="reference-pill" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link>
-                  <Link className="reference-text-link" href="/contact">Ask us a question <span aria-hidden="true">↗</span></Link>
+                  <Link className="reference-pill" href={primaryActionUrl}>{publishedPage?.primaryActionLabel || "Start a project"} <span aria-hidden="true">↗</span></Link>
+                  <Link className="reference-text-link" href={secondaryActionUrl}>{publishedPage?.secondaryActionLabel || "Ask us a question"} <span aria-hidden="true">↗</span></Link>
                 </div>
-          <div className="reference-proof"><span><b>01</b> Purpose before production</span><span><b>02</b> People make the experience</span></div>
+          <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
         </div>
-        <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>Every gathering begins with a reason.</span></div>
-        <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>Illustrative image · not project evidence</span></div>
+        <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedPage?.heroCaptionOne ?? "Every gathering begins with a reason."}</span></div>
+        <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedPage?.heroCaptionTwo ?? "Illustrative image · not project evidence"}</span></div>
         <div className="hero-curves" aria-hidden="true"><i/><i/><i/></div>
-        <div className="hero-bottom-label"><span>GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER</span><span>NAIROBI / KE</span></div>
+        <div className="hero-bottom-label"><span>{publishedPage?.heroBottomLeft ?? "GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER"}</span><span>{publishedPage?.heroBottomRight ?? "NAIROBI / KE"}</span></div>
       </section>
       <div className={`reference-sheet route-body reference-subpage-body reference-subpage-body-${pageKey.split("/")[0]}`}>
         {isPublished && cmsPage.replaceDefaultSections ? <CmsPageBuilder sections={cmsPage.sections ?? []} /> : <>

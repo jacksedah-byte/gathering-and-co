@@ -2,6 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CMS_PAGE_EVENT, readCmsPages, readCmsPreviewPages, type CmsPageContent } from "./cms-content";
+import { useCmsMediaUrl } from "./cms-media";
+import { useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import { isConvexConfigured } from "./cms-runtime-provider";
 
 function readPage(slug: string): CmsPageContent | undefined {
   const preview = new URLSearchParams(window.location.search).get("cmsPreview") === "1"
@@ -33,10 +37,14 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
     () => (isMounted ? JSON.stringify(readPage(slug) ?? null) : "null"),
     () => "null",
   );
+  const isEditorPreview = isMounted && new URLSearchParams(window.location.search).get("cmsPreview") === "1";
+  const remotePage = useQuery(api.cms.getPublishedPage, isConvexConfigured && !isEditorPreview ? { slug } : "skip");
+  const localPage = isMounted ? JSON.parse(serialized) as CmsPageContent | null : null;
+  const page = isConvexConfigured && !isEditorPreview ? remotePage ?? undefined : localPage ?? undefined;
+  const socialImageUrl = useCmsMediaUrl(page?.status === "Published" ? page.socialImage : undefined);
 
   useEffect(() => {
     if (!isMounted) return;
-    const page = readPage(slug);
     if (page?.status !== "Published") return;
 
     const previousTitle = document.title;
@@ -48,14 +56,14 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
 
     if (page.seoTitle) document.title = page.seoTitle;
     if (page.seoDescription && description) description.content = page.seoDescription;
-    if (page.socialImage) {
+    if (socialImageUrl) {
       const meta = socialImage ?? document.createElement("meta");
       if (!socialImage) {
         meta.setAttribute("property", "og:image");
         document.head.append(meta);
         createdSocialImage = meta;
       }
-      meta.content = page.socialImage;
+      meta.content = socialImageUrl;
     }
 
     return () => {
@@ -64,9 +72,8 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
       if (socialImage && previousSocialImage !== undefined) socialImage.content = previousSocialImage;
       createdSocialImage?.remove();
     };
-  }, [isMounted, serialized, slug]);
+  }, [isMounted, page?.status, page?.seoTitle, page?.seoDescription, page?.socialImage, slug, socialImageUrl]);
 
   if (!isMounted) return undefined;
-  const value = JSON.parse(serialized) as CmsPageContent | null;
-  return value ?? undefined;
+  return page;
 }

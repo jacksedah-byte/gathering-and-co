@@ -1,4 +1,4 @@
-export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video";
+export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs";
 
 export type CmsPageBlockItem = {
   question?: string;
@@ -6,8 +6,12 @@ export type CmsPageBlockItem = {
   title?: string;
   body?: string;
   image?: string;
+  imageAlt?: string;
   label?: string;
   value?: string;
+  href?: string;
+  linkLabel?: string;
+  features?: string[];
 };
 
 export type CmsPageBlock = {
@@ -47,6 +51,10 @@ export type CmsDesignSettings = {
   headerActionLabel: string;
   headerActionUrl: string;
   footerTagline: string;
+  footerCopyright: string;
+  footerPrivacyUrl: string;
+  footerTermsUrl: string;
+  showAdminFooterLink: boolean;
   contentWidth: number;
   cornerRadius: number;
 };
@@ -78,6 +86,10 @@ export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
   headerActionLabel: "Start a conversation",
   headerActionUrl: "/start-a-project",
   footerTagline: "Good things happen when people come together.",
+  footerCopyright: "© 2026 The Gathering & Co.",
+  footerPrivacyUrl: "/privacy-policy",
+  footerTermsUrl: "/terms-and-conditions",
+  showAdminFooterLink: true,
   contentWidth: 1240,
   cornerRadius: 25,
 };
@@ -87,6 +99,16 @@ export type CmsPageContent = {
   lead?: string;
   body?: string;
   image?: string;
+  heroEyebrow?: string;
+  primaryActionLabel?: string;
+  primaryActionUrl?: string;
+  secondaryActionLabel?: string;
+  secondaryActionUrl?: string;
+  heroProofPoints?: string[];
+  heroCaptionOne?: string;
+  heroCaptionTwo?: string;
+  heroBottomLeft?: string;
+  heroBottomRight?: string;
   status?: "Published" | "Draft" | "Review";
   seoTitle?: string;
   seoDescription?: string;
@@ -115,6 +137,14 @@ export function saveCmsPage(slug: string, page: CmsPageContent) {
   if (typeof window === "undefined") return;
   const pages = readCmsPages();
   pages[slug] = page;
+  window.localStorage.setItem(CMS_PAGE_STORAGE_KEY, JSON.stringify(pages));
+  window.dispatchEvent(new Event(CMS_PAGE_EVENT));
+}
+
+export function deleteCmsPage(slug: string) {
+  if (typeof window === "undefined") return;
+  const pages = readCmsPages();
+  delete pages[slug];
   window.localStorage.setItem(CMS_PAGE_STORAGE_KEY, JSON.stringify(pages));
   window.dispatchEvent(new Event(CMS_PAGE_EVENT));
 }

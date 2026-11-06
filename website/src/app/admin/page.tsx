@@ -2,18 +2,23 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { SignIn, useAuth, useClerk, useUser } from "@clerk/nextjs";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { isClerkConfigured, isConvexConfigured } from "../cms-runtime-provider";
 import {
   DEFAULT_CMS_DESIGN,
   readCmsDesign,
   readCmsPages,
   saveCmsPreviewPage,
   clearCmsPreviewPage,
-  saveCmsDesign,
-  saveCmsPage,
   type CmsDesignSettings,
+  type CmsPageContent,
   type CmsPageBlock,
   type CmsPageBlockType,
 } from "../cms-content";
+import CmsMediaField from "../cms-media-field";
+import { migrateCmsMediaTree, useCmsMediaUrl } from "../cms-media";
 
 type Section =
   | "Overview"
@@ -39,6 +44,17 @@ type ContentRecord = {
   summary?: string;
   body?: string;
   image?: string;
+  cmsContent?: CmsPageContent;
+  heroEyebrow?: string;
+  primaryActionLabel?: string;
+  primaryActionUrl?: string;
+  secondaryActionLabel?: string;
+  secondaryActionUrl?: string;
+  heroProofPoints?: string[];
+  heroCaptionOne?: string;
+  heroCaptionTwo?: string;
+  heroBottomLeft?: string;
+  heroBottomRight?: string;
   sections?: CmsPageBlock[];
   replaceDefaultSections?: boolean;
   seoTitle?: string;
@@ -319,7 +335,86 @@ function cmsSlugForRecord(record: ContentRecord) {
   return customPage && !rawSlug.startsWith("pages/") ? `pages/${rawSlug}` : rawSlug;
 }
 
+function pageContentFromRecord(record: ContentRecord, status?: CmsPageContent["status"]): CmsPageContent {
+  return {
+    title: record.title,
+    lead: record.summary,
+    body: record.body,
+    image: record.image,
+    heroEyebrow: record.heroEyebrow,
+    primaryActionLabel: record.primaryActionLabel,
+    primaryActionUrl: record.primaryActionUrl,
+    secondaryActionLabel: record.secondaryActionLabel,
+    secondaryActionUrl: record.secondaryActionUrl,
+    heroProofPoints: record.heroProofPoints,
+    heroCaptionOne: record.heroCaptionOne,
+    heroCaptionTwo: record.heroCaptionTwo,
+    heroBottomLeft: record.heroBottomLeft,
+    heroBottomRight: record.heroBottomRight,
+    sections: record.sections,
+    replaceDefaultSections: record.replaceDefaultSections,
+    seoTitle: record.seoTitle,
+    seoDescription: record.seoDescription,
+    socialImage: record.socialImage,
+    status: status ?? (record.status === "Published" ? "Published" : "Draft"),
+  };
+}
+
+function CmsBlockMediaFields({ block, onChange }: { block: CmsPageBlock; onChange: (index: number, image: string) => void }) {
+  if (block.type !== "card-grid" && block.type !== "tabs") return null;
+  return <div className="builder-media-fields">{(block.items ?? []).map((item, index) => <CmsMediaField key={`${block.id}-media-${index}`} label={`Upload ${item.title || (block.type === "tabs" ? `Tab ${index + 1}` : `Card ${index + 1}`)} image`} kind="image" value={item.image} showUrl={false} onChange={(image) => onChange(index, image)} />)}</div>;
+}
+
 export default function AdminPage() {
+  if (!isConvexConfigured || !isClerkConfigured) {
+    return <main className="cms-auth-screen"><section className="cms-auth-card"><span className="admin-brand-mark">TG</span><p className="admin-kicker">CMS BACKEND SETUP</p><h1>Connect Convex and Clerk</h1><p>The CMS requires Convex and Clerk email-code sign-in. Configure the app keys and Convex issuer before continuing.</p><code>NEXT_PUBLIC_CONVEX_URL<br />NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY<br />CLERK_JWT_ISSUER_DOMAIN</code><p>See the website README setup section. Do not put Clerk secret keys in browser environment variables.</p><Link className="reference-text-link" href="/">Return to website <span aria-hidden="true">↗</span></Link></section></main>;
+  }
+  return <CmsAdminAuthGate />;
+}
+
+function CmsAdminAuthGate() {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const { isLoaded: clerkLoaded, isSignedIn } = useAuth();
+  const viewer = useQuery(api.cms.viewer, isAuthenticated ? {} : "skip");
+  const waitingForConvex = clerkLoaded && Boolean(isSignedIn) && (isLoading || (isAuthenticated && viewer === undefined));
+  const [convexCheckTimedOut, setConvexCheckTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (!waitingForConvex) return;
+    const timeout = window.setTimeout(() => setConvexCheckTimedOut(true), 12000);
+    return () => window.clearTimeout(timeout);
+  }, [waitingForConvex]);
+
+  if (!clerkLoaded) return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">SECURE WORKSPACE</p><h1>Checking access…</h1></section></main>;
+  if (!isSignedIn) return <ClerkSignIn />;
+  if (!isAuthenticated) return <ClerkConvexError />;
+  if (viewer === undefined) {
+    if (convexCheckTimedOut) return <ClerkConvexError />;
+    return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">SECURE WORKSPACE</p><h1>Checking access…</h1></section></main>;
+  }
+  if (!viewer?.isAdmin) return <ClerkUnauthorized email={viewer?.email ?? "your account"} />;
+  return <AdminWorkspace />;
+}
+
+function ClerkSignIn() {
+  return <main className="cms-auth-screen"><section className="cms-auth-card"><span className="admin-brand-mark">TG</span><p className="admin-kicker">THE GATHERING & CO. CMS</p><h1>Sign in to manage the site.</h1><p>Enter an approved email address and use its one-time verification code.</p><div className="cms-clerk-sign-in"><SignIn routing="hash" forceRedirectUrl="/admin" /></div></section></main>;
+}
+
+function ClerkConvexError() {
+  const { signOut } = useClerk();
+  return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">BACKEND CONNECTION</p><h1>Clerk is signed in, but Convex did not accept its token.</h1><p>Check that the Clerk Convex integration is enabled, its JWT issuer matches <code>CLERK_JWT_ISSUER_DOMAIN</code>, and its audience is <code>convex</code>.</p><button className="admin-secondary" onClick={() => void signOut({ redirectUrl: window.location.origin })}>Sign out</button></section></main>;
+}
+
+function ClerkUnauthorized({ email }: { email: string }) {
+  const { signOut } = useClerk();
+  return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">ACCESS NOT GRANTED</p><h1>This account isn’t an approved CMS admin.</h1><p>Signed in as {email}. Ask an administrator to add this verified email to the Convex <code>CMS_ADMIN_EMAILS</code> allowlist.</p><button className="admin-secondary" onClick={() => void signOut({ redirectUrl: window.location.origin })}>Sign out</button></section></main>;
+}
+
+function AdminWorkspace() {
+  const { user } = useUser();
+  const { signOut } = useClerk();
+  const userName = user?.fullName || user?.primaryEmailAddress?.emailAddress || "CMS admin";
+  const userEmail = user?.primaryEmailAddress?.emailAddress || "Authenticated with Clerk";
   const [activeSection, setActiveSection] = useState<Section>("Overview");
   const [records, setRecords] = useState<ContentRecord[]>(initialRecords);
   const [query, setQuery] = useState("");
@@ -329,6 +424,20 @@ export default function AdminPage() {
   const [saved, setSaved] = useState(false);
   const [editorTab, setEditorTab] = useState<"Content" | "Builder" | "SEO">("Content");
   const [design, setDesign] = useState<CmsDesignSettings>(DEFAULT_CMS_DESIGN);
+  const remoteRecords = useQuery(api.cms.listRecords, {});
+  const remoteDesign = useQuery(api.cms.getAdminDesign, {});
+  const remoteEnquiries = useQuery(api.cms.listEnquiries, {});
+  const migrateLegacyData = useMutation(api.cms.migrateLegacyData);
+  const backfillEmptyContent = useMutation(api.cms.backfillEmptyContent);
+  const saveRecordMutation = useMutation(api.cms.saveRecord);
+  const deleteRecordMutation = useMutation(api.cms.deleteRecord);
+  const saveDesignMutation = useMutation(api.cms.saveDesign);
+  const updateEnquiryStatusMutation = useMutation(api.cms.updateEnquiryStatus);
+  const deleteEnquiryMutation = useMutation(api.cms.deleteEnquiry);
+  const generateMediaUploadUrl = useMutation(api.cms.generateMediaUploadUrl);
+  const migrationStartedRef = useRef(false);
+  const logoPreview = useCmsMediaUrl(design.logoImageUrl);
+  const faviconPreview = useCmsMediaUrl(design.faviconUrl);
   const [previewViewport, setPreviewViewport] = useState<"desktop" | "mobile">("desktop");
   const [layoutPreset, setLayoutPreset] = useState("editorial");
   const previewFrameRef = useRef<HTMLIFrameElement>(null);
@@ -345,6 +454,7 @@ export default function AdminPage() {
       "two-column": { eyebrow: "Our perspective", title: "Start with a reason.", body: "Write the first column here.", items: [{ body: "Write the supporting second column here." }] },
       stats: { eyebrow: "By the numbers", title: "A little perspective.", items: [{ value: "01", label: "Add a metric" }] },
       video: { eyebrow: "Watch", title: "A moment from the gathering.", videoUrl: "" },
+      tabs: { eyebrow: "Explore", title: "Choose a perspective.", items: [{ label: "01", title: "First option", body: "Describe this option." }, { label: "02", title: "Second option", body: "Describe this option." }] },
     };
     const block: CmsPageBlock = { id: crypto.randomUUID(), type, ...defaults[type] };
     setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current);
@@ -356,63 +466,137 @@ export default function AdminPage() {
       clearCmsPreviewPage(previewDraftSlugRef.current);
     }
     previewDraftSlugRef.current = slug;
-    const timer = window.setTimeout(() => saveCmsPreviewPage(slug, {
-      title: editing.title,
-      lead: editing.summary,
-      body: editing.body,
-      image: editing.image,
-      sections: editing.sections,
-      replaceDefaultSections: editing.replaceDefaultSections,
-      seoTitle: editing.seoTitle,
-      seoDescription: editing.seoDescription,
-      socialImage: editing.socialImage,
-      status: "Published",
-    }), 100);
+    const timer = window.setTimeout(() => saveCmsPreviewPage(slug, pageContentFromRecord(editing, "Published")), 100);
     return () => window.clearTimeout(timer);
   }, [editing, showEditor]);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      const stored = window.localStorage.getItem("gathering-co-admin-preview");
-      setDesign(readCmsDesign());
+    if (remoteRecords === undefined) return;
+    const frame = window.requestAnimationFrame(() => setRecords(remoteRecords as ContentRecord[]));
+    return () => window.cancelAnimationFrame(frame);
+  }, [remoteRecords]);
+
+  useEffect(() => {
+    if (remoteDesign === undefined) return;
+    const frame = window.requestAnimationFrame(() => setDesign(remoteDesign ?? DEFAULT_CMS_DESIGN));
+    return () => window.cancelAnimationFrame(frame);
+  }, [remoteDesign]);
+
+  useEffect(() => {
+    if (remoteRecords === undefined || migrationStartedRef.current) return;
+    const emptyRecords = (remoteRecords as ContentRecord[]).filter((record) => !record.cmsContent || Object.keys(record.cmsContent).length === 0);
+    if (emptyRecords.length === 0) return;
+    migrationStartedRef.current = true;
+    const backfill = async () => {
       const publicPages = readCmsPages();
-      const hydrateRecord = (record: ContentRecord): ContentRecord => {
+      const mediaCache = new Map<string, Promise<string>>();
+      const recordsToBackfill = await Promise.all(emptyRecords.map(async (record) => {
         const page = record.slug ? publicPages[record.slug] : undefined;
-        if (!page) return record;
-        return {
+        const hydrated = page ? {
           ...record,
           title: page.title ?? record.title,
           summary: page.lead ?? record.summary,
           body: page.body,
           image: page.image,
+          heroEyebrow: page.heroEyebrow,
+          primaryActionLabel: page.primaryActionLabel,
+          primaryActionUrl: page.primaryActionUrl,
+          secondaryActionLabel: page.secondaryActionLabel,
+          secondaryActionUrl: page.secondaryActionUrl,
+          heroProofPoints: page.heroProofPoints,
+          heroCaptionOne: page.heroCaptionOne,
+          heroCaptionTwo: page.heroCaptionTwo,
+          heroBottomLeft: page.heroBottomLeft,
+          heroBottomRight: page.heroBottomRight,
           sections: page.sections,
           replaceDefaultSections: page.replaceDefaultSections,
           seoTitle: page.seoTitle,
           seoDescription: page.seoDescription,
           socialImage: page.socialImage,
           status: page.status ?? record.status,
+        } : record;
+        return {
+          recordId: record.id,
+          content: await migrateCmsMediaTree(pageContentFromRecord(hydrated), generateMediaUploadUrl, mediaCache),
         };
-      };
-      if (stored) {
-        try {
-          setRecords((JSON.parse(stored) as ContentRecord[]).map(hydrateRecord));
-        } catch {
-          window.localStorage.removeItem("gathering-co-admin-preview");
-          setRecords(initialRecords.map(hydrateRecord));
-        }
-      } else {
-        setRecords(initialRecords.map(hydrateRecord));
-      }
+      }));
+      await backfillEmptyContent({ records: recordsToBackfill });
+    };
+    void backfill().catch((error: unknown) => {
+      migrationStartedRef.current = false;
+      console.error("CMS content backfill failed", error);
     });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [remoteRecords, backfillEmptyContent, generateMediaUploadUrl]);
+
+  useEffect(() => {
+    if (remoteRecords === undefined || remoteRecords.length > 0 || migrationStartedRef.current) return;
+    migrationStartedRef.current = true;
+    const migrate = async () => {
+      let legacyRecords = initialRecords;
+      try {
+        const savedRecords = window.localStorage.getItem("gathering-co-admin-preview");
+        if (savedRecords) legacyRecords = JSON.parse(savedRecords) as ContentRecord[];
+      } catch {
+        window.localStorage.removeItem("gathering-co-admin-preview");
+      }
+      const publicPages = readCmsPages();
+      const collectionSlugs = new Set(legacyRecords.filter((record) => record.type !== "Page" && record.slug).map((record) => record.slug));
+      const pageRecords = legacyRecords.filter((record) => !(record.type === "Page" && record.slug && collectionSlugs.has(record.slug)));
+      const mediaCache = new Map<string, Promise<string>>();
+      const migratedRecords = await Promise.all(pageRecords.map(async (record) => {
+        const page = record.slug ? publicPages[record.slug] : undefined;
+        const hydrated = page ? {
+          ...record,
+          title: page.title ?? record.title,
+          summary: page.lead ?? record.summary,
+          body: page.body,
+          image: page.image,
+          heroEyebrow: page.heroEyebrow,
+          primaryActionLabel: page.primaryActionLabel,
+          primaryActionUrl: page.primaryActionUrl,
+          secondaryActionLabel: page.secondaryActionLabel,
+          secondaryActionUrl: page.secondaryActionUrl,
+          heroProofPoints: page.heroProofPoints,
+          heroCaptionOne: page.heroCaptionOne,
+          heroCaptionTwo: page.heroCaptionTwo,
+          heroBottomLeft: page.heroBottomLeft,
+          heroBottomRight: page.heroBottomRight,
+          sections: page.sections,
+          replaceDefaultSections: page.replaceDefaultSections,
+          seoTitle: page.seoTitle,
+          seoDescription: page.seoDescription,
+          socialImage: page.socialImage,
+          status: page.status ?? record.status,
+        } : record;
+        const content = await migrateCmsMediaTree(pageContentFromRecord(hydrated), generateMediaUploadUrl, mediaCache);
+        return {
+          recordId: hydrated.id,
+          slug: hydrated.slug,
+          title: hydrated.title,
+          type: hydrated.type,
+          status: hydrated.status,
+          updated: hydrated.updated,
+          attribution: hydrated.attribution,
+          summary: hydrated.summary,
+          content,
+        };
+      }));
+      const knownSlugs = new Set(migratedRecords.map((record) => record.slug).filter(Boolean));
+      const migratedPages = await Promise.all(Object.entries(publicPages).filter(([slug]) => !knownSlugs.has(slug)).map(async ([slug, content]) => ({
+        slug,
+        content: await migrateCmsMediaTree(content, generateMediaUploadUrl, mediaCache),
+      })));
+      const migratedDesign = await migrateCmsMediaTree(readCmsDesign(), generateMediaUploadUrl, mediaCache);
+      await migrateLegacyData({ records: migratedRecords, pages: migratedPages, design: migratedDesign });
+    };
+    void migrate().catch((error: unknown) => {
+      migrationStartedRef.current = false;
+      console.error("CMS migration failed", error);
+    });
+  }, [remoteRecords, migrateLegacyData, generateMediaUploadUrl]);
 
   const persist = (next: ContentRecord[]) => {
     setRecords(next);
-    window.localStorage.setItem(
-      "gathering-co-admin-preview",
-      JSON.stringify(next),
-    );
   };
 
   const visibleRecords = useMemo(() => {
@@ -499,12 +683,13 @@ export default function AdminPage() {
 
   const saveDesign = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    saveCmsDesign(design);
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 2400);
+    void saveDesignMutation({ settings: design }).then(() => {
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2400);
+    }).catch((error: unknown) => window.alert(error instanceof Error ? error.message : "Unable to save site design."));
   };
 
-  const saveRecord = (event: FormEvent<HTMLFormElement>) => {
+  const saveRecord = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing || !editing.title.trim()) return;
     const slug = cmsSlugForRecord(editing);
@@ -514,23 +699,25 @@ export default function AdminPage() {
     }
     const updated = { ...editing, slug, updated: "Just now" };
     const exists = records.some((record) => record.id === editing.id);
-    persist(
-      exists
-        ? records.map((record) => (record.id === editing.id ? updated : record))
-        : [updated, ...records],
-    );
-    saveCmsPage(slug, {
-      title: updated.title,
-      lead: updated.summary,
-      body: updated.body,
-      image: updated.image,
-      sections: updated.sections,
-      replaceDefaultSections: updated.replaceDefaultSections,
-      seoTitle: updated.seoTitle,
-      seoDescription: updated.seoDescription,
-      socialImage: updated.socialImage,
-      status: updated.status === "Published" ? "Published" : "Draft",
-    });
+    persist(exists
+      ? records.map((record) => (record.id === editing.id ? updated : record))
+      : [updated, ...records]);
+    try {
+      await saveRecordMutation({ record: {
+        recordId: updated.id,
+        slug,
+        title: updated.title,
+        type: updated.type,
+        status: updated.status,
+        updated: updated.updated,
+        attribution: updated.attribution,
+        summary: updated.summary,
+        content: pageContentFromRecord(updated),
+      } });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Unable to save this record.");
+      return;
+    }
     clearCmsPreviewPage(slug);
     previewDraftSlugRef.current = null;
     setShowEditor(false);
@@ -544,15 +731,27 @@ export default function AdminPage() {
     setShowEditor(false);
   };
 
-  const importCurrentLayout = () => {
+  const importCurrentLayout = async () => {
     const document = previewFrameRef.current?.contentDocument;
     const root = document?.querySelector("main");
     if (!root) return;
+    const hero = root.querySelector<HTMLElement>(".reference-hero, .route-hero");
+    const cleanText = (element: Element | null | undefined) => {
+      if (!element) return "";
+      const copy = element.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('[aria-hidden="true"], b').forEach((item) => item.remove());
+      return copy.textContent?.trim() ?? "";
+    };
+    const heroActions = [...(hero?.querySelectorAll<HTMLAnchorElement>(".reference-actions a, .route-hero a") ?? [])];
+    const heroProofPoints = [...(hero?.querySelectorAll(".reference-proof > span") ?? [])]
+      .map((item) => cleanText(item))
+      .filter(Boolean);
+    const importedHeroImage = hero?.querySelector<HTMLElement>(".reference-hero-photo")?.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
     const elements = [...root.querySelectorAll<HTMLElement>([
       ":scope > section:not(.reference-hero)",
       ":scope > .reference-subpage-body > section",
     ].join(","))];
-    const imported = elements.map((element): CmsPageBlock | undefined => {
+    const imported = (await Promise.all(elements.map(async (element): Promise<CmsPageBlock | undefined> => {
       const title = element.querySelector("h2, h3")?.textContent?.trim() ?? "";
       const eyebrow = element.querySelector(".reference-kicker, .eyebrow")?.textContent?.trim() ?? "";
       const questions = [...element.querySelectorAll("details")].map((detail) => ({
@@ -571,16 +770,51 @@ export default function AdminPage() {
         .join("\n\n");
       const id = crypto.randomUUID();
       if (questions.length) return { id, type: "faq", eyebrow, title, items: questions };
+      const serviceTabs = [...element.querySelectorAll<HTMLButtonElement>(".service-tab")];
+      if (serviceTabs.length) {
+        const selectedTab = serviceTabs.find((tab) => tab.getAttribute("aria-selected") === "true");
+        const items: NonNullable<CmsPageBlock["items"]> = [];
+        for (const tab of serviceTabs) {
+          tab.click();
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
+          const detail = element.querySelector<HTMLElement>(".service-detail");
+          const photo = detail?.querySelector<HTMLElement>(".service-detail-photo");
+          const action = detail?.querySelector<HTMLAnchorElement>("a[href]");
+          items.push({
+            label: tab.querySelector("span")?.textContent?.trim() ?? "",
+            title: detail?.querySelector("h3")?.textContent?.trim() ?? tab.querySelector("span:nth-of-type(2)")?.textContent?.trim() ?? "",
+            body: detail?.querySelector(".service-detail-copy")?.textContent?.trim() ?? "",
+            features: [...(detail?.querySelectorAll("li") ?? [])].map((feature) => feature.textContent?.trim() ?? "").filter(Boolean),
+            image: photo?.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1],
+            imageAlt: photo?.getAttribute("aria-label") ?? undefined,
+            href: action?.getAttribute("href") ?? undefined,
+            linkLabel: action?.textContent?.replace(/[↗]/g, "").trim() ?? undefined,
+          });
+        }
+        selectedTab?.click();
+        await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+        return { id, type: "tabs", eyebrow, title, items };
+      }
       if (cards.length) return {
         id,
         type: "card-grid",
         eyebrow,
         title,
-        items: cards.map((card, index) => ({
+        items: cards.map((card, index) => {
+          const linkedCard = card.matches("a[href]") ? card as HTMLAnchorElement : card.querySelector<HTMLAnchorElement>("a[href]");
+          const cardImage = card.querySelector<HTMLElement>(".experience-photo, .service-detail-photo, .project-art, .platform-art, .leader-photo-placeholder, img");
+          const image = cardImage?.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1]
+            ?? cardImage?.getAttribute("src")
+            ?? card.querySelector<HTMLImageElement>("img")?.src;
+          return {
           label: card.querySelector(".experience-tag, .platform-chip-index, .process-card-number, .experience-card-number, .purpose-index")?.textContent?.trim() ?? String(index + 1).padStart(2, "0"),
-          title: card.querySelector("h2, h3, h4, .platform-chip-title, .capability-title")?.textContent?.trim() ?? card.querySelector("p")?.textContent?.trim() ?? "",
+          title: card.querySelector("h2, h3, h4, .platform-chip-title, .capability-title")?.textContent?.trim() ?? card.querySelector("span:nth-of-type(2), p")?.textContent?.trim() ?? "",
           body: [...card.querySelectorAll("p")].map((paragraph) => paragraph.textContent?.trim()).filter(Boolean).join("\n\n") || card.textContent?.trim() || "",
-        })),
+          image,
+          imageAlt: cardImage?.getAttribute("alt") ?? card.getAttribute("aria-label") ?? undefined,
+          href: linkedCard?.getAttribute("href") ?? undefined,
+          linkLabel: linkedCard?.textContent?.replace(/[↗]/g, "").trim() || undefined,
+        };}),
       };
       if (element.querySelector("blockquote")) return { id, type: "quote", eyebrow, title, body: element.querySelector("blockquote")?.textContent?.trim() };
       if (element.querySelector("video, .film-placeholder, .subpage-video")) return { id, type: "video", eyebrow, title, body };
@@ -591,13 +825,28 @@ export default function AdminPage() {
       if (!title && !body) return undefined;
       if (element.querySelector(".subpage-media-grid, figure, .film-placeholder")) return { id, type: "image", eyebrow, title, body, image };
       return { id, type: "rich-text", eyebrow, title, body };
-    }).filter((block): block is CmsPageBlock => Boolean(block));
+    }))).filter((block): block is CmsPageBlock => Boolean(block));
 
     if (!imported.length) {
       window.alert("This page has no importable content sections. Add a section from the builder instead.");
       return;
     }
-    setEditing((current) => current ? { ...current, sections: imported, replaceDefaultSections: true } : current);
+    setEditing((current) => current ? {
+      ...current,
+      image: importedHeroImage || current.image,
+      heroEyebrow: cleanText(hero?.querySelector(".reference-kicker, .eyebrow")) || current.heroEyebrow,
+      primaryActionLabel: cleanText(heroActions[0] ?? null) || current.primaryActionLabel,
+      primaryActionUrl: heroActions[0]?.getAttribute("href") ?? current.primaryActionUrl,
+      secondaryActionLabel: cleanText(heroActions[1] ?? null) || current.secondaryActionLabel,
+      secondaryActionUrl: heroActions[1]?.getAttribute("href") ?? current.secondaryActionUrl,
+      heroProofPoints: heroProofPoints.length ? heroProofPoints : current.heroProofPoints,
+      heroCaptionOne: cleanText(hero?.querySelector(".hero-caption-one > span:last-child")) || current.heroCaptionOne,
+      heroCaptionTwo: cleanText(hero?.querySelector(".hero-caption-two > span:last-child")) || current.heroCaptionTwo,
+      heroBottomLeft: cleanText(hero?.querySelector(".hero-bottom-label > span:first-child")) || current.heroBottomLeft,
+      heroBottomRight: cleanText(hero?.querySelector(".hero-bottom-label > span:last-child")) || current.heroBottomRight,
+      sections: imported,
+      replaceDefaultSections: true,
+    } : current);
   };
 
   const previewPath = (record: ContentRecord) => {
@@ -609,25 +858,29 @@ export default function AdminPage() {
     const status: RecordState =
       record.status === "Published" ? "Draft" : "Published";
     const updated = { ...record, status, updated: "Just now" };
-    persist(
-      records.map((item) =>
-        item.id === record.id ? updated : item,
-      ),
-    );
-    if (record.slug) {
-      saveCmsPage(record.slug, {
-        title: updated.title,
-        lead: updated.summary,
-        body: updated.body,
-        image: updated.image,
-        sections: record.sections,
-        replaceDefaultSections: record.replaceDefaultSections,
-        seoTitle: record.seoTitle,
-        seoDescription: record.seoDescription,
-        socialImage: record.socialImage,
-        status: status === "Published" ? "Published" : "Draft",
-      });
-    }
+    persist(records.map((item) => item.id === record.id ? updated : item));
+    void saveRecordMutation({ record: {
+      recordId: updated.id,
+      slug: updated.slug,
+      title: updated.title,
+      type: updated.type,
+      status: updated.status,
+      updated: updated.updated,
+      attribution: updated.attribution,
+      summary: updated.summary,
+      content: {
+        ...(record.cmsContent ?? {}),
+        status: updated.status,
+      },
+    } }).catch((error: unknown) => window.alert(error instanceof Error ? error.message : "Unable to update publication status."));
+  };
+
+  const deleteRecord = (record: ContentRecord) => {
+    if (!window.confirm(`Delete “${record.title}”? This cannot be undone.`)) return;
+    persist(records.filter((item) => item.id !== record.id));
+    void deleteRecordMutation({ recordId: record.id }).catch((error: unknown) => window.alert(error instanceof Error ? error.message : "Unable to delete this record."));
+    clearCmsPreviewPage(cmsSlugForRecord(record));
+    if (editing?.id === record.id) closeEditor();
   };
 
   return (
@@ -671,10 +924,10 @@ export default function AdminPage() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <span className="admin-user-avatar">GS</span>
+          <span className="admin-user-avatar">{userName.slice(0, 2).toUpperCase()}</span>
           <span>
-            <b>Admin preview</b>
-            <small>Local browser data</small>
+            <b>{userName}</b>
+            <small>{userEmail}</small>
           </span>
           <Link href="/" aria-label="View public website">
             ↗
@@ -690,14 +943,14 @@ export default function AdminPage() {
             <b>{activeSection}</b>
           </div>
           <div className="admin-top-actions">
-            <span className="preview-badge">
+            <span className="preview-badge secure-cms-badge">
               <i />
-              PREVIEW MODE
+              SECURE CMS
             </span>
             <Link href="/">
               View website <span>↗</span>
             </Link>
-            <span className="admin-avatar">GS</span>
+            <button type="button" className="admin-signout" onClick={() => void signOut({ redirectUrl: window.location.origin })}>Sign out</button>
           </div>
         </header>
         <div className="admin-content">
@@ -744,8 +997,8 @@ export default function AdminPage() {
                 </article>
                 <article>
                   <span>Enquiries</span>
-                  <b>0</b>
-                  <small>No records in this preview</small>
+                  <b>{remoteEnquiries?.length ?? 0}</b>
+                  <small>Stored in the secure inbox</small>
                   <i>↗</i>
                 </article>
               </div>
@@ -944,7 +1197,7 @@ export default function AdminPage() {
               </div>
               <div className="preview-notice">
                 <span>i</span>
-                <p><b>Browser-local preview.</b> Applied changes update the public site in this browser. Uploaded favicon images are stored locally in this browser only.</p>
+                <p><b>Browser-local preview.</b> Media uploads stay in this browser. Images support JPEG, PNG, WebP, and GIF up to 20 MB; videos support MP4 and WebM up to 80 MB. Production shared media storage is not connected.</p>
               </div>
               <form className="design-workspace" onSubmit={saveDesign}>
                 <section className="admin-box design-preview" style={{
@@ -956,7 +1209,7 @@ export default function AdminPage() {
                   "--preview-display-font": `\"${design.displayFont}\", sans-serif`,
                   "--preview-radius": `${design.cornerRadius}px`,
                 } as React.CSSProperties}>
-                  <div className="design-preview-bar"><span>LIVE STYLE SAMPLE</span><span style={design.logoImageUrl ? { backgroundImage: `url("${design.logoImageUrl}")` } : undefined}>{design.logoImageUrl ? "" : design.logoMark || "TG"}</span></div>
+                  <div className="design-preview-bar"><span>LIVE STYLE SAMPLE</span><span style={logoPreview ? { backgroundImage: `url("${logoPreview}")` } : undefined}>{logoPreview ? "" : design.logoMark || "TG"}</span></div>
                   <div className="design-preview-body">
                     <p className="reference-kicker">The Gathering & Co.</p>
                     <h2>Make room for <em>good things.</em></h2>
@@ -999,34 +1252,9 @@ export default function AdminPage() {
                   <div className="design-identity-grid">
                     <label>Navigation logo mark<input maxLength={3} value={design.logoMark} onChange={(event) => setDesign({ ...design, logoMark: event.target.value })} placeholder="Leave blank to use the woven mark" /><small>Enter up to three characters, or choose a mark below.</small></label>
                     <div className="design-mark-options" aria-label="Logo mark presets">{["TG", "✳", "◉", "&", ""].map((mark, index) => <button type="button" className={design.logoMark === mark ? "design-mark-active" : ""} key={`${mark}-${index}`} aria-label={mark || "Use original woven mark"} onClick={() => setDesign({ ...design, logoMark: mark })}>{mark || "Original"}</button>)}</div>
-                    <label>Navigation logo image URL<input type="url" value={design.logoImageUrl.startsWith("data:") ? "" : design.logoImageUrl} onChange={(event) => setDesign({ ...design, logoImageUrl: event.target.value })} placeholder="https://example.com/logo-mark.png" /><small>A transparent square PNG, SVG, or WebP works best.</small></label>
-                    <label>Or upload a logo icon<input type="file" accept="image/png,image/svg+xml,image/webp" onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      if (file.size > 512_000) {
-                        window.alert("Choose a logo image smaller than 500 KB.");
-                        event.target.value = "";
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => setDesign((current) => ({ ...current, logoImageUrl: String(reader.result) }));
-                      reader.readAsDataURL(file);
-                    }} /><small>Stored in this browser only; maximum file size 500 KB.</small></label>
-                    <button className="design-remove-logo" type="button" disabled={!design.logoImageUrl} onClick={() => setDesign({ ...design, logoImageUrl: "" })}>Remove logo image</button>
-                    <label className="design-favicon-field">Favicon image URL<input type="url" value={design.faviconUrl.startsWith("data:") ? "" : design.faviconUrl} onChange={(event) => setDesign({ ...design, faviconUrl: event.target.value })} placeholder="https://example.com/favicon.png" /><small>PNG, SVG, ICO, or another browser-supported icon URL.</small></label>
-                    <label className="design-favicon-field">Or choose an icon file<input type="file" accept="image/png,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,image/webp" onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (!file) return;
-                      if (file.size > 512_000) {
-                        window.alert("Choose a favicon smaller than 500 KB.");
-                        event.target.value = "";
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => setDesign((current) => ({ ...current, faviconUrl: String(reader.result) }));
-                      reader.readAsDataURL(file);
-                    }} /><small>Files are stored in this browser. Keep the image under 500 KB.</small></label>
-                    <div className="favicon-preview" aria-label="Favicon preview"><span className="favicon-preview-icon" style={design.faviconUrl ? { backgroundImage: `url("${design.faviconUrl}")` } : undefined}>{design.faviconUrl ? "" : design.logoMark || "TG"}</span><span>Gathering & Co.</span><button type="button" disabled={!design.faviconUrl} onClick={() => setDesign({ ...design, faviconUrl: "" })}>Remove favicon</button></div>
+                    <CmsMediaField label="Navigation logo image" kind="image" value={design.logoImageUrl} onChange={(logoImageUrl) => setDesign({ ...design, logoImageUrl })} helpText="Square transparent images work best." />
+                    <div className="design-favicon-field"><CmsMediaField label="Favicon image" kind="image" value={design.faviconUrl} onChange={(faviconUrl) => setDesign({ ...design, faviconUrl })} helpText="Use a square, high-contrast icon." /></div>
+                    <div className="favicon-preview" aria-label="Favicon preview"><span className="favicon-preview-icon" style={faviconPreview ? { backgroundImage: `url("${faviconPreview}")` } : undefined}>{faviconPreview ? "" : design.logoMark || "TG"}</span><span>Gathering & Co.</span></div>
                   </div>
                 </section>
                 <section className="admin-box design-panel design-navigation-panel">
@@ -1035,6 +1263,10 @@ export default function AdminPage() {
                     <label>Header action label<input value={design.headerActionLabel} onChange={(event) => setDesign({ ...design, headerActionLabel: event.target.value })} /></label>
                     <label>Header action URL<input value={design.headerActionUrl} onChange={(event) => setDesign({ ...design, headerActionUrl: event.target.value })} placeholder="/start-a-project" /></label>
                     <label className="design-footer-tagline">Footer tagline<input value={design.footerTagline} onChange={(event) => setDesign({ ...design, footerTagline: event.target.value })} /></label>
+                    <label>Footer copyright<input value={design.footerCopyright} onChange={(event) => setDesign({ ...design, footerCopyright: event.target.value })} /></label>
+                    <label>Privacy page URL<input value={design.footerPrivacyUrl} onChange={(event) => setDesign({ ...design, footerPrivacyUrl: event.target.value })} placeholder="/privacy-policy" /></label>
+                    <label>Terms page URL<input value={design.footerTermsUrl} onChange={(event) => setDesign({ ...design, footerTermsUrl: event.target.value })} placeholder="/terms-and-conditions" /></label>
+                    <label className="design-admin-link-toggle"><input type="checkbox" checked={design.showAdminFooterLink} onChange={(event) => setDesign({ ...design, showAdminFooterLink: event.target.checked })} /> Show admin preview link in footer</label>
                   </div>
                   <div className="design-navigation-list">
                     <div className="design-navigation-heading"><span>PUBLIC MENU</span><button type="button" onClick={() => setDesign({ ...design, navigation: [...design.navigation, { label: "New page", href: "/pages/new-page" }] })}>+ Add link</button></div>
@@ -1103,20 +1335,11 @@ export default function AdminPage() {
                   </p>
                 </div>
               </div>
-              <section className="admin-box empty-admin">
-                <span>↗</span>
-                <h2>No enquiry records</h2>
-                <p>
-                  Public forms are not connected to a database yet, so
-                  submissions will not appear here.
-                </p>
-                <button
-                  className="admin-secondary"
-                  onClick={() => setActiveSection("Settings")}
-                >
-                  View launch requirements
-                </button>
-              </section>
+              {remoteEnquiries === undefined ? <section className="admin-box empty-admin"><h2>Loading enquiries…</h2></section> : remoteEnquiries.length === 0 ? <section className="admin-box empty-admin"><span>↗</span><h2>No enquiry records</h2><p>Submissions from project, partnership, and collaborator forms will appear here.</p></section> : <section className="enquiry-list">{remoteEnquiries.map((enquiry) => <article className="admin-box enquiry-record" key={enquiry._id}>
+                <div className="enquiry-record-heading"><div><p className="admin-kicker">{enquiry.kind.toUpperCase()} · {new Date(enquiry.createdAt).toLocaleString()}</p><h2>{enquiry.name}</h2><a href={`mailto:${encodeURIComponent(enquiry.email)}`}>{enquiry.email}</a>{enquiry.organisation && <span>{enquiry.organisation}</span>}</div><div className="enquiry-record-actions"><select aria-label={`Status for ${enquiry.name}`} value={enquiry.status} onChange={(event) => void updateEnquiryStatusMutation({ id: enquiry._id, status: event.target.value as "New" | "In progress" | "Closed" })}><option>New</option><option>In progress</option><option>Closed</option></select><button className="row-delete-action" onClick={() => { if (window.confirm(`Delete the enquiry from ${enquiry.name}?`)) void deleteEnquiryMutation({ id: enquiry._id }); }}>Delete</button></div></div>
+                <dl>{enquiry.type && <div><dt>Type</dt><dd>{enquiry.type}</dd></div>}{enquiry.phone && <div><dt>Phone</dt><dd>{enquiry.phone}</dd></div>}{enquiry.location && <div><dt>Location</dt><dd>{enquiry.location}</dd></div>}{enquiry.timeframe && <div><dt>Timeframe</dt><dd>{enquiry.timeframe}</dd></div>}{enquiry.audience && <div><dt>Audience</dt><dd>{enquiry.audience}</dd></div>}{enquiry.area && <div><dt>Area</dt><dd>{enquiry.area}</dd></div>}{enquiry.platform && <div><dt>Platform</dt><dd>{enquiry.platform}</dd></div>}{enquiry.portfolio && <div><dt>Portfolio</dt><dd><a href={enquiry.portfolio} target="_blank" rel="noreferrer">{enquiry.portfolio}</a></dd></div>}{enquiry.summary && <div><dt>Summary</dt><dd>{enquiry.summary}</dd></div>}</dl>
+                <p className="enquiry-message">{enquiry.message}</p>
+              </article>)}</section>}
             </>
           ) : (
             <>
@@ -1197,15 +1420,16 @@ export default function AdminPage() {
                         {record.attribution ?? "—"}
                       </span>
                       <span>{record.updated}</span>
-                      <button
-                        className="row-action"
-                        aria-label={`Toggle publication status for ${record.title}`}
-                        onClick={() => togglePublish(record)}
-                      >
-                        {record.status === "Published"
-                          ? "Unpublish"
-                          : "Publish"}
-                      </button>
+                      <div className="row-actions">
+                        <button
+                          className="row-action"
+                          aria-label={`Toggle publication status for ${record.title}`}
+                          onClick={() => togglePublish(record)}
+                        >
+                          {record.status === "Published" ? "Unpublish" : "Publish"}
+                        </button>
+                        <button className="row-delete-action" aria-label={`Delete ${record.title}`} onClick={() => deleteRecord(record)}>Delete</button>
+                      </div>
                     </div>
                   ))
                 ) : (
@@ -1264,7 +1488,28 @@ export default function AdminPage() {
                 <label>Page URL slug<input required={editing.type === "Page"} value={editing.slug ?? ""} onChange={(event) => setEditing({ ...editing, slug: event.target.value })} placeholder={editing.type === "Page" ? "pages/about-us or our-story" : "Optional route key"} /><small>Existing routes use their current path. New pages publish at /pages/your-slug.</small></label>
                 <label>Introduction / lead<textarea rows={3} value={editing.summary ?? ""} onChange={(event) => setEditing({ ...editing, summary: event.target.value })} placeholder="A concise introduction for the page." /></label>
                 <label>Page copy<textarea rows={7} value={editing.body ?? ""} onChange={(event) => setEditing({ ...editing, body: event.target.value })} placeholder="Separate paragraphs with a blank line. Use Builder for designed sections and layouts." /></label>
-                <label>Hero image URL<input type="url" value={editing.image ?? ""} onChange={(event) => setEditing({ ...editing, image: event.target.value })} placeholder="https://example.com/approved-image.jpg" /></label>
+                <CmsMediaField label="Hero image" kind="image" value={editing.image} onChange={(image) => setEditing({ ...editing, image })} helpText="Upload an image or paste its URL." />
+                <div className="editor-hero-fields">
+                  <p className="admin-kicker">Hero details</p>
+                  <label>Eyebrow / location line<input value={editing.heroEyebrow ?? ""} onChange={(event) => setEditing({ ...editing, heroEyebrow: event.target.value })} placeholder="Nairobi · Across Africa · Beyond" /></label>
+                  <div className="builder-link-fields">
+                    <label>Primary action label<input value={editing.primaryActionLabel ?? ""} onChange={(event) => setEditing({ ...editing, primaryActionLabel: event.target.value })} placeholder="Explore what we do" /></label>
+                    <label>Primary action URL<input value={editing.primaryActionUrl ?? ""} onChange={(event) => setEditing({ ...editing, primaryActionUrl: event.target.value })} placeholder="/what-we-do" /></label>
+                    <label>Secondary action label<input value={editing.secondaryActionLabel ?? ""} onChange={(event) => setEditing({ ...editing, secondaryActionLabel: event.target.value })} placeholder="Start a conversation" /></label>
+                    <label>Secondary action URL<input value={editing.secondaryActionUrl ?? ""} onChange={(event) => setEditing({ ...editing, secondaryActionUrl: event.target.value })} placeholder="/start-a-project" /></label>
+                  </div>
+                  <div className="builder-faq-fields">
+                    <span>Hero proof points</span>
+                    {(editing.heroProofPoints ?? []).map((point, index) => <div className="hero-proof-edit-row" key={`hero-proof-${index}`}><label>Point {String(index + 1).padStart(2, "0")}<input value={point} onChange={(event) => setEditing({ ...editing, heroProofPoints: (editing.heroProofPoints ?? []).map((item, itemIndex) => itemIndex === index ? event.target.value : item) })} /></label><button type="button" aria-label={`Remove proof point ${index + 1}`} onClick={() => setEditing({ ...editing, heroProofPoints: (editing.heroProofPoints ?? []).filter((_, itemIndex) => itemIndex !== index) })}>Remove</button></div>)}
+                    <button type="button" className="builder-add-faq" onClick={() => setEditing({ ...editing, heroProofPoints: [...(editing.heroProofPoints ?? []), ""] })}>+ Add proof point</button>
+                  </div>
+                  <label>Image caption 1<input value={editing.heroCaptionOne ?? ""} onChange={(event) => setEditing({ ...editing, heroCaptionOne: event.target.value })} /></label>
+                  <label>Image caption 2<input value={editing.heroCaptionTwo ?? ""} onChange={(event) => setEditing({ ...editing, heroCaptionTwo: event.target.value })} /></label>
+                  <div className="builder-link-fields">
+                    <label>Bottom label, left<input value={editing.heroBottomLeft ?? ""} onChange={(event) => setEditing({ ...editing, heroBottomLeft: event.target.value })} /></label>
+                    <label>Bottom label, right<input value={editing.heroBottomRight ?? ""} onChange={(event) => setEditing({ ...editing, heroBottomRight: event.target.value })} /></label>
+                  </div>
+                </div>
                 {editing.type === "Project" && <label>Attribution classification<select required value={editing.attribution ?? ""} onChange={(event) => setEditing({ ...editing, attribution: event.target.value })}><option value="">Select attribution</option><option>Delivered by The Gathering & Co.</option><option>Founder experience</option><option>Team experience</option><option>Collaborative delivery</option><option>Portfolio reference</option></select></label>}
                 <label>Publication status<select value={editing.status} onChange={(event) => setEditing({ ...editing, status: event.target.value as RecordState })}><option>Draft</option><option>Review</option><option>Published</option><option>In development</option></select></label>
                 <div className="editor-note">Published content updates the matching public route in this browser. Drafts stay private here; database and authentication are not connected.</div>
@@ -1279,17 +1524,19 @@ export default function AdminPage() {
                 </div>
                 <div className="builder-layout">
                   <div className="builder-controls">
-                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
+                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["tabs", "Tabs"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
                     {(editing.sections ?? []).map((block, index) => <article className="builder-block-card" key={block.id}>
                       <div className="builder-block-heading"><span><i>{String(index + 1).padStart(2, "0")}</i>{block.type.replaceAll("-", " ")}</span><div><button type="button" aria-label="Move section up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button><button type="button" aria-label="Move section down" disabled={index === (editing.sections?.length ?? 0) - 1} onClick={() => moveBlock(index, 1)}>↓</button><button type="button" aria-label="Remove section" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).filter((item) => item.id !== block.id) })}>×</button></div></div>
                       {block.type !== "divider" && <div className="builder-block-fields">
                         {block.type !== "quote" && <label>Section label<input value={block.eyebrow ?? ""} onChange={(event) => updateBlock(block.id, { eyebrow: event.target.value })} /></label>}
                         {block.type !== "quote" && <label>Heading<input value={block.title ?? ""} onChange={(event) => updateBlock(block.id, { title: event.target.value })} /></label>}
                         <label>{block.type === "quote" ? "Quote" : "Text"}<textarea rows={4} value={block.body ?? ""} onChange={(event) => updateBlock(block.id, { body: event.target.value })} /></label>
-                        {block.type === "image" && <label>Image URL<input type="url" value={block.image ?? ""} onChange={(event) => updateBlock(block.id, { image: event.target.value })} placeholder="https://example.com/image.jpg" /></label>}
-                        {block.type === "video" && <><label>Video URL<input type="url" value={block.videoUrl ?? ""} onChange={(event) => updateBlock(block.id, { videoUrl: event.target.value })} placeholder="https://example.com/video.mp4" /></label><label>Poster image URL<input type="url" value={block.image ?? ""} onChange={(event) => updateBlock(block.id, { image: event.target.value })} placeholder="https://example.com/poster.jpg" /></label></>}
+                        <CmsBlockMediaFields block={block} onChange={(itemIndex, image) => updateBlock(block.id, { items: (block.items ?? []).map((item, index) => index === itemIndex ? { ...item, image } : item) })} />
+                        {(block.type === "card-grid" || block.type === "tabs") && <div className="builder-media-fields">{(block.items ?? []).map((item, itemIndex) => <CmsMediaField key={`${block.id}-media-${itemIndex}`} label={`${block.type === "tabs" ? item.title || `Tab ${itemIndex + 1}` : item.title || `Card ${itemIndex + 1}`} image`} kind="image" value={item.image} onChange={(image) => updateBlock(block.id, { items: (block.items ?? []).map((entry, index) => index === itemIndex ? { ...entry, image } : entry) })} />)}</div>}
+                        {block.type === "image" && <CmsMediaField label="Section image" kind="image" value={block.image} onChange={(image) => updateBlock(block.id, { image })} />}
+                        {block.type === "video" && <><CmsMediaField label="Video file or URL" kind="video" value={block.videoUrl} onChange={(videoUrl) => updateBlock(block.id, { videoUrl })} /><CmsMediaField label="Poster image" kind="image" value={block.image} onChange={(image) => updateBlock(block.id, { image })} /></>}
                         {block.type === "two-column" && <label>Supporting column<textarea rows={4} value={block.items?.[0]?.body ?? ""} onChange={(event) => updateBlock(block.id, { items: [{ ...(block.items?.[0] ?? {}), body: event.target.value }] })} /></label>}
-                        {block.type === "card-grid" && <div className="builder-faq-fields"><span>Cards</span>{(block.items ?? []).map((item, itemIndex) => <div key={`${block.id}-card-${itemIndex}`}><label>Card label<input value={item.label ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, label: event.target.value } : card) })} /></label><label>Heading<input value={item.title ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, title: event.target.value } : card) })} /></label><label>Copy<textarea rows={2} value={item.body ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, body: event.target.value } : card) })} /></label><label>Image URL<input type="url" value={item.image ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, image: event.target.value } : card) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove card</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { label: String((block.items?.length ?? 0) + 1).padStart(2, "0"), title: "New card", body: "Card description." }] })}>+ Add card</button></div>}
+                        {(block.type === "card-grid" || block.type === "tabs") && <div className="builder-faq-fields"><span>{block.type === "tabs" ? "Tabs" : "Cards"}</span>{(block.items ?? []).map((item, itemIndex) => <div key={`${block.id}-item-${itemIndex}`}><label>{block.type === "tabs" ? "Tab label" : "Card label"}<input value={item.label ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, label: event.target.value } : card) })} /></label><label>Heading<input value={item.title ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, title: event.target.value } : card) })} /></label><label>Copy<textarea rows={2} value={item.body ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, body: event.target.value } : card) })} /></label>{block.type === "tabs" && <label>Capabilities, one per line<textarea rows={3} value={(item.features ?? []).join("\n")} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((tab, i) => i === itemIndex ? { ...tab, features: event.target.value.split("\n") } : tab) })} /></label>}<label>Image URL<input type="url" value={item.image ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, image: event.target.value } : card) })} /></label><label>Image description<input value={item.imageAlt ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, imageAlt: event.target.value } : card) })} /></label><label>Action label<input value={item.linkLabel ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, linkLabel: event.target.value } : card) })} /></label><label>Action URL<input value={item.href ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((card, i) => i === itemIndex ? { ...card, href: event.target.value } : card) })} placeholder="/experiences/example" /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove {block.type === "tabs" ? "tab" : "card"}</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { label: String((block.items?.length ?? 0) + 1).padStart(2, "0"), title: "New item", body: "Description." }] })}>+ Add {block.type === "tabs" ? "tab" : "card"}</button></div>}
                         {block.type === "stats" && <div className="builder-faq-fields"><span>Metrics</span>{(block.items ?? []).map((item, itemIndex) => <div className="builder-link-fields" key={`${block.id}-metric-${itemIndex}`}><label>Value<input value={item.value ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((metric, i) => i === itemIndex ? { ...metric, value: event.target.value } : metric) })} /></label><label>Label<input value={item.label ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((metric, i) => i === itemIndex ? { ...metric, label: event.target.value } : metric) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove metric</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { value: "00", label: "New metric" }] })}>+ Add metric</button></div>}
                         {block.type === "faq" && <div className="builder-faq-fields"><span>Questions</span>{(block.items ?? []).map((item, itemIndex) => <div key={`${block.id}-faq-${itemIndex}`}><label>Question<input value={item.question} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((faq, i) => i === itemIndex ? { ...faq, question: event.target.value } : faq) })} /></label><label>Answer<textarea rows={2} value={item.answer} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((faq, i) => i === itemIndex ? { ...faq, answer: event.target.value } : faq) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove question</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { question: "", answer: "" }] })}>+ Add question</button></div>}
                         {(block.type === "rich-text" || block.type === "callout") && <div className="builder-link-fields"><label>Link label<input value={block.linkLabel ?? ""} onChange={(event) => updateBlock(block.id, { linkLabel: event.target.value })} /></label><label>Link URL<input value={block.linkUrl ?? ""} onChange={(event) => updateBlock(block.id, { linkUrl: event.target.value })} placeholder="/contact" /></label></div>}
@@ -1301,7 +1548,7 @@ export default function AdminPage() {
                   </div>
                 </div>
               </div>}
-              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><label>Social sharing image URL<input type="url" value={editing.socialImage ?? ""} onChange={(event) => setEditing({ ...editing, socialImage: event.target.value })} placeholder={editing.image || "https://example.com/social-image.jpg"} /></label><p className="editor-note">Metadata is updated in this browser preview when the page is published.</p></div>}
+              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><CmsMediaField label="Social sharing image" kind="image" value={editing.socialImage} onChange={(socialImage) => setEditing({ ...editing, socialImage })} /><p className="editor-note">Metadata is updated in this browser preview when the page is published.</p></div>}
               <div className="editor-actions">
                 <button
                   type="button"

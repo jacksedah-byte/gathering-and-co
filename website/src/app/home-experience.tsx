@@ -6,6 +6,8 @@ import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
 import { useCmsPage } from "./use-cms-page";
 import CmsPageBuilder from "./cms-page-builder";
+import { safeCmsHref } from "./cms-content";
+import { useCmsMediaUrl } from "./cms-media";
 
 const services = [
   { title: "Event Strategy & Concept Development", short: "Find the purpose. Shape the idea.", description: "Turn an objective or early idea into a clear concept, format and audience journey.", capabilities: ["Concept development", "Event positioning and objectives", "Audience and format planning", "Programme architecture", "Creative direction"], href: "/what-we-do/event-strategy", photo: "https://images.unsplash.com/photo-1787767296743-b59cbed3809d?auto=format&fit=crop&w=960&q=80" },
@@ -50,24 +52,28 @@ export default function HomeExperience() {
   const service = services[activeService];
   const cmsHome = useCmsPage("home");
   const publishedHome = cmsHome?.status === "Published" ? cmsHome : undefined;
+  const heroPhoto = useCmsMediaUrl(publishedHome?.image);
+  const heroProofPoints = publishedHome?.heroProofPoints?.filter(Boolean);
+  const primaryActionUrl = safeCmsHref(publishedHome?.primaryActionUrl ?? "") || "/what-we-do";
+  const secondaryActionUrl = safeCmsHref(publishedHome?.secondaryActionUrl ?? "") || "/start-a-project";
 
   return <div className="reference-site">
     <SiteHeader />
     <main>
       <section className="reference-hero" id="hero" aria-labelledby="hero-title">
-        <div className="reference-hero-photo" role="img" aria-label="Illustrative image of an audience gathered for a talk" style={publishedHome?.image ? { backgroundImage: `url("${publishedHome.image}")` } : undefined} />
+        <div className="reference-hero-photo" role="img" aria-label="Illustrative image of an audience gathered for a talk" style={heroPhoto ? { backgroundImage: `url("${heroPhoto}")` } : undefined} />
         <div className="reference-hero-shade" />
         <div className="reference-hero-copy" data-motion="rise">
-          <p className="reference-kicker"><span className="live-dot" /> Nairobi · Across Africa · Beyond</p>
+          <p className="reference-kicker"><span className="live-dot" /> {publishedHome?.heroEyebrow ?? "Nairobi · Across Africa · Beyond"}</p>
           <h1 id="hero-title">{publishedHome?.title ?? "Good things happen when people come together."}</h1>
           <p className="reference-lead">{publishedHome?.lead ?? "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room."}</p>
-          <div className="reference-proof"><span><b>01</b> Purpose before production</span><span><b>02</b> People make the experience</span></div>
-          <div className="reference-actions"><Link className="reference-pill" href="/what-we-do">Explore what we do <span aria-hidden="true">↗</span></Link><Link className="reference-text-link" href="/start-a-project">Start a conversation <span aria-hidden="true">↗</span></Link></div>
+          <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
+          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"} <span aria-hidden="true">↗</span></Link><Link className="reference-text-link" href={secondaryActionUrl}>{publishedHome?.secondaryActionLabel || "Start a conversation"} <span aria-hidden="true">↗</span></Link></div>
         </div>
-        <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>Purpose makes a gathering matter.</span></div>
-        <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>People make the experience.</span></div>
+        <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionOne ?? "Purpose makes a gathering matter."}</span></div>
+        <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionTwo ?? "People make the experience."}</span></div>
         <div className="hero-curves" aria-hidden="true"><i/><i/><i/></div>
-        <div className="hero-bottom-label"><span>GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER</span><span>NAIROBI / KE</span></div>
+        <div className="hero-bottom-label"><span>{publishedHome?.heroBottomLeft ?? "GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER"}</span><span>{publishedHome?.heroBottomRight ?? "NAIROBI / KE"}</span></div>
       </section>
 
       {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>

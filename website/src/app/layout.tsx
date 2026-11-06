@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import CmsDesignProvider from "./cms-design-provider";
+import CmsRuntimeProvider from "./cms-runtime-provider";
 import "./globals.css";
 import "./reference.css";
 
@@ -17,7 +18,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
-        <CmsDesignProvider>{children}</CmsDesignProvider>
+        <CmsRuntimeProvider>
+          <CmsDesignProvider>{children}</CmsDesignProvider>
+        </CmsRuntimeProvider>
       </body>
     </html>
   );
