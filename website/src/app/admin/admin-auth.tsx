@@ -1,6 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  callback:
+    "WorkOS could not complete the sign-in. Check that this site's /callback address is listed under Redirects in the WorkOS dashboard, then try again.",
+  sign_in: "The sign-in link could not be created. Check the WorkOS keys in the hosting environment.",
+  access_denied: "The sign-in was cancelled or denied.",
+};
+
+function useAuthError() {
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("auth_error");
+    if (!code) return;
+    const frame = requestAnimationFrame(() => {
+      setMessage(AUTH_ERROR_MESSAGES[code] ?? `Sign-in failed (${code}). Please try again.`);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("auth_error");
+      window.history.replaceState(null, "", url);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return message;
+}
 
 export function CmsAuthLoading({ label = "Checking your secure session…" }: { label?: string }) {
   return (
@@ -46,8 +70,9 @@ export function CmsSetupScreen() {
           <p className="admin-kicker">CMS BACKEND SETUP</p>
           <h1>Connect WorkOS and Convex.</h1>
           <p>
-            Add these environment variables in the project&apos;s Keys / Environment
-            settings, then restart the backend and reload this page.
+            Add these environment variables in your hosting provider&apos;s environment
+            settings, then redeploy and reload this page. The WORKOS_COOKIE_PASSWORD must be
+            at least 32 characters.
           </p>
           <code>
             WORKOS_CLIENT_ID
@@ -55,8 +80,6 @@ export function CmsSetupScreen() {
             WORKOS_API_KEY
             <br />
             WORKOS_COOKIE_PASSWORD
-            <br />
-            NEXT_PUBLIC_WORKOS_REDIRECT_URI
             <br />
             NEXT_PUBLIC_CONVEX_URL
           </code>
@@ -75,6 +98,7 @@ export function CmsSetupScreen() {
 }
 
 export function CmsSignInScreen() {
+  const authError = useAuthError();
   return (
     <main className="cms-login-shell">
       <section className="cms-login-editorial">
@@ -118,6 +142,11 @@ export function CmsSignInScreen() {
           </span>
           <p className="admin-kicker">CMS SIGN IN</p>
           <h1>Welcome back.</h1>
+          {authError && (
+            <p className="form-error" role="alert">
+              {authError}
+            </p>
+          )}
           <p>
             Continue with an approved email address. WorkOS handles the secure sign-in;
             Convex checks your verified email against the CMS access list.

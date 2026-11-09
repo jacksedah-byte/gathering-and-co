@@ -9,10 +9,15 @@ import { useCmsPage } from "../../use-cms-page";
 import CmsPageBuilder from "../../cms-page-builder";
 import { safeCmsHref } from "../../cms-content";
 import { useCmsMediaUrl } from "../../cms-media";
+import { useQuery } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { isConvexConfigured } from "../../cms-runtime-provider";
 
 function CmsCreatedPageInner() {
   const { slug } = useParams<{ slug: string }>();
   const content = useCmsPage(`pages/${slug}`);
+  const remote = useQuery(api.cms.getPublishedPage, isConvexConfigured ? { slug: `pages/${slug}` } : "skip");
+  const loading = !content && isConvexConfigured && remote === undefined;
   const heroImage = useCmsMediaUrl(content?.status === "Published" ? content.image : undefined);
   const primaryActionUrl = safeCmsHref(content?.primaryActionUrl ?? "");
   const secondaryActionUrl = safeCmsHref(content?.secondaryActionUrl ?? "");
@@ -34,7 +39,7 @@ function CmsCreatedPageInner() {
         {content.replaceDefaultSections ? <CmsPageBuilder sections={content.sections ?? []} /> : <>
           <article className="route-body cms-page-body">{(content.body ?? "").split(/\n\s*\n/).filter(Boolean).map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}</article>
         </>}
-      </> : <section className="route-hero route-hero-paper"><p className="eyebrow">Page preview</p><h1>This page is not published.</h1><p>Publish it in the local admin preview to view its content in this browser.</p><Link className="reference-text-link" href="/admin">Open CMS preview <span aria-hidden="true">↗</span></Link></section>}
+      </> : loading ? <section className="route-hero route-hero-paper" aria-busy="true" /> : <section className="route-hero route-hero-paper"><p className="eyebrow">Page not found</p><h1>This page isn&apos;t available.</h1><p>It may have been moved, or it hasn&apos;t been published yet.</p><Link className="reference-text-link" href="/">Back to the homepage <span aria-hidden="true">↗</span></Link></section>}
     </main>
     <SiteFooter />
     <ScrollScenes />

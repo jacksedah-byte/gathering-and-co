@@ -1,32 +1,32 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleAuth } from "@workos-inc/authkit-nextjs";
-
-const appOrigin = process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI
-  ? new URL(process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI).origin
-  : undefined;
-const callback = handleAuth({ baseURL: appOrigin });
+import { isWorkOSConfigured, requestOrigin } from "../workos-config";
 
 export async function GET(request: NextRequest) {
+  const origin = requestOrigin(request.headers, request.url);
+
   if (
-    !process.env.WORKOS_CLIENT_ID ||
-    !process.env.WORKOS_COOKIE_PASSWORD ||
+    !isWorkOSConfigured() ||
     !request.nextUrl.searchParams.get("code") ||
     !request.nextUrl.searchParams.get("state")
   ) {
-    const origin = process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI ?? request.url;
-    return NextResponse.redirect(new URL("/admin", origin));
+    const error = request.nextUrl.searchParams.get("error");
+    const target = new URL("/admin", origin);
+    if (error) target.searchParams.set("auth_error", error.slice(0, 60));
+    return NextResponse.redirect(target);
   }
+
   try {
-    const response = await callback(request);
-    console.log(
-      "[cms-auth] WorkOS callback completed.",
-      response.status,
-      response.headers.get("location"),
-    );
-    return response;
+    return await handleAuth({
+      baseURL: origin,
+      onError: ({ error }) => {
+        console.error("[cms-auth] WorkOS callback failed.", error);
+        return NextResponse.redirect(new URL("/admin?auth_error=callback", origin));
+      },
+    })(request);
   } catch (error) {
     console.error("[cms-auth] WorkOS callback failed.", error);
-    throw error;
+    return NextResponse.redirect(new URL("/admin?auth_error=callback", origin));
   }
 }

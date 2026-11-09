@@ -1006,8 +1006,8 @@ The CLI installs `@workos-inc/authkit-nextjs`, writes the callback route and Nex
 
 1. Create a WorkOS account and open **AuthKit** in the dashboard.
 2. Copy the **Client ID** (`client_...`) and **API Key** (`sk_...`).
-3. Add the redirect URI that matches `NEXT_PUBLIC_WORKOS_REDIRECT_URI`: `http://localhost:3000/callback` for local development, and `https://your-domain.com/callback` in production.
-4. Add the site origin to the allowed CORS origins.
+3. Under **Redirects**, add `<origin>/callback` for **every address you sign in from**: `http://localhost:3000/callback` for local development, `https://your-domain.com/callback` (and `https://www.your-domain.com/callback` if used) in production, and your `*.vercel.app` address if you sign in there. The app works out the callback from the domain each request arrives on, so a domain missing from this list is the most common reason the CMS sign-in fails.
+4. Add each of those origins (without `/callback`) to the allowed **CORS origins**.
 5. Under AuthKit **JWT Templates**, add the claims Convex needs. WorkOS access tokens do not include an email by default, so this step is required:
 
 ```json
@@ -1025,14 +1025,18 @@ AuthKit verifies email addresses by default, so the verified email is safe to us
 Set these in the project's environment / Keys settings (never commit secret values):
 
 ```env
+NEXT_PUBLIC_SITE_URL=https://your-domain.com
 NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
 WORKOS_CLIENT_ID=client_...
 WORKOS_API_KEY=sk_...
 WORKOS_COOKIE_PASSWORD=a-random-string-of-at-least-32-characters
-NEXT_PUBLIC_WORKOS_REDIRECT_URI=http://localhost:3000/callback
 ```
 
-`WORKOS_API_KEY` and `WORKOS_COOKIE_PASSWORD` are server-only. Generate the cookie password with `openssl rand -base64 24`.
+`WORKOS_API_KEY` and `WORKOS_COOKIE_PASSWORD` are server-only. Generate the cookie password with `openssl rand -base64 32`. Use the client ID and API key from the **same** WorkOS environment (Staging or Production), and set that same client ID on Convex.
+
+`NEXT_PUBLIC_WORKOS_REDIRECT_URI` is now optional. It is only used when its domain matches the request, so an old value cannot redirect sign-ins to a dead address. `.env.example` lists every variable.
+
+Only `/admin`, `/sign-in` and `/callback` run the WorkOS session check. Public pages stay prerendered.
 
 ### 19.3 Convex deployment variables
 
@@ -1060,7 +1064,29 @@ npx convex dev --once --typecheck disable
 
 On a new deployment, the CMS imports browser-local preview content and design data. Preserve that browser's local data until the import is verified. All new content, media uploads, partners, subscribers, revisions and activity logs are stored in Convex.
 
-### 19.5 Local checks
+### 19.5 Optional: email alerts for new enquiries
+
+New enquiries are always saved to the CMS inbox. To also receive an email for each one through Resend, set on Convex:
+
+```bash
+npx convex env set RESEND_API_KEY re_...
+npx convex env set ENQUIRY_NOTIFY_EMAIL team@your-domain.com
+npx convex env set ENQUIRY_FROM_EMAIL "The Gathering & Co. <website@your-domain.com>"
+```
+
+The sender address must use a domain verified in Resend. Replies go straight to the person who enquired.
+
+### 19.6 If you cannot sign in to the CMS
+
+| What you see | Cause and fix |
+|---|---|
+| WorkOS shows an error about the redirect URI | The site's `/callback` address is missing from WorkOS → Redirects for the environment whose client ID you use. Add it. |
+| "Connect WorkOS and Convex" setup screen | A website environment variable is missing, or `WORKOS_COOKIE_PASSWORD` is shorter than 32 characters. Redeploy after fixing. |
+| "WorkOS signed you in, but Convex did not accept the token" | `WORKOS_CLIENT_ID` on Convex differs from the website's, or Convex was not redeployed after setting it. |
+| "Your session has no email claim" | Add the JWT template in 19.1 to the WorkOS environment you are using (Staging and Production each need their own). |
+| "This account isn't an approved CMS admin" | Add your email to `CMS_ADMIN_EMAILS` on Convex, or ask an Owner to add you under Team & Access. |
+
+### 19.7 Local checks
 
 ```bash
 npm run lint

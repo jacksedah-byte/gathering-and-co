@@ -9,6 +9,7 @@
  */
 
 import type * as cms from "../cms.js";
+import type * as notify from "../notify.js";
 
 import type {
   ApiFromModules,
@@ -18,6 +19,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   cms: typeof cms;
+  notify: typeof notify;
 }>;
 
 /**

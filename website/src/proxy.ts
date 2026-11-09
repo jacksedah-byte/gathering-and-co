@@ -1,23 +1,15 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authkitProxy } from "@workos-inc/authkit-nextjs";
-
-export function isWorkOSConfigured() {
-  return Boolean(
-    process.env.WORKOS_CLIENT_ID &&
-      process.env.WORKOS_API_KEY &&
-      process.env.WORKOS_COOKIE_PASSWORD &&
-      process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI,
-  );
-}
+import { callbackUrlFor, isWorkOSConfigured } from "./app/workos-config";
 
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
   if (!isWorkOSConfigured()) return NextResponse.next();
-  return authkitProxy({ eagerAuth: true })(request, event);
+  const redirectUri = callbackUrlFor(request.headers, request.url);
+  return authkitProxy({ eagerAuth: true, redirectUri })(request, event);
 }
 
+// Only the CMS and its sign-in routes need a WorkOS session. Keeping the public
+// site out of the proxy lets those pages stay prerendered and fast.
 export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-  ],
+  matcher: ["/admin", "/admin/:path*", "/sign-in", "/callback"],
 };

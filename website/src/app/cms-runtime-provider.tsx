@@ -8,7 +8,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { ConvexReactClient } from "convex/react";
+import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { ConvexProviderWithAuth } from "convex/react";
 import {
   AuthKitProvider,
@@ -18,9 +18,16 @@ import {
 
 export const isConvexConfigured = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
 
-const convex = new ConvexReactClient(
-  process.env.NEXT_PUBLIC_CONVEX_URL || "https://unconfigured.convex.cloud",
-);
+const CONVEX_URL = process.env.NEXT_PUBLIC_CONVEX_URL || "https://unconfigured.convex.cloud";
+
+// Public visitors use an anonymous client. The CMS gets its own client so the
+// signed-in WorkOS token never leaks into, or fights with, public page queries.
+const publicConvex = new ConvexReactClient(CONVEX_URL);
+let adminConvex: ConvexReactClient | null = null;
+function getAdminConvex() {
+  adminConvex ??= new ConvexReactClient(CONVEX_URL);
+  return adminConvex;
+}
 
 export type CmsAuthUser = {
   email: string | null;
@@ -114,14 +121,20 @@ function AuthKitBridge({ children }: { children: ReactNode }) {
 
   return (
     <CmsAuthContext.Provider value={auth}>
-      <ConvexProviderWithAuth client={convex} useAuth={useConvexAuthFromAuthKit}>
+      <ConvexProviderWithAuth client={getAdminConvex()} useAuth={useConvexAuthFromAuthKit}>
         {children}
       </ConvexProviderWithAuth>
     </CmsAuthContext.Provider>
   );
 }
 
-export default function CmsRuntimeProvider({
+/** Anonymous Convex access for the public website. */
+export default function CmsRuntimeProvider({ children }: { children: ReactNode }) {
+  return <ConvexProvider client={publicConvex}>{children}</ConvexProvider>;
+}
+
+/** WorkOS-authenticated Convex access, used only inside /admin. */
+export function CmsAuthProvider({
   children,
   workosEnabled,
   initialAuth,
@@ -133,7 +146,7 @@ export default function CmsRuntimeProvider({
   if (!workosEnabled) {
     return (
       <CmsAuthContext.Provider value={signedOutAuth}>
-        <ConvexProviderWithAuth client={convex} useAuth={useUnauthenticatedAuth}>
+        <ConvexProviderWithAuth client={getAdminConvex()} useAuth={useUnauthenticatedAuth}>
           {children}
         </ConvexProviderWithAuth>
       </CmsAuthContext.Provider>

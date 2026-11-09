@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { cmsDesign, cmsPageContent } from "./schema";
+import { internal } from "./_generated/api";
 
 const recordStatus = v.union(
   v.literal("Published"),
@@ -75,6 +76,9 @@ function adminEmails() {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Maximum public submissions (per form) accepted in any 10-minute window. */
+const PUBLIC_FLOOD_LIMIT = 30;
+
 function cleanText(value: string | undefined, max = 500) {
   return (value ?? "").trim().slice(0, max);
 }
@@ -96,7 +100,8 @@ async function requireIdentity(ctx: QueryCtx | MutationCtx) {
       "Your WorkOS access token has no email claim. Add `email` and `email_verified` to the WorkOS AuthKit JWT template so Convex can authorise this account.",
     );
   }
-  if (identity.emailVerified === false) {
+  const emailVerified = identity.emailVerified as unknown;
+  if (emailVerified === false || emailVerified === "false") {
     throw new Error("Verify your email address before managing CMS content.");
   }
   return { email, name: identity.name ?? identity.givenName ?? email };
@@ -1026,6 +1031,15 @@ export const createSubscriber = mutation({
       .withIndex("by_email", (q) => q.eq("email", normalizedEmail))
       .first();
     const now = Date.now();
+    if (!existing) {
+      const recent = await ctx.db
+        .query("subscribers")
+        .withIndex("by_created_at", (q) => q.gte("createdAt", now - 10 * 60_000))
+        .take(PUBLIC_FLOOD_LIMIT + 1);
+      if (recent.length > PUBLIC_FLOOD_LIMIT) {
+        throw new Error("We're receiving a lot of signups right now. Please try again in a few minutes.");
+      }
+    }
     if (existing) {
       if (existing.status === "Unsubscribed") {
         await ctx.db.patch(existing._id, { status: "Subscribed", updatedAt: now });
@@ -1106,14 +1120,48 @@ export const createEnquiry = mutation({
     if (message.length < 5 || message.length > 10000) {
       throw new Error("Your message must be between 5 and 10,000 characters.");
     }
-    return await ctx.db.insert("enquiries", {
-      ...submission,
+
+    const now = Date.now();
+    const recent = await ctx.db
+      .query("enquiries")
+      .withIndex("by_created_at", (q) => q.gte("createdAt", now - 10 * 60_000))
+      .take(PUBLIC_FLOOD_LIMIT + 1);
+    if (recent.length > PUBLIC_FLOOD_LIMIT) {
+      throw new Error("We're receiving a lot of enquiries right now. Please try again in a few minutes.");
+    }
+    if (recent.some((row) => row.email === email && row.createdAt > now - 2 * 60_000)) {
+      throw new Error("We've just received an enquiry from this email address. We'll be in touch soon.");
+    }
+
+    const optional = (value: string | undefined, max = 500) => cleanText(value, max) || undefined;
+    const enquiry = {
+      kind: submission.kind,
       name,
       email,
       message,
-      status: "New",
-      createdAt: Date.now(),
+      consent: submission.consent,
+      organisation: optional(submission.organisation, 200),
+      phone: optional(submission.phone, 40),
+      type: optional(submission.type, 120),
+      location: optional(submission.location, 200),
+      timeframe: optional(submission.timeframe, 200),
+      audience: optional(submission.audience, 200),
+      platform: optional(submission.platform, 200),
+      area: optional(submission.area, 120),
+      portfolio: safeHref(submission.portfolio),
+      summary: optional(submission.summary, 1000),
+    };
+    const id = await ctx.db.insert("enquiries", { ...enquiry, status: "New", createdAt: now });
+    await ctx.scheduler.runAfter(0, internal.notify.newEnquiry, {
+      kind: enquiry.kind,
+      name: enquiry.name,
+      email: enquiry.email,
+      organisation: enquiry.organisation,
+      phone: enquiry.phone,
+      type: enquiry.type,
+      message: enquiry.message,
     });
+    return id;
   },
 });
 

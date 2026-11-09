@@ -1,6 +1,8 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
 
+export const metadata = { title: "Our Team | The Gathering & Co.", description: "Meet the people leading The Gathering & Co. and the wider network of collaborators who help make each experience possible." };
+
 const functions = [
   ["01", "Leadership & Strategy", "Company direction, strategy, growth and executive oversight."],
   ["02", "Programmes & Experiences", "Event concepts, programme development, speaker coordination and experience design."],

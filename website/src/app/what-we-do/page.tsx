@@ -1,6 +1,8 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
 
+export const metadata = { title: "What We Do | The Gathering & Co.", description: "Event strategy, production, communications and partnerships: we coordinate the people and details that bring meaningful gatherings to life." };
+
 const services = [
   { slug: "event-strategy", name: "Event Strategy & Concept Development", lead: "Find the reason before choosing the room.", work: "Concept development · positioning · audience · format · programme architecture · creative direction" },
   { slug: "conferences-and-convenings", name: "Conferences & Convenings", lead: "Create space for ideas, institutions and people to meet.", work: "Conferences · summits · policy dialogues · roundtables · consultations · workshops" },

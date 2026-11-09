@@ -1,6 +1,8 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
 
+export const metadata = { title: "Our Story | The Gathering & Co.", description: "Every gathering begins with a reason. The story and principles behind The Gathering & Co." };
+
 const principles = [
   ["01", "Purpose before production", "Every successful gathering begins with understanding what it needs to achieve."],
   ["02", "People make the experience", "The venue and programme matter, but the people in the room give a gathering its meaning."],

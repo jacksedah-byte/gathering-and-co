@@ -1,6 +1,8 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
 
+export const metadata = { title: "Platforms | The Gathering & Co.", description: "Original event concepts from The Gathering & Co., built around subjects and communities with room to grow." };
+
 const platforms = [
   { slug: "fuckup-nights-nairobi", number: "01", name: "FuckUp Nights Nairobi", state: "In development · Subject to licensing", theme: "Failure, resilience & learning", description: "A proposed gathering for entrepreneurs, professionals and creatives to share the things that did not go to plan, and what they learned." },
   { slug: "tedx-countdown", number: "02", name: "TEDx Countdown", state: "Proposed · Subject to permissions", theme: "Climate, ideas & action", description: "A climate-focused convening concept exploring innovation, policy, sustainability and the future. No authorisation or official affiliation is implied." },
