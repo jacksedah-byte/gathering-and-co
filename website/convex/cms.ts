@@ -4,6 +4,20 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { cmsDesign, cmsPageContent } from "./schema";
 import { internal } from "./_generated/api";
+import {
+  adminEmails,
+  adminIdentity,
+  cleanText,
+  EMAIL_PATTERN,
+  getCmsSettings,
+  logActivity,
+  randomToken,
+  requireIdentity,
+  safeHref,
+  saveSettingsRevision,
+  scheduleRevalidate,
+  type CmsRole,
+} from "./lib";
 
 const recordStatus = v.union(
   v.literal("Published"),
@@ -63,104 +77,8 @@ const siteSettingsInput = v.object({
   newsletterSuccess: v.string(),
 });
 
-type CmsRole = "Owner" | "Editor" | "Viewer";
-
-const roleRank: Record<CmsRole, number> = { Viewer: 1, Editor: 2, Owner: 3 };
-
-function adminEmails() {
-  return (process.env.CMS_ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** Maximum public submissions (per form) accepted in any 10-minute window. */
 const PUBLIC_FLOOD_LIMIT = 30;
-
-function cleanText(value: string | undefined, max = 500) {
-  return (value ?? "").trim().slice(0, max);
-}
-
-function safeHref(value: string | undefined) {
-  const href = (value ?? "").trim();
-  if (!href) return undefined;
-  if (href.startsWith("/") && !href.startsWith("//")) return href.slice(0, 500);
-  if (/^https:\/\//i.test(href)) return href.slice(0, 500);
-  return undefined;
-}
-
-async function requireIdentity(ctx: QueryCtx | MutationCtx) {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Sign in to continue.");
-  const email = identity.email?.trim().toLowerCase();
-  if (!email) {
-    throw new Error(
-      "Your WorkOS access token has no email claim. Add `email` and `email_verified` to the WorkOS AuthKit JWT template so Convex can authorise this account.",
-    );
-  }
-  const emailVerified = identity.emailVerified as unknown;
-  if (emailVerified === false || emailVerified === "false") {
-    throw new Error("Verify your email address before managing CMS content.");
-  }
-  return { email, name: identity.name ?? identity.givenName ?? email };
-}
-
-async function adminIdentity(ctx: QueryCtx | MutationCtx, minimum: CmsRole = "Viewer") {
-  const identity = await requireIdentity(ctx);
-  const isRoot = adminEmails().includes(identity.email);
-  const member = await ctx.db
-    .query("cmsMembers")
-    .withIndex("by_email", (q) => q.eq("email", identity.email))
-    .first();
-
-  if (!isRoot && !member) {
-    throw new Error("This account is not authorised to manage CMS content.");
-  }
-  if (!isRoot && member?.status !== "Active") {
-    throw new Error("This CMS account has been disabled.");
-  }
-
-  const role: CmsRole = isRoot ? "Owner" : (member?.role ?? "Viewer");
-  if (roleRank[role] < roleRank[minimum]) {
-    throw new Error(`This action needs ${minimum.toLowerCase()} access.`);
-  }
-
-  return {
-    email: identity.email,
-    name: identity.name || member?.name || identity.email,
-    role,
-    isRoot,
-    memberId: member?._id,
-  };
-}
-
-async function logActivity(
-  ctx: MutationCtx,
-  actor: string,
-  action: string,
-  entity: string,
-  title: string,
-  detail?: string,
-) {
-  await ctx.db.insert("activity", {
-    action,
-    entity,
-    title: title.slice(0, 160),
-    actor,
-    detail: detail?.slice(0, 240),
-    createdAt: Date.now(),
-  });
-  const recent = await ctx.db
-    .query("activity")
-    .withIndex("by_created_at")
-    .order("asc")
-    .take(151);
-  if (recent.length > 150) {
-    for (const row of recent.slice(0, recent.length - 150)) await ctx.db.delete(row._id);
-  }
-}
 
 async function saveRevision(
   ctx: MutationCtx,
@@ -206,6 +124,7 @@ export const viewer = query({
         isRoot: false,
         emailMissing: false,
         signedInAt: null,
+        sections: null as string[] | null,
       };
     }
 
@@ -220,6 +139,7 @@ export const viewer = query({
         isRoot: false,
         emailMissing: true,
         signedInAt: null,
+        sections: null as string[] | null,
       };
     }
 
@@ -241,6 +161,7 @@ export const viewer = query({
       isRoot,
       emailMissing: false,
       signedInAt: member?.lastSeenAt ?? null,
+      sections: role === "Owner" ? null : member?.sections?.length ? member.sections : null,
     };
   },
 });
@@ -285,7 +206,7 @@ export const getPublishedPage = query({
       .query("cmsRecords")
       .withIndex("by_slug", (q) => q.eq("slug", slug))
       .first();
-    return record?.status === "Published"
+    return record?.status === "Published" && !record.deletedAt
       ? { ...record.content, status: "Published" as const }
       : null;
   },
@@ -302,7 +223,7 @@ export const listRecords = query({
   args: {},
   handler: async (ctx) => {
     await adminIdentity(ctx);
-    const records = await ctx.db.query("cmsRecords").collect();
+    const records = (await ctx.db.query("cmsRecords").collect()).filter((record) => !record.deletedAt);
     return records.map((record) => ({
       ...record.content,
       id: record.recordId,
@@ -437,7 +358,7 @@ export const backfillEmptyContent = mutation({
 export const saveRecord = mutation({
   args: { record: recordInput },
   handler: async (ctx, { record }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "pages");
     if (!record.title.trim() || !record.recordId.trim()) {
       throw new Error("A title and record ID are required.");
     }
@@ -452,7 +373,13 @@ export const saveRecord = mutation({
           .first()
       : null;
     if (slugRecord && slugRecord._id !== existing?._id) {
-      throw new Error("That page slug is already in use.");
+      throw new Error(slugRecord.deletedAt ? "That page address belongs to a page in the bin. Restore or delete it first." : "That page slug is already in use.");
+    }
+    const settings = await getCmsSettings(ctx);
+    const goingLive = record.status === "Published" && existing?.status !== "Published";
+    const contentChangedWhileLive = existing?.status === "Published" && record.status === "Published";
+    if (settings.requireApproval && identity.role !== "Owner" && (goingLive || contentChangedWhileLive)) {
+      throw new Error("Publishing needs an Owner's approval. Save it as Review and an Owner can publish it.");
     }
     if (existing) {
       await saveRevision(
@@ -478,25 +405,22 @@ export const saveRecord = mutation({
       record.title,
       record.slug,
     );
+    await scheduleRevalidate(ctx, ["pages", `page:${record.slug ?? record.recordId}`]);
   },
 });
 
 export const deleteRecord = mutation({
   args: { recordId: v.string() },
   handler: async (ctx, { recordId }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "pages");
     const record = await ctx.db
       .query("cmsRecords")
       .withIndex("by_record_id", (q) => q.eq("recordId", recordId))
       .first();
-    if (record) {
-      const revisions = await ctx.db
-        .query("revisions")
-        .withIndex("by_record_id", (q) => q.eq("recordId", record.recordId))
-        .collect();
-      for (const revision of revisions) await ctx.db.delete(revision._id);
-      await ctx.db.delete(record._id);
-      await logActivity(ctx, identity.email, "Deleted", record.type, record.title);
+    if (record && !record.deletedAt) {
+      await ctx.db.patch(record._id, { deletedAt: Date.now(), deletedBy: identity.email });
+      await logActivity(ctx, identity.email, "Moved to bin", record.type, record.title);
+      await scheduleRevalidate(ctx, ["pages", `page:${record.slug ?? record.recordId}`]);
     }
   },
 });
@@ -517,7 +441,7 @@ export const listRevisions = query({
 export const restoreRevision = mutation({
   args: { revisionId: v.id("revisions") },
   handler: async (ctx, { revisionId }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "pages");
     const revision = await ctx.db.get(revisionId);
     if (!revision) throw new Error("That revision no longer exists.");
     const record = await ctx.db
@@ -544,6 +468,7 @@ export const restoreRevision = mutation({
       updatedBy: identity.email,
     });
     await logActivity(ctx, identity.email, "Restored", record.type, record.title, "Previous revision");
+    await scheduleRevalidate(ctx, ["pages", `page:${record.slug ?? record.recordId}`]);
     return revision.content;
   },
 });
@@ -551,11 +476,12 @@ export const restoreRevision = mutation({
 export const saveDesign = mutation({
   args: { settings: cmsDesign },
   handler: async (ctx, { settings }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "design");
     const existing = await ctx.db
       .query("cmsDesign")
       .withIndex("by_key", (q) => q.eq("key", "global"))
       .first();
+    if (existing) await saveSettingsRevision(ctx, "design", "Design & identity", existing.settings, identity.email);
     const value = {
       key: "global" as const,
       settings,
@@ -565,6 +491,7 @@ export const saveDesign = mutation({
     if (existing) await ctx.db.patch(existing._id, value);
     else await ctx.db.insert("cmsDesign", value);
     await logActivity(ctx, identity.email, "Updated", "Design", "Design & identity");
+    await scheduleRevalidate(ctx, ["design"]);
   },
 });
 
@@ -581,7 +508,7 @@ export const listPublishedPartners = query({
       .order("asc")
       .collect();
     return partners
-      .filter((partner) => partner.published)
+      .filter((partner) => partner.published && !partner.deletedAt)
       .map((partner) => ({
         id: partner._id,
         name: partner.name,
@@ -633,7 +560,7 @@ export const getAdminPartnerSettings = query({
 export const savePartnerSettings = mutation({
   args: { settings: partnerSettingsInput },
   handler: async (ctx, { settings }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "partners");
     const existing = await ctx.db
       .query("partnerSettings")
       .withIndex("by_key", (q) => q.eq("key", "global"))
@@ -648,9 +575,14 @@ export const savePartnerSettings = mutation({
       updatedAt: Date.now(),
       updatedBy: identity.email,
     };
-    if (existing) await ctx.db.patch(existing._id, value);
-    else await ctx.db.insert("partnerSettings", value);
+    if (existing) {
+      const { _id, _creationTime, ...previous } = existing;
+      void _id; void _creationTime;
+      await saveSettingsRevision(ctx, "partnerSettings", "Partner carousel", previous, identity.email);
+      await ctx.db.patch(existing._id, value);
+    } else await ctx.db.insert("partnerSettings", value);
     await logActivity(ctx, identity.email, "Updated", "Partners", "Carousel settings");
+    await scheduleRevalidate(ctx, ["partners"]);
   },
 });
 
@@ -658,7 +590,7 @@ export const listPartners = query({
   args: {},
   handler: async (ctx) => {
     await adminIdentity(ctx);
-    return await ctx.db.query("partners").withIndex("by_order").order("asc").collect();
+    return (await ctx.db.query("partners").withIndex("by_order").order("asc").collect()).filter((partner) => !partner.deletedAt);
   },
 });
 
@@ -677,7 +609,7 @@ export const savePartner = mutation({
     }),
   },
   handler: async (ctx, { partner }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "partners");
     const name = cleanText(partner.name, 120);
     if (name.length < 2) throw new Error("Enter the partner's name.");
     const now = Date.now();
@@ -697,13 +629,18 @@ export const savePartner = mutation({
     if (partner.id) {
       const existing = await ctx.db.get(partner.id as Id<"partners">);
       if (!existing) throw new Error("That partner no longer exists.");
+      const { _id, _creationTime, ...previous } = existing;
+      void _creationTime;
+      await saveSettingsRevision(ctx, "partner", existing.name, previous, identity.email, _id);
       await ctx.db.patch(existing._id, value);
       await logActivity(ctx, identity.email, "Updated", "Partner", name);
+      await scheduleRevalidate(ctx, ["partners"]);
       return existing._id;
     }
 
     const id = await ctx.db.insert("partners", { ...value, createdAt: now });
     await logActivity(ctx, identity.email, "Created", "Partner", name);
+    await scheduleRevalidate(ctx, ["partners"]);
     return id;
   },
 });
@@ -711,19 +648,20 @@ export const savePartner = mutation({
 export const deletePartner = mutation({
   args: { id: v.id("partners") },
   handler: async (ctx, { id }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "partners");
     const partner = await ctx.db.get(id);
-    if (!partner) return;
-    await ctx.db.delete(id);
-    await logActivity(ctx, identity.email, "Deleted", "Partner", partner.name);
+    if (!partner || partner.deletedAt) return;
+    await ctx.db.patch(id, { deletedAt: Date.now(), deletedBy: identity.email, published: false });
+    await logActivity(ctx, identity.email, "Moved to bin", "Partner", partner.name);
+    await scheduleRevalidate(ctx, ["partners"]);
   },
 });
 
 export const movePartner = mutation({
   args: { id: v.id("partners"), direction: v.union(v.literal("up"), v.literal("down")) },
   handler: async (ctx, { id, direction }) => {
-    const identity = await adminIdentity(ctx, "Editor");
-    const partners = await ctx.db.query("partners").withIndex("by_order").order("asc").collect();
+    const identity = await adminIdentity(ctx, "Editor", "partners");
+    const partners = (await ctx.db.query("partners").withIndex("by_order").order("asc").collect()).filter((partner) => !partner.deletedAt);
     const index = partners.findIndex((partner) => partner._id === id);
     if (index === -1) return;
     const target = direction === "up" ? index - 1 : index + 1;
@@ -733,6 +671,7 @@ export const movePartner = mutation({
     await ctx.db.patch(current._id, { order: neighbour.order });
     await ctx.db.patch(neighbour._id, { order: current.order });
     await logActivity(ctx, identity.email, "Reordered", "Partners", current.name);
+    await scheduleRevalidate(ctx, ["partners"]);
   },
 });
 
@@ -784,7 +723,7 @@ export const getAdminSiteSettings = query({
 export const saveSiteSettings = mutation({
   args: { settings: siteSettingsInput },
   handler: async (ctx, { settings }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "settings");
     const email = cleanText(settings.email, 254);
     if (email && !EMAIL_PATTERN.test(email)) throw new Error("Enter a valid contact email.");
     const value = {
@@ -817,9 +756,14 @@ export const saveSiteSettings = mutation({
       .query("siteSettings")
       .withIndex("by_key", (q) => q.eq("key", "global"))
       .first();
-    if (existing) await ctx.db.patch(existing._id, value);
-    else await ctx.db.insert("siteSettings", value);
+    if (existing) {
+      const { _id, _creationTime, ...previous } = existing;
+      void _id; void _creationTime;
+      await saveSettingsRevision(ctx, "siteSettings", "Website settings", previous, identity.email);
+      await ctx.db.patch(existing._id, value);
+    } else await ctx.db.insert("siteSettings", value);
     await logActivity(ctx, identity.email, "Updated", "Settings", "Website settings");
+    await scheduleRevalidate(ctx, ["site"]);
   },
 });
 
@@ -844,16 +788,19 @@ export const registerMediaAsset = mutation({
   args: {
     storageId: v.id("_storage"),
     name: v.string(),
-    kind: v.union(v.literal("image"), v.literal("video")),
+    kind: v.union(v.literal("image"), v.literal("video"), v.literal("document")),
     mimeType: v.string(),
     size: v.number(),
     altText: v.optional(v.string()),
     folder: v.optional(v.string()),
+    width: v.optional(v.number()),
+    height: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const identity = await adminIdentity(ctx, "Editor");
-    if (args.size <= 0 || args.size > 100 * 1024 * 1024) {
-      throw new Error("Uploads must be smaller than 100 MB.");
+    const limit = args.kind === "video" ? 100 : args.kind === "document" ? 50 : 20;
+    if (args.size <= 0 || args.size > limit * 1024 * 1024) {
+      throw new Error(`${args.kind === "video" ? "Videos" : args.kind === "document" ? "Documents" : "Images"} must be smaller than ${limit} MB.`);
     }
     const existing = await ctx.db
       .query("mediaAssets")
@@ -868,6 +815,8 @@ export const registerMediaAsset = mutation({
       size: args.size,
       altText: cleanText(args.altText, 240) || undefined,
       folder: cleanText(args.folder, 80) || undefined,
+      width: args.width,
+      height: args.height,
       createdAt: Date.now(),
       uploadedBy: identity.email,
     });
@@ -882,9 +831,9 @@ export const listMediaAssets = query({
       .query("mediaAssets")
       .withIndex("by_created_at")
       .order("desc")
-      .take(200);
+      .take(1000);
     return await Promise.all(
-      assets.map(async (asset) => ({
+      assets.filter((asset) => !asset.deletedAt).map(async (asset) => ({
         ...asset,
         url: (await ctx.storage.getUrl(asset.storageId)) ?? "",
       })),
@@ -898,16 +847,22 @@ export const updateMediaAsset = mutation({
     name: v.string(),
     altText: v.optional(v.string()),
     folder: v.optional(v.string()),
+    focalX: v.optional(v.number()),
+    focalY: v.optional(v.number()),
   },
-  handler: async (ctx, { id, name, altText, folder }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+  handler: async (ctx, { id, name, altText, folder, focalX, focalY }) => {
+    const identity = await adminIdentity(ctx, "Editor", "media");
     const asset = await ctx.db.get(id);
     if (!asset) throw new Error("That media asset no longer exists.");
+    const clamp = (value: number | undefined) => value === undefined ? undefined : Math.min(100, Math.max(0, Math.round(value)));
     await ctx.db.patch(id, {
       name: cleanText(name, 160) || asset.name,
       altText: cleanText(altText, 240) || undefined,
       folder: cleanText(folder, 80) || undefined,
+      focalX: clamp(focalX),
+      focalY: clamp(focalY),
     });
+    await scheduleRevalidate(ctx, ["media"]);
     await logActivity(ctx, identity.email, "Updated", "Media", asset.name);
   },
 });
@@ -915,12 +870,11 @@ export const updateMediaAsset = mutation({
 export const deleteMediaAsset = mutation({
   args: { id: v.id("mediaAssets") },
   handler: async (ctx, { id }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "media");
     const asset = await ctx.db.get(id);
-    if (!asset) return;
-    await ctx.storage.delete(asset.storageId);
-    await ctx.db.delete(id);
-    await logActivity(ctx, identity.email, "Deleted", "Media", asset.name);
+    if (!asset || asset.deletedAt) return;
+    await ctx.db.patch(id, { deletedAt: Date.now(), deletedBy: identity.email });
+    await logActivity(ctx, identity.email, "Moved to bin", "Media", asset.name);
   },
 });
 
@@ -928,6 +882,11 @@ export const deleteMedia = mutation({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
     const identity = await adminIdentity(ctx, "Editor");
+    const registered = await ctx.db
+      .query("mediaAssets")
+      .withIndex("by_storage_id", (q) => q.eq("storageId", storageId))
+      .first();
+    if (registered) throw new Error("This file is in the media library. Delete it from there instead.");
     await ctx.storage.delete(storageId as Id<"_storage">);
     await logActivity(ctx, identity.email, "Deleted", "Media", String(storageId));
   },
@@ -958,8 +917,9 @@ export const saveMember = mutation({
     name: v.string(),
     role: v.union(v.literal("Owner"), v.literal("Editor"), v.literal("Viewer")),
     status: v.union(v.literal("Active"), v.literal("Disabled")),
+    sections: v.optional(v.array(v.string())),
   },
-  handler: async (ctx, { email, name, role, status }) => {
+  handler: async (ctx, { email, name, role, status, sections }) => {
     const identity = await adminIdentity(ctx, "Owner");
     const normalizedEmail = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(normalizedEmail)) throw new Error("Enter a valid email address.");
@@ -975,6 +935,7 @@ export const saveMember = mutation({
         name: cleanText(name, 120) || normalizedEmail,
         role,
         status,
+        sections: role === "Owner" ? undefined : sections?.slice(0, 40),
       });
     } else {
       await ctx.db.insert("cmsMembers", {
@@ -982,6 +943,7 @@ export const saveMember = mutation({
         name: cleanText(name, 120) || normalizedEmail,
         role,
         status,
+        sections: role === "Owner" ? undefined : sections?.slice(0, 40),
         addedBy: identity.email,
         createdAt: Date.now(),
       });
@@ -1014,13 +976,18 @@ export const listActivity = query({
       .query("activity")
       .withIndex("by_created_at")
       .order("desc")
-      .take(40);
+      .take(80);
   },
 });
 
 export const createSubscriber = mutation({
-  args: { email: v.string(), source: v.string(), website: v.optional(v.string()) },
-  handler: async (ctx, { email, source, website }) => {
+  args: {
+    email: v.string(),
+    source: v.string(),
+    website: v.optional(v.string()),
+    consentText: v.optional(v.string()),
+  },
+  handler: async (ctx, { email, source, website, consentText }) => {
     if (website?.trim()) return { created: false };
     const normalizedEmail = email.trim().toLowerCase();
     if (normalizedEmail.length > 254 || !EMAIL_PATTERN.test(normalizedEmail)) {
@@ -1042,7 +1009,13 @@ export const createSubscriber = mutation({
     }
     if (existing) {
       if (existing.status === "Unsubscribed") {
-        await ctx.db.patch(existing._id, { status: "Subscribed", updatedAt: now });
+        await ctx.db.patch(existing._id, {
+          status: "Subscribed",
+          updatedAt: now,
+          consentAt: now,
+          consentText: cleanText(consentText, 400) || "Subscribed through the website newsletter form.",
+          unsubscribeToken: existing.unsubscribeToken ?? randomToken(),
+        });
       }
       return { created: false };
     }
@@ -1052,6 +1025,9 @@ export const createSubscriber = mutation({
       status: "Subscribed",
       createdAt: now,
       updatedAt: now,
+      consentAt: now,
+      consentText: cleanText(consentText, 400) || "Subscribed through the website newsletter form.",
+      unsubscribeToken: randomToken(),
     });
     return { created: true };
   },
@@ -1075,7 +1051,7 @@ export const updateSubscriberStatus = mutation({
     status: v.union(v.literal("Subscribed"), v.literal("Unsubscribed")),
   },
   handler: async (ctx, { id, status }) => {
-    await adminIdentity(ctx, "Editor");
+    await adminIdentity(ctx, "Editor", "newsletter");
     await ctx.db.patch(id, { status, updatedAt: Date.now() });
   },
 });
@@ -1083,8 +1059,10 @@ export const updateSubscriberStatus = mutation({
 export const deleteSubscriber = mutation({
   args: { id: v.id("subscribers") },
   handler: async (ctx, { id }) => {
-    await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Editor", "newsletter");
+    const subscriber = await ctx.db.get(id);
     await ctx.db.delete(id);
+    if (subscriber) await logActivity(ctx, identity.email, "Deleted", "Subscriber", subscriber.email);
   },
 });
 
@@ -1105,6 +1083,13 @@ export const createEnquiry = mutation({
     summary: v.optional(v.string()),
     message: v.string(),
     consent: v.literal(true),
+    consentText: v.optional(v.string()),
+    answers: v.optional(v.array(v.object({ label: v.string(), value: v.string() }))),
+    opportunity: v.optional(v.string()),
+    sourcePath: v.optional(v.string()),
+    utmSource: v.optional(v.string()),
+    utmMedium: v.optional(v.string()),
+    utmCampaign: v.optional(v.string()),
     website: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -1150,8 +1135,24 @@ export const createEnquiry = mutation({
       area: optional(submission.area, 120),
       portfolio: safeHref(submission.portfolio),
       summary: optional(submission.summary, 1000),
+      consentText: optional(submission.consentText, 400) ?? "I agree that my information can be used to respond to this enquiry.",
+      answers: submission.answers
+        ?.map((answer) => ({ label: cleanText(answer.label, 120), value: cleanText(answer.value, 2000) }))
+        .filter((answer) => answer.label && answer.value)
+        .slice(0, 30),
+      opportunity: optional(submission.opportunity, 120),
+      sourcePath: optional(submission.sourcePath, 300),
+      utmSource: optional(submission.utmSource, 80),
+      utmMedium: optional(submission.utmMedium, 80),
+      utmCampaign: optional(submission.utmCampaign, 120),
     };
-    const id = await ctx.db.insert("enquiries", { ...enquiry, status: "New", createdAt: now });
+    const id = await ctx.db.insert("enquiries", {
+      ...enquiry,
+      status: "New",
+      stage: "New",
+      lastActivityAt: now,
+      createdAt: now,
+    });
     await ctx.scheduler.runAfter(0, internal.notify.newEnquiry, {
       kind: enquiry.kind,
       name: enquiry.name,
@@ -1179,8 +1180,8 @@ export const updateEnquiryStatus = mutation({
     status: v.union(v.literal("New"), v.literal("In progress"), v.literal("Closed")),
   },
   handler: async (ctx, { id, status }) => {
-    const identity = await adminIdentity(ctx, "Editor");
-    await ctx.db.patch(id, { status });
+    const identity = await adminIdentity(ctx, "Editor", "enquiries");
+    await ctx.db.patch(id, { status, lastActivityAt: Date.now() });
     await logActivity(ctx, identity.email, "Updated", "Enquiry", status);
   },
 });
@@ -1188,7 +1189,9 @@ export const updateEnquiryStatus = mutation({
 export const deleteEnquiry = mutation({
   args: { id: v.id("enquiries") },
   handler: async (ctx, { id }) => {
-    const identity = await adminIdentity(ctx, "Editor");
+    const identity = await adminIdentity(ctx, "Owner");
+    const notes = await ctx.db.query("enquiryNotes").withIndex("by_enquiry", (q) => q.eq("enquiryId", id)).collect();
+    for (const note of notes) await ctx.db.delete(note._id);
     await ctx.db.delete(id);
     await logActivity(ctx, identity.email, "Deleted", "Enquiry", "Enquiry record");
   },

@@ -116,6 +116,54 @@ export const cmsDesign = v.object({
   cornerRadius: v.number(),
 });
 
+export const entryStatus = v.union(
+  v.literal("Draft"),
+  v.literal("Review"),
+  v.literal("Scheduled"),
+  v.literal("Published"),
+  v.literal("Archived"),
+);
+
+export const enquiryStage = v.union(
+  v.literal("New"),
+  v.literal("Contacted"),
+  v.literal("Meeting booked"),
+  v.literal("Proposal sent"),
+  v.literal("Won"),
+  v.literal("Lost"),
+  v.literal("Not a fit"),
+);
+
+export const formFieldType = v.union(
+  v.literal("text"),
+  v.literal("email"),
+  v.literal("tel"),
+  v.literal("url"),
+  v.literal("textarea"),
+  v.literal("select"),
+  v.literal("date"),
+  v.literal("number"),
+);
+
+export const formField = v.object({
+  id: v.string(),
+  /** Built-in fields map to enquiry columns; custom fields are stored as answers. */
+  builtin: v.optional(v.string()),
+  label: v.string(),
+  type: formFieldType,
+  required: v.boolean(),
+  hidden: v.optional(v.boolean()),
+  help: v.optional(v.string()),
+  placeholder: v.optional(v.string()),
+  options: v.optional(v.array(v.string())),
+  width: v.optional(v.union(v.literal("full"), v.literal("half"))),
+});
+
+export const footerColumn = v.object({
+  title: v.string(),
+  links: v.array(v.object({ label: v.string(), href: v.string() })),
+});
+
 export default defineSchema({
   cmsMembers: defineTable({
     email: v.string(),
@@ -125,7 +173,184 @@ export default defineSchema({
     addedBy: v.string(),
     createdAt: v.number(),
     lastSeenAt: v.optional(v.number()),
+    /** CMS areas this member may change. Empty or missing means every area. */
+    sections: v.optional(v.array(v.string())),
   }).index("by_email", ["email"]),
+
+  /** Every repeatable piece of content: team, experiences, events, articles… */
+  entries: defineTable({
+    collection: v.string(),
+    slug: v.string(),
+    title: v.string(),
+    status: entryStatus,
+    order: v.number(),
+    data: v.any(),
+    publishAt: v.optional(v.number()),
+    unpublishAt: v.optional(v.number()),
+    publishedAt: v.optional(v.number()),
+    scheduledJob: v.optional(v.id("_scheduled_functions")),
+    unpublishJob: v.optional(v.id("_scheduled_functions")),
+    previewToken: v.optional(v.string()),
+    /** Changes an Editor submitted to a live entry, waiting for an Owner. */
+    pending: v.optional(
+      v.object({ title: v.string(), data: v.any(), submittedBy: v.string(), submittedAt: v.number() }),
+    ),
+    createdAt: v.number(),
+    createdBy: v.string(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+    deletedAt: v.optional(v.number()),
+    deletedBy: v.optional(v.string()),
+  })
+    .index("by_collection_order", ["collection", "order"])
+    .index("by_collection_slug", ["collection", "slug"])
+    .index("by_collection_status", ["collection", "status"])
+    .index("by_status", ["status"])
+    .index("by_deleted_at", ["deletedAt"])
+    .index("by_preview_token", ["previewToken"]),
+  entryRevisions: defineTable({
+    entryId: v.id("entries"),
+    title: v.string(),
+    slug: v.string(),
+    status: entryStatus,
+    data: v.any(),
+    savedAt: v.number(),
+    savedBy: v.string(),
+  }).index("by_entry", ["entryId", "savedAt"]),
+  collectionState: defineTable({
+    collection: v.string(),
+    seededAt: v.number(),
+    seededBy: v.string(),
+  }).index("by_collection", ["collection"]),
+
+  /** Short-lived "someone is editing this" markers. */
+  locks: defineTable({
+    resource: v.string(),
+    email: v.string(),
+    name: v.string(),
+    at: v.number(),
+  }).index("by_resource", ["resource"]),
+
+  /** Saved versions of settings, design, partners, forms and redirects. */
+  settingsRevisions: defineTable({
+    kind: v.string(),
+    refId: v.optional(v.string()),
+    label: v.string(),
+    snapshot: v.any(),
+    savedAt: v.number(),
+    savedBy: v.string(),
+  }).index("by_kind", ["kind", "refId", "savedAt"]),
+
+  /** Workspace-wide settings that are not part of the visible design. */
+  cmsSettings: defineTable({
+    key: v.literal("global"),
+    requireApproval: v.boolean(),
+    enquiryRetentionMonths: v.number(),
+    registrationRetentionMonths: v.number(),
+    analyticsEnabled: v.boolean(),
+    cookieNoticeEnabled: v.boolean(),
+    cookieNoticeText: v.string(),
+    seoDefaultDescription: v.string(),
+    seoDefaultImage: v.optional(v.string()),
+    organizationLegalName: v.string(),
+    footerColumns: v.array(footerColumn),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_key", ["key"]),
+
+  redirects: defineTable({
+    from: v.string(),
+    to: v.string(),
+    permanent: v.boolean(),
+    note: v.optional(v.string()),
+    hits: v.number(),
+    lastHitAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_from", ["from"]),
+
+  forms: defineTable({
+    key: v.string(),
+    title: v.string(),
+    intro: v.optional(v.string()),
+    submitLabel: v.string(),
+    successTitle: v.string(),
+    successMessage: v.string(),
+    consentText: v.string(),
+    fields: v.array(formField),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_key", ["key"]),
+
+  enquiryNotes: defineTable({
+    enquiryId: v.id("enquiries"),
+    kind: v.union(v.literal("note"), v.literal("change"), v.literal("email")),
+    body: v.string(),
+    author: v.string(),
+    createdAt: v.number(),
+  }).index("by_enquiry", ["enquiryId", "createdAt"]),
+  replyTemplates: defineTable({
+    name: v.string(),
+    subject: v.string(),
+    body: v.string(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }),
+
+  registrations: defineTable({
+    eventId: v.id("entries"),
+    name: v.string(),
+    email: v.string(),
+    phone: v.optional(v.string()),
+    organisation: v.optional(v.string()),
+    status: v.union(v.literal("Confirmed"), v.literal("Waitlist"), v.literal("Cancelled")),
+    code: v.string(),
+    checkedInAt: v.optional(v.number()),
+    consentAt: v.number(),
+    consentText: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_event", ["eventId", "createdAt"])
+    .index("by_event_email", ["eventId", "email"])
+    .index("by_email", ["email"])
+    .index("by_code", ["code"])
+    .index("by_created_at", ["createdAt"]),
+
+  campaigns: defineTable({
+    subject: v.string(),
+    preheader: v.optional(v.string()),
+    body: v.string(),
+    status: v.union(v.literal("Draft"), v.literal("Sending"), v.literal("Sent"), v.literal("Failed")),
+    recipients: v.optional(v.number()),
+    sentCount: v.optional(v.number()),
+    failedCount: v.optional(v.number()),
+    error: v.optional(v.string()),
+    sentAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_updated_at", ["updatedAt"]),
+
+  /** Anonymous, cookie-free page view counts, one row per day and path. */
+  pageViews: defineTable({
+    day: v.string(),
+    path: v.string(),
+    views: v.number(),
+  })
+    .index("by_day_path", ["day", "path"])
+    .index("by_day", ["day"]),
+  trafficSources: defineTable({
+    day: v.string(),
+    source: v.string(),
+    views: v.number(),
+  })
+    .index("by_day_source", ["day", "source"])
+    .index("by_day", ["day"]),
+  counters: defineTable({
+    key: v.string(),
+    count: v.number(),
+  }).index("by_key", ["key"]),
   partners: defineTable({
     name: v.string(),
     tier: partnerTier,
@@ -138,6 +363,8 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
     updatedBy: v.string(),
+    deletedAt: v.optional(v.number()),
+    deletedBy: v.optional(v.string()),
   })
     .index("by_order", ["order"])
     .index("by_published", ["published"]),
@@ -178,13 +405,19 @@ export default defineSchema({
   mediaAssets: defineTable({
     storageId: v.id("_storage"),
     name: v.string(),
-    kind: v.union(v.literal("image"), v.literal("video")),
+    kind: v.union(v.literal("image"), v.literal("video"), v.literal("document")),
     mimeType: v.string(),
     size: v.number(),
     altText: v.optional(v.string()),
     folder: v.optional(v.string()),
+    width: v.optional(v.number()),
+    height: v.optional(v.number()),
+    focalX: v.optional(v.number()),
+    focalY: v.optional(v.number()),
     createdAt: v.number(),
     uploadedBy: v.string(),
+    deletedAt: v.optional(v.number()),
+    deletedBy: v.optional(v.string()),
   })
     .index("by_created_at", ["createdAt"])
     .index("by_storage_id", ["storageId"]),
@@ -212,9 +445,13 @@ export default defineSchema({
     status: v.union(v.literal("Subscribed"), v.literal("Unsubscribed")),
     createdAt: v.number(),
     updatedAt: v.number(),
+    consentAt: v.optional(v.number()),
+    consentText: v.optional(v.string()),
+    unsubscribeToken: v.optional(v.string()),
   })
     .index("by_email", ["email"])
-    .index("by_created_at", ["createdAt"]),
+    .index("by_created_at", ["createdAt"])
+    .index("by_unsubscribe_token", ["unsubscribeToken"]),
   cmsRecords: defineTable({
     recordId: v.string(),
     slug: v.optional(v.string()),
@@ -227,6 +464,8 @@ export default defineSchema({
     attribution: v.optional(v.string()),
     summary: v.optional(v.string()),
     content: cmsPageContent,
+    deletedAt: v.optional(v.number()),
+    deletedBy: v.optional(v.string()),
   })
     .index("by_record_id", ["recordId"])
     .index("by_slug", ["slug"])
@@ -253,7 +492,22 @@ export default defineSchema({
     summary: v.optional(v.string()),
     message: v.string(),
     consent: v.literal(true),
+    consentText: v.optional(v.string()),
     status: v.union(v.literal("New"), v.literal("In progress"), v.literal("Closed")),
+    stage: v.optional(enquiryStage),
+    ownerEmail: v.optional(v.string()),
+    followUpAt: v.optional(v.number()),
+    tags: v.optional(v.array(v.string())),
+    estimatedValue: v.optional(v.number()),
+    answers: v.optional(v.array(v.object({ label: v.string(), value: v.string() }))),
+    opportunity: v.optional(v.string()),
+    sourcePath: v.optional(v.string()),
+    utmSource: v.optional(v.string()),
+    utmMedium: v.optional(v.string()),
+    utmCampaign: v.optional(v.string()),
+    lastActivityAt: v.optional(v.number()),
     createdAt: v.number(),
-  }).index("by_created_at", ["createdAt"]),
+  })
+    .index("by_created_at", ["createdAt"])
+    .index("by_email", ["email"]),
 });
