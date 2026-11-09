@@ -22,6 +22,12 @@ export function useCmsDesign(): CmsDesignSettings {
     () => JSON.stringify(DEFAULT_CMS_DESIGN),
   );
   const remoteDesign = useQuery(api.cms.getPublishedDesign, isConvexConfigured ? {} : "skip");
-  if (isConvexConfigured && remoteDesign !== undefined) return remoteDesign ?? DEFAULT_CMS_DESIGN;
+  if (isConvexConfigured && remoteDesign !== undefined) {
+    return {
+      ...DEFAULT_CMS_DESIGN,
+      ...(remoteDesign ?? {}),
+      logoText: remoteDesign?.logoText?.trim() || DEFAULT_CMS_DESIGN.logoText,
+    };
+  }
   return JSON.parse(serialized) as CmsDesignSettings;
 }

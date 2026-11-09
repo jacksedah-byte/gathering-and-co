@@ -1,0 +1,306 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { DEFAULT_SITE_SETTINGS, type CmsSiteSettings } from "../cms-content";
+
+export default function SettingsPanel() {
+  const remote = useQuery(api.cms.getAdminSiteSettings);
+  const saveSettings = useMutation(api.cms.saveSiteSettings);
+  const [settings, setSettings] = useState<CmsSiteSettings>(DEFAULT_SITE_SETTINGS);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+
+  if (remote && loadedAt === null) {
+    setLoadedAt(remote.updatedAt);
+    setSettings({
+      companyName: remote.companyName,
+      tagline: remote.tagline,
+      email: remote.email,
+      phone: remote.phone,
+      location: remote.location,
+      hours: remote.hours,
+      socials: remote.socials,
+      announcementEnabled: remote.announcementEnabled,
+      announcementText: remote.announcementText,
+      announcementHref: remote.announcementHref,
+      announcementLabel: remote.announcementLabel,
+      newsletterEnabled: remote.newsletterEnabled,
+      newsletterHeading: remote.newsletterHeading,
+      newsletterCopy: remote.newsletterCopy,
+      newsletterSuccess: remote.newsletterSuccess,
+    });
+  }
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 2600);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await saveSettings({ settings });
+      setNotice("Website settings saved and published.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Unable to save settings.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateSocial = (index: number, patch: Partial<CmsSiteSettings["socials"][number]>) => {
+    setSettings({
+      ...settings,
+      socials: settings.socials.map((social, position) =>
+        position === index ? { ...social, ...patch } : social,
+      ),
+    });
+  };
+
+  return (
+    <>
+      <div className="admin-page-title">
+        <div>
+          <p className="admin-kicker">WORKSPACE · GLOBAL</p>
+          <h1>Website settings</h1>
+          <p className="admin-title-sub">
+            Company details, announcement bar and newsletter — stored in Convex.
+          </p>
+        </div>
+        <span className="preview-badge secure-cms-badge">
+          <i /> CONVEX BACKED
+        </span>
+      </div>
+
+      {error && (
+        <div className="form-error" role="alert" style={{ marginBottom: 16 }}>
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="admin-note" role="status" style={{ marginBottom: 16 }}>
+          {notice}
+        </div>
+      )}
+
+      <form className="admin-panel-stack" onSubmit={submit}>
+        <section className="admin-box">
+          <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
+            <div>
+              <p className="admin-kicker">01 / COMPANY PROFILE</p>
+              <h2>Who visitors are reaching</h2>
+            </div>
+          </div>
+          <div className="settings-grid">
+            <label className="admin-field">
+              Company name
+              <input
+                value={settings.companyName}
+                onChange={(event) => setSettings({ ...settings, companyName: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              Primary location
+              <input
+                value={settings.location}
+                onChange={(event) => setSettings({ ...settings, location: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              Public email
+              <input
+                type="email"
+                value={settings.email}
+                onChange={(event) => setSettings({ ...settings, email: event.target.value })}
+                placeholder="hello@example.com"
+              />
+            </label>
+            <label className="admin-field">
+              Phone number
+              <input
+                value={settings.phone}
+                onChange={(event) => setSettings({ ...settings, phone: event.target.value })}
+                placeholder="+254 …"
+              />
+            </label>
+            <label className="admin-field">
+              Opening hours
+              <input
+                value={settings.hours}
+                onChange={(event) => setSettings({ ...settings, hours: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              Tagline
+              <input
+                value={settings.tagline}
+                onChange={(event) => setSettings({ ...settings, tagline: event.target.value })}
+              />
+            </label>
+            <div className="admin-field admin-field-span">
+              <span>Social links</span>
+              <div className="social-repeater">
+                {settings.socials.map((social, index) => (
+                  <div className="social-repeater-row" key={`social-${index}`}>
+                    <input
+                      aria-label={`Social label ${index + 1}`}
+                      value={social.label}
+                      onChange={(event) => updateSocial(index, { label: event.target.value })}
+                      placeholder="Instagram"
+                    />
+                    <input
+                      aria-label={`Social URL ${index + 1}`}
+                      value={social.href}
+                      onChange={(event) => updateSocial(index, { href: event.target.value })}
+                      placeholder="https://instagram.com/…"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSettings({
+                          ...settings,
+                          socials: settings.socials.filter((_, position) => position !== index),
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+                {settings.socials.length < 8 && (
+                  <button
+                    type="button"
+                    className="admin-secondary"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        socials: [...settings.socials, { label: "", href: "" }],
+                      })
+                    }
+                  >
+                    + Add social link
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="admin-box">
+          <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
+            <div>
+              <p className="admin-kicker">02 / ANNOUNCEMENT BAR</p>
+              <h2>A line above the header</h2>
+              <p>Use it for launches, ticket windows or partnership news.</p>
+            </div>
+          </div>
+          <div className="settings-grid">
+            <label className="admin-toggle admin-field-span">
+              <input
+                type="checkbox"
+                checked={settings.announcementEnabled}
+                onChange={(event) =>
+                  setSettings({ ...settings, announcementEnabled: event.target.checked })
+                }
+              />
+              Show the announcement bar across the public site
+            </label>
+            <label className="admin-field admin-field-span">
+              Message
+              <input
+                value={settings.announcementText}
+                onChange={(event) =>
+                  setSettings({ ...settings, announcementText: event.target.value })
+                }
+                maxLength={160}
+                placeholder="The Gathering Summit — expressions of interest are open."
+              />
+            </label>
+            <label className="admin-field">
+              Link URL
+              <input
+                value={settings.announcementHref}
+                onChange={(event) =>
+                  setSettings({ ...settings, announcementHref: event.target.value })
+                }
+                placeholder="/contact"
+              />
+            </label>
+            <label className="admin-field">
+              Link label
+              <input
+                value={settings.announcementLabel}
+                onChange={(event) =>
+                  setSettings({ ...settings, announcementLabel: event.target.value })
+                }
+                placeholder="Read more"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="admin-box">
+          <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
+            <div>
+              <p className="admin-kicker">03 / NEWSLETTER</p>
+              <h2>The audience you are building</h2>
+              <p>Subscriptions appear in the Subscribers section and are stored in Convex.</p>
+            </div>
+          </div>
+          <div className="settings-grid">
+            <label className="admin-toggle admin-field-span">
+              <input
+                type="checkbox"
+                checked={settings.newsletterEnabled}
+                onChange={(event) =>
+                  setSettings({ ...settings, newsletterEnabled: event.target.checked })
+                }
+              />
+              Show the newsletter signup in the site footer
+            </label>
+            <label className="admin-field">
+              Heading
+              <input
+                value={settings.newsletterHeading}
+                onChange={(event) =>
+                  setSettings({ ...settings, newsletterHeading: event.target.value })
+                }
+              />
+            </label>
+            <label className="admin-field">
+              Success message
+              <input
+                value={settings.newsletterSuccess}
+                onChange={(event) =>
+                  setSettings({ ...settings, newsletterSuccess: event.target.value })
+                }
+              />
+            </label>
+            <label className="admin-field admin-field-span">
+              Supporting copy
+              <textarea
+                rows={2}
+                value={settings.newsletterCopy}
+                onChange={(event) =>
+                  setSettings({ ...settings, newsletterCopy: event.target.value })
+                }
+              />
+            </label>
+          </div>
+          <div className="admin-form-actions" style={{ padding: "0 18px 18px" }}>
+            <button className="admin-primary" type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Save website settings"}
+            </button>
+          </div>
+        </section>
+      </form>
+    </>
+  );
+}

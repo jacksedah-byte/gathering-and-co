@@ -2,10 +2,17 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { SignIn, useAuth, useClerk, useUser } from "@clerk/nextjs";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { isClerkConfigured, isConvexConfigured } from "../cms-runtime-provider";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { isConvexConfigured, useCmsAuth } from "../cms-runtime-provider";
+import {
+  CmsAuthLoading,
+  CmsSetupScreen,
+  CmsSignInScreen,
+  CmsTokenErrorScreen,
+  CmsUnauthorizedScreen,
+} from "./admin-auth";
 import {
   DEFAULT_CMS_DESIGN,
   readCmsDesign,
@@ -19,6 +26,11 @@ import {
 } from "../cms-content";
 import CmsMediaField from "../cms-media-field";
 import { migrateCmsMediaTree, useCmsMediaUrl } from "../cms-media";
+import PartnersPanel from "./partners-panel";
+import MediaPanel from "./media-panel";
+import AccessPanel from "./access-panel";
+import SubscribersPanel from "./subscribers-panel";
+import SettingsPanel from "./settings-panel";
 
 type Section =
   | "Overview"
@@ -29,6 +41,10 @@ type Section =
   | "Platforms"
   | "Our Team"
   | "Insights"
+  | "Partners"
+  | "Media Library"
+  | "Subscribers"
+  | "Team & Access"
   | "Enquiries"
   | "Settings"
   | "Design & Identity";
@@ -276,8 +292,12 @@ const sections: Section[] = [
   "Services",
   "Experiences",
   "Platforms",
+  "Partners",
   "Our Team",
   "Insights",
+  "Media Library",
+  "Subscribers",
+  "Team & Access",
   "Enquiries",
   "Settings",
   "Design & Identity",
@@ -289,8 +309,12 @@ const icons: Record<Section, string> = {
   Services: "✳",
   Experiences: "◌",
   Platforms: "⌑",
+  Partners: "❖",
   "Our Team": "♙",
   Insights: "≡",
+  "Media Library": "▧",
+  Subscribers: "✉",
+  "Team & Access": "⚿",
   Enquiries: "↗",
   Settings: "⚙",
   "Design & Identity": "◉",
@@ -365,56 +389,71 @@ function CmsBlockMediaFields({ block, onChange }: { block: CmsPageBlock; onChang
   return <div className="builder-media-fields">{(block.items ?? []).map((item, index) => <CmsMediaField key={`${block.id}-media-${index}`} label={`Upload ${item.title || (block.type === "tabs" ? `Tab ${index + 1}` : `Card ${index + 1}`)} image`} kind="image" value={item.image} showUrl={false} onChange={(image) => onChange(index, image)} />)}</div>;
 }
 
+type CmsViewer = {
+  email: string | null;
+  name: string | null;
+  role: "Owner" | "Editor" | "Viewer" | null;
+  isAdmin: boolean;
+  isOwner: boolean;
+  isRoot: boolean;
+  emailMissing: boolean;
+};
+
 export default function AdminPage() {
-  if (!isConvexConfigured || !isClerkConfigured) {
-    return <main className="cms-auth-screen"><section className="cms-auth-card"><span className="admin-brand-mark">TG</span><p className="admin-kicker">CMS BACKEND SETUP</p><h1>Connect Convex and Clerk</h1><p>The CMS requires Convex and Clerk email-code sign-in. Configure the app keys and Convex issuer before continuing.</p><code>NEXT_PUBLIC_CONVEX_URL<br />NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY<br />CLERK_JWT_ISSUER_DOMAIN</code><p>See the website README setup section. Do not put Clerk secret keys in browser environment variables.</p><Link className="reference-text-link" href="/">Return to website <span aria-hidden="true">↗</span></Link></section></main>;
-  }
+  if (!isConvexConfigured) return <CmsSetupScreen />;
   return <CmsAdminAuthGate />;
 }
 
 function CmsAdminAuthGate() {
+  const { enabled, loading: workosLoading, user, signOut } = useCmsAuth();
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const { isLoaded: clerkLoaded, isSignedIn } = useAuth();
-  const viewer = useQuery(api.cms.viewer, isAuthenticated ? {} : "skip");
-  const waitingForConvex = clerkLoaded && Boolean(isSignedIn) && (isLoading || (isAuthenticated && viewer === undefined));
+  const viewer = useQuery(api.cms.viewer, isAuthenticated ? {} : "skip") as CmsViewer | undefined;
+  const touchMember = useMutation(api.cms.touchMember);
+  const touchedRef = useRef(false);
   const [convexCheckTimedOut, setConvexCheckTimedOut] = useState(false);
+  const waitingForConvex =
+    enabled && Boolean(user) && (isLoading || !isAuthenticated || viewer === undefined);
+
+  useEffect(() => {
+    if (!isAuthenticated || !viewer?.isAdmin || touchedRef.current) return;
+    touchedRef.current = true;
+    void touchMember().catch(() => undefined);
+  }, [isAuthenticated, viewer?.isAdmin, touchMember]);
 
   useEffect(() => {
     if (!waitingForConvex) return;
-    const timeout = window.setTimeout(() => setConvexCheckTimedOut(true), 12000);
+    const timeout = window.setTimeout(() => setConvexCheckTimedOut(true), 15000);
     return () => window.clearTimeout(timeout);
   }, [waitingForConvex]);
 
-  if (!clerkLoaded) return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">SECURE WORKSPACE</p><h1>Checking access…</h1></section></main>;
-  if (!isSignedIn) return <ClerkSignIn />;
-  if (!isAuthenticated) return <ClerkConvexError />;
-  if (viewer === undefined) {
-    if (convexCheckTimedOut) return <ClerkConvexError />;
-    return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">SECURE WORKSPACE</p><h1>Checking access…</h1></section></main>;
+  if (!enabled) return <CmsSetupScreen />;
+  if (workosLoading) return <CmsAuthLoading />;
+  if (!user) return <CmsSignInScreen />;
+  if (!isAuthenticated) {
+    if (!isLoading || convexCheckTimedOut) return <CmsTokenErrorScreen />;
+    return <CmsAuthLoading label="Connecting to Convex…" />;
   }
-  if (!viewer?.isAdmin) return <ClerkUnauthorized email={viewer?.email ?? "your account"} />;
-  return <AdminWorkspace />;
+  if (viewer === undefined) {
+    if (convexCheckTimedOut) return <CmsTokenErrorScreen />;
+    return <CmsAuthLoading label="Connecting to Convex…" />;
+  }
+  if (!viewer.isAdmin) {
+    return (
+      <CmsUnauthorizedScreen
+        email={viewer.email ?? user.email}
+        emailMissing={viewer.emailMissing}
+        onSignOut={() => void signOut()}
+      />
+    );
+  }
+  return <AdminWorkspace viewer={viewer} />;
 }
 
-function ClerkSignIn() {
-  return <main className="cms-auth-screen"><section className="cms-auth-card"><span className="admin-brand-mark">TG</span><p className="admin-kicker">THE GATHERING & CO. CMS</p><h1>Sign in to manage the site.</h1><p>Enter an approved email address and use its one-time verification code.</p><div className="cms-clerk-sign-in"><SignIn routing="hash" forceRedirectUrl="/admin" /></div></section></main>;
-}
-
-function ClerkConvexError() {
-  const { signOut } = useClerk();
-  return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">BACKEND CONNECTION</p><h1>Clerk is signed in, but Convex did not accept its token.</h1><p>Check that the Clerk Convex integration is enabled, its JWT issuer matches <code>CLERK_JWT_ISSUER_DOMAIN</code>, and its audience is <code>convex</code>.</p><button className="admin-secondary" onClick={() => void signOut({ redirectUrl: window.location.origin })}>Sign out</button></section></main>;
-}
-
-function ClerkUnauthorized({ email }: { email: string }) {
-  const { signOut } = useClerk();
-  return <main className="cms-auth-screen"><section className="cms-auth-card"><p className="admin-kicker">ACCESS NOT GRANTED</p><h1>This account isn’t an approved CMS admin.</h1><p>Signed in as {email}. Ask an administrator to add this verified email to the Convex <code>CMS_ADMIN_EMAILS</code> allowlist.</p><button className="admin-secondary" onClick={() => void signOut({ redirectUrl: window.location.origin })}>Sign out</button></section></main>;
-}
-
-function AdminWorkspace() {
-  const { user } = useUser();
-  const { signOut } = useClerk();
-  const userName = user?.fullName || user?.primaryEmailAddress?.emailAddress || "CMS admin";
-  const userEmail = user?.primaryEmailAddress?.emailAddress || "Authenticated with Clerk";
+function AdminWorkspace({ viewer }: { viewer: CmsViewer }) {
+  const { signOut } = useCmsAuth();
+  const userName = viewer.name || viewer.email || "CMS admin";
+  const userEmail = viewer.email || "Authenticated with WorkOS";
+  const userRole = viewer.role ?? "Viewer";
   const [activeSection, setActiveSection] = useState<Section>("Overview");
   const [records, setRecords] = useState<ContentRecord[]>(initialRecords);
   const [query, setQuery] = useState("");
@@ -427,6 +466,14 @@ function AdminWorkspace() {
   const remoteRecords = useQuery(api.cms.listRecords, {});
   const remoteDesign = useQuery(api.cms.getAdminDesign, {});
   const remoteEnquiries = useQuery(api.cms.listEnquiries, {});
+  const remotePartners = useQuery(api.cms.listPartners, {});
+  const remoteSubscribers = useQuery(api.cms.listSubscribers, {});
+  const remoteActivity = useQuery(api.cms.listActivity, {});
+  const remoteRevisions = useQuery(
+    api.cms.listRevisions,
+    showEditor && editing ? { recordId: editing.id } : "skip",
+  );
+  const restoreRevision = useMutation(api.cms.restoreRevision);
   const migrateLegacyData = useMutation(api.cms.migrateLegacyData);
   const backfillEmptyContent = useMutation(api.cms.backfillEmptyContent);
   const saveRecordMutation = useMutation(api.cms.saveRecord);
@@ -478,7 +525,11 @@ function AdminWorkspace() {
 
   useEffect(() => {
     if (remoteDesign === undefined) return;
-    const frame = window.requestAnimationFrame(() => setDesign(remoteDesign ?? DEFAULT_CMS_DESIGN));
+    const frame = window.requestAnimationFrame(() => setDesign({
+      ...DEFAULT_CMS_DESIGN,
+      ...(remoteDesign ?? {}),
+      logoText: remoteDesign?.logoText?.trim() || DEFAULT_CMS_DESIGN.logoText,
+    }));
     return () => window.cancelAnimationFrame(frame);
   }, [remoteDesign]);
 
@@ -731,6 +782,51 @@ function AdminWorkspace() {
     setShowEditor(false);
   };
 
+  const restoreFromRevision = async (revisionId: Id<"revisions">) => {
+    if (!editing) return;
+    if (
+      !window.confirm(
+        "Restore this revision? The current version is saved to history before the restore.",
+      )
+    )
+      return;
+    const revision = remoteRevisions?.find((entry) => entry._id === revisionId);
+    try {
+      const restored = await restoreRevision({ revisionId });
+      setEditing((current) =>
+        current
+          ? {
+              ...current,
+              title: revision?.title ?? current.title,
+              status: (revision?.status as RecordState | undefined) ?? current.status,
+              summary: restored.lead,
+              body: restored.body,
+              image: restored.image,
+              heroEyebrow: restored.heroEyebrow,
+              primaryActionLabel: restored.primaryActionLabel,
+              primaryActionUrl: restored.primaryActionUrl,
+              secondaryActionLabel: restored.secondaryActionLabel,
+              secondaryActionUrl: restored.secondaryActionUrl,
+              heroProofPoints: restored.heroProofPoints,
+              heroCaptionOne: restored.heroCaptionOne,
+              heroCaptionTwo: restored.heroCaptionTwo,
+              heroBottomLeft: restored.heroBottomLeft,
+              heroBottomRight: restored.heroBottomRight,
+              sections: restored.sections,
+              replaceDefaultSections: restored.replaceDefaultSections,
+              seoTitle: restored.seoTitle,
+              seoDescription: restored.seoDescription,
+              socialImage: restored.socialImage,
+            }
+          : current,
+      );
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2400);
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Unable to restore this revision.");
+    }
+  };
+
   const importCurrentLayout = async () => {
     const document = previewFrameRef.current?.contentDocument;
     const root = document?.querySelector("main");
@@ -868,10 +964,10 @@ function AdminWorkspace() {
       updated: updated.updated,
       attribution: updated.attribution,
       summary: updated.summary,
-      content: {
-        ...(record.cmsContent ?? {}),
-        status: updated.status,
-      },
+      content: pageContentFromRecord(
+        updated,
+        updated.status === "Published" ? "Published" : "Draft",
+      ),
     } }).catch((error: unknown) => window.alert(error instanceof Error ? error.message : "Unable to update publication status."));
   };
 
@@ -919,7 +1015,8 @@ function AdminWorkspace() {
             >
               <span>{icons[section]}</span>
               {section}
-              {section === "Enquiries" && <i>0</i>}
+              {section === "Enquiries" && <i>{remoteEnquiries?.filter((enquiry) => enquiry.status === "New").length ?? 0}</i>}
+              {section === "Subscribers" && <i>{remoteSubscribers?.length ?? 0}</i>}
             </button>
           ))}
         </nav>
@@ -928,6 +1025,7 @@ function AdminWorkspace() {
           <span>
             <b>{userName}</b>
             <small>{userEmail}</small>
+            <small className="admin-user-role">{userRole} · WorkOS</small>
           </span>
           <Link href="/" aria-label="View public website">
             ↗
@@ -950,15 +1048,21 @@ function AdminWorkspace() {
             <Link href="/">
               View website <span>↗</span>
             </Link>
-            <button type="button" className="admin-signout" onClick={() => void signOut({ redirectUrl: window.location.origin })}>Sign out</button>
+            <button type="button" className="admin-signout" onClick={() => void signOut()}>Sign out</button>
           </div>
         </header>
         <div className="admin-content">
+          {userRole === "Viewer" && (
+            <div className="admin-note" style={{ marginBottom: 16 }}>
+              You have read-only access. Ask an Owner for Editor access if you need to
+              publish content or change settings.
+            </div>
+          )}
           {activeSection === "Overview" ? (
             <>
               <div className="admin-page-title">
                 <div>
-                  <p className="admin-kicker">TUESDAY, 3 NOVEMBER 2026</p>
+                  <p className="admin-kicker">CMS WORKSPACE · SECURE</p>
                   <h1>Good morning.</h1>
                   <p className="admin-title-sub">
                     A clear view of your content and activity.
@@ -971,9 +1075,9 @@ function AdminWorkspace() {
               <div className="preview-notice">
                 <span>i</span>
                 <p>
-                  <b>Local preview workspace.</b> Changes are saved in this
-                  browser only. Database, secure sign-in, email and multi-user
-                  permissions are not connected.
+                  <b>Secure workspace.</b> Content, partners, media, revisions and
+                  enquiries are stored in Convex. Sign-in is handled by WorkOS AuthKit
+                  and every action is recorded in the activity feed.
                 </p>
               </div>
               <div className="admin-stats">
@@ -990,10 +1094,16 @@ function AdminWorkspace() {
                   <i>◷</i>
                 </article>
                 <article>
-                  <span>In development</span>
-                  <b>{count("In development")}</b>
-                  <small>Platform concepts</small>
-                  <i>◌</i>
+                  <span>Partners</span>
+                  <b>{remotePartners?.length ?? 0}</b>
+                  <small>In the homepage carousel</small>
+                  <i>❖</i>
+                </article>
+                <article>
+                  <span>Subscribers</span>
+                  <b>{remoteSubscribers?.length ?? 0}</b>
+                  <small>Newsletter audience</small>
+                  <i>✉</i>
                 </article>
                 <article>
                   <span>Enquiries</span>
@@ -1103,6 +1213,48 @@ function AdminWorkspace() {
                   </button>
                 </section>
               </div>
+              <section className="admin-box" style={{ marginTop: 14 }}>
+                <div className="admin-box-heading">
+                  <div>
+                    <p className="admin-kicker">WORKSPACE ACTIVITY</p>
+                    <h2>What changed recently</h2>
+                  </div>
+                  <span className="status-chip status-published">Convex audit trail</span>
+                </div>
+                <div className="activity-feed">
+                  {remoteActivity === undefined ? (
+                    <div className="partner-admin-empty">Loading activity…</div>
+                  ) : remoteActivity.length === 0 ? (
+                    <div className="partner-admin-empty">
+                      No activity yet. Saving a page, partner or setting will appear here.
+                    </div>
+                  ) : (
+                    remoteActivity.slice(0, 8).map((entry) => (
+                      <div className="activity-row" key={entry._id}>
+                        <span className="activity-icon" aria-hidden="true">
+                          {entry.action === "Deleted" ? "×" : entry.action === "Published" ? "↗" : "·"}
+                        </span>
+                        <span className="activity-copy">
+                          <b>{entry.title}</b>
+                          <small>
+                            {entry.entity} · {entry.actor}
+                            {entry.detail ? ` · ${entry.detail}` : ""}
+                          </small>
+                        </span>
+                        <span className="activity-action">{entry.action}</span>
+                        <time dateTime={new Date(entry.createdAt).toISOString()}>
+                          {new Date(entry.createdAt).toLocaleString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
               <section className="admin-box checklist-box">
                 <div>
                   <p className="admin-kicker">PRE-LAUNCH CHECKLIST</p>
@@ -1116,7 +1268,7 @@ function AdminWorkspace() {
                     <i>02</i>Add approved portraits and imagery
                   </span>
                   <span>
-                    <i>03</i>Connect a database and secure authentication
+                    <i>03</i>Add sponsored partners and carousel logos
                   </span>
                   <span>
                     <i>04</i>Review project attributions and permissions
@@ -1150,8 +1302,9 @@ function AdminWorkspace() {
               <div className="preview-notice">
                 <span>i</span>
                 <p>
-                  Edit hero content in Content, or replace the coded sections
-                  with your own ordered layout in Page Builder.
+                  Edit hero content in Content, replace the coded sections with
+                  your own layout in Page Builder, or manage the sponsors and partners
+                  carousel from the Partners section.
                 </p>
               </div>
               <section className="admin-box home-editor-list">
@@ -1162,6 +1315,7 @@ function AdminWorkspace() {
                   "Selected experiences",
                   "Our approach",
                   "Our platforms",
+                  "Sponsors & partners carousel",
                   "Our story",
                   "Our people",
                   "Insights",
@@ -1169,17 +1323,21 @@ function AdminWorkspace() {
                 ].map((section, index) => (
                   <div className="home-editor-row" key={section}>
                     <span className="drag-dots">⠿</span>
-                    <span className="home-section-index">0{index + 1}</span>
+                    <span className="home-section-index">{String(index + 1).padStart(2, "0")}</span>
                     <b>{section}</b>
                     <span className="home-enabled">Visible</span>
                     <button
                       onClick={() => {
+                        if (section === "Sponsors & partners carousel") {
+                          setActiveSection("Partners");
+                          return;
+                        }
                         setEditing(records.find((record) => record.id === "home") ?? null);
                         setEditorTab(index === 0 ? "Content" : "Builder");
                         setShowEditor(true);
                       }}
                     >
-                      Open editor ↗
+                      {section === "Sponsors & partners carousel" ? "Manage partners ↗" : "Open editor ↗"}
                     </button>
                   </div>
                 ))}
@@ -1197,7 +1355,7 @@ function AdminWorkspace() {
               </div>
               <div className="preview-notice">
                 <span>i</span>
-                <p><b>Browser-local preview.</b> Media uploads stay in this browser. Images support JPEG, PNG, WebP, and GIF up to 20 MB; videos support MP4 and WebM up to 80 MB. Production shared media storage is not connected.</p>
+                <p>                  <b>Stored in Convex.</b> Media uploads go to Convex file storage and appear in the Media Library. Images support JPEG, PNG, WebP and GIF up to 20 MB; videos support MP4 and WebM up to 80 MB.</p>
               </div>
               <form className="design-workspace" onSubmit={saveDesign}>
                 <section className="admin-box design-preview" style={{
@@ -1211,7 +1369,7 @@ function AdminWorkspace() {
                 } as React.CSSProperties}>
                   <div className="design-preview-bar"><span>LIVE STYLE SAMPLE</span><span style={logoPreview ? { backgroundImage: `url("${logoPreview}")` } : undefined}>{logoPreview ? "" : design.logoMark || "TG"}</span></div>
                   <div className="design-preview-body">
-                    <p className="reference-kicker">The Gathering & Co.</p>
+                    <p className="reference-kicker">{design.logoText || "The Gathering & Co."}</p>
                     <h2>Make room for <em>good things.</em></h2>
                     <p>Purposeful gatherings begin with a reason, and grow through people.</p>
                     <span>Start a conversation <b>↗</b></span>
@@ -1248,8 +1406,9 @@ function AdminWorkspace() {
                   </div>
                 </section>
                 <section className="admin-box design-panel">
-                  <div className="admin-box-heading"><div><p className="admin-kicker">03 / SITE IDENTITY</p><h2>Logo mark and browser icon</h2></div></div>
+                  <div className="admin-box-heading"><div><p className="admin-kicker">03 / NAVIGATION BRAND</p><h2>Header logo, wording and browser icon</h2></div></div>
                   <div className="design-identity-grid">
+                    <label className="design-identity-wide">Navigation brand wording<input maxLength={70} value={design.logoText} onChange={(event) => setDesign({ ...design, logoText: event.target.value })} placeholder="the gathering & co." /><small>Shown beside the logo in the header and mobile menu. Use &amp; for the green ampersand.</small></label>
                     <label>Navigation logo mark<input maxLength={3} value={design.logoMark} onChange={(event) => setDesign({ ...design, logoMark: event.target.value })} placeholder="Leave blank to use the woven mark" /><small>Enter up to three characters, or choose a mark below.</small></label>
                     <div className="design-mark-options" aria-label="Logo mark presets">{["TG", "✳", "◉", "&", ""].map((mark, index) => <button type="button" className={design.logoMark === mark ? "design-mark-active" : ""} key={`${mark}-${index}`} aria-label={mark || "Use original woven mark"} onClick={() => setDesign({ ...design, logoMark: mark })}>{mark || "Original"}</button>)}</div>
                     <CmsMediaField label="Navigation logo image" kind="image" value={design.logoImageUrl} onChange={(logoImageUrl) => setDesign({ ...design, logoImageUrl })} helpText="Square transparent images work best." />
@@ -1266,7 +1425,7 @@ function AdminWorkspace() {
                     <label>Footer copyright<input value={design.footerCopyright} onChange={(event) => setDesign({ ...design, footerCopyright: event.target.value })} /></label>
                     <label>Privacy page URL<input value={design.footerPrivacyUrl} onChange={(event) => setDesign({ ...design, footerPrivacyUrl: event.target.value })} placeholder="/privacy-policy" /></label>
                     <label>Terms page URL<input value={design.footerTermsUrl} onChange={(event) => setDesign({ ...design, footerTermsUrl: event.target.value })} placeholder="/terms-and-conditions" /></label>
-                    <label className="design-admin-link-toggle"><input type="checkbox" checked={design.showAdminFooterLink} onChange={(event) => setDesign({ ...design, showAdminFooterLink: event.target.checked })} /> Show admin preview link in footer</label>
+                    <label className="design-admin-link-toggle"><input type="checkbox" checked={design.showAdminFooterLink} onChange={(event) => setDesign({ ...design, showAdminFooterLink: event.target.checked })} /> Show CMS link in footer</label>
                   </div>
                   <div className="design-navigation-list">
                     <div className="design-navigation-heading"><span>PUBLIC MENU</span><button type="button" onClick={() => setDesign({ ...design, navigation: [...design.navigation, { label: "New page", href: "/pages/new-page" }] })}>+ Add link</button></div>
@@ -1280,50 +1439,16 @@ function AdminWorkspace() {
                 <div className="design-save-row"><span>Changes are applied to the public pages when saved.</span><button className="admin-primary" type="submit">Apply design changes</button></div>
               </form>
             </>
+          ) : activeSection === "Partners" ? (
+            <PartnersPanel />
+          ) : activeSection === "Media Library" ? (
+            <MediaPanel />
+          ) : activeSection === "Subscribers" ? (
+            <SubscribersPanel />
+          ) : activeSection === "Team & Access" ? (
+            <AccessPanel viewerEmail={viewer.email} viewerRole={userRole} />
           ) : activeSection === "Settings" ? (
-            <>
-              <div className="admin-page-title">
-                <div>
-                  <p className="admin-kicker">WORKSPACE</p>
-                  <h1>Website settings</h1>
-                  <p className="admin-title-sub">
-                    Manage company information and launch configuration.
-                  </p>
-                </div>
-              </div>
-              <div className="preview-notice">
-                <span>i</span>
-                <p>
-                  Production settings are not configured. Do not enter
-                  credentials or sensitive information in this local preview.
-                </p>
-              </div>
-              <section className="admin-box settings-box">
-                <h2>Company profile</h2>
-                <label>
-                  Company name
-                  <input defaultValue="The Gathering & Co." />
-                </label>
-                <label>
-                  Primary location
-                  <input defaultValue="Nairobi, Kenya" />
-                </label>
-                <label>
-                  Public email
-                  <input placeholder="Add a verified company email" />
-                </label>
-                <label>
-                  Phone number
-                  <input placeholder="Add a verified company phone number" />
-                </label>
-                <button
-                  className="admin-primary"
-                  onClick={() => setSaved(true)}
-                >
-                  Save settings
-                </button>
-              </section>
-            </>
+            <SettingsPanel />
           ) : activeSection === "Enquiries" ? (
             <>
               <div className="admin-page-title">
@@ -1442,8 +1567,8 @@ function AdminWorkspace() {
             </>
           )}
           <div className="admin-footer">
-            <span>THE GATHERING & CO. · ADMIN PREVIEW</span>
-            <span>Content stored locally in this browser</span>
+            <span>THE GATHERING & CO. · CMS</span>
+            <span>Stored in Convex · secured by WorkOS AuthKit</span>
           </div>
         </div>
       </main>
@@ -1512,7 +1637,34 @@ function AdminWorkspace() {
                 </div>
                 {editing.type === "Project" && <label>Attribution classification<select required value={editing.attribution ?? ""} onChange={(event) => setEditing({ ...editing, attribution: event.target.value })}><option value="">Select attribution</option><option>Delivered by The Gathering & Co.</option><option>Founder experience</option><option>Team experience</option><option>Collaborative delivery</option><option>Portfolio reference</option></select></label>}
                 <label>Publication status<select value={editing.status} onChange={(event) => setEditing({ ...editing, status: event.target.value as RecordState })}><option>Draft</option><option>Review</option><option>Published</option><option>In development</option></select></label>
-                <div className="editor-note">Published content updates the matching public route in this browser. Drafts stay private here; database and authentication are not connected.</div>
+                <div className="editor-note">Published content updates the matching public route. Drafts stay private in Convex until published, and the last 12 versions of this record are kept.</div>
+                <section className="revision-panel">
+                  <h4>Revision history</h4>
+                  <p>Restore an earlier version. The current version is saved first.</p>
+                  <div className="revision-list">
+                    {remoteRevisions === undefined ? (
+                      <div className="partner-admin-empty">Loading revisions…</div>
+                    ) : remoteRevisions.length === 0 ? (
+                      <div className="partner-admin-empty">No revisions yet — this is the first version.</div>
+                    ) : (
+                      remoteRevisions.slice(0, 5).map((revision) => (
+                        <div className="revision-row" key={revision._id}>
+                          <span>
+                            <b>
+                              {revision.title} · {revision.status}
+                            </b>
+                            <small>
+                              {new Date(revision.savedAt).toLocaleString()} · {revision.savedBy}
+                            </small>
+                          </span>
+                          <button type="button" onClick={() => void restoreFromRevision(revision._id)}>
+                            Restore
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
               </div>}
               {editorTab === "Builder" && <div className="cms-builder-editor">
                 <div className="builder-intro"><div><p className="admin-kicker">VISUAL PAGE BUILDER</p><h3>Build the whole page</h3><p>Start from a page layout or import this route’s existing sections. Preview updates as you edit.</p></div><label className="builder-replace-toggle"><input type="checkbox" checked={editing.replaceDefaultSections ?? false} onChange={(event) => setEditing({ ...editing, replaceDefaultSections: event.target.checked })} /><span><b>Use builder sections on publish</b><small>Replace the coded page content after the hero.</small></span></label></div>
@@ -1548,7 +1700,7 @@ function AdminWorkspace() {
                   </div>
                 </div>
               </div>}
-              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><CmsMediaField label="Social sharing image" kind="image" value={editing.socialImage} onChange={(socialImage) => setEditing({ ...editing, socialImage })} /><p className="editor-note">Metadata is updated in this browser preview when the page is published.</p></div>}
+              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><CmsMediaField label="Social sharing image" kind="image" value={editing.socialImage} onChange={(socialImage) => setEditing({ ...editing, socialImage })} /><p className="editor-note">Metadata is applied to the published page and used for search and social previews.</p></div>}
               <div className="editor-actions">
                 <button
                   type="button"
@@ -1586,7 +1738,7 @@ function AdminWorkspace() {
         </div>
       )}
       {saved && (
-        <div className="saved-toast">Changes saved in this browser</div>
+        <div className="saved-toast">Changes saved to Convex</div>
       )}
     </div>
   );

@@ -8,6 +8,21 @@ const cmsStatus = v.union(
   v.literal("In development"),
 );
 
+export const cmsRole = v.union(
+  v.literal("Owner"),
+  v.literal("Editor"),
+  v.literal("Viewer"),
+);
+
+export const partnerTier = v.union(
+  v.literal("Principal partner"),
+  v.literal("Event partner"),
+  v.literal("Programme partner"),
+  v.literal("Community partner"),
+  v.literal("Media partner"),
+  v.literal("Sponsor"),
+);
+
 const pageBlockItem = v.object({
   question: v.optional(v.string()),
   answer: v.optional(v.string()),
@@ -86,6 +101,7 @@ export const cmsDesign = v.object({
   font: v.string(),
   displayFont: v.string(),
   logoMark: v.string(),
+  logoText: v.optional(v.string()),
   logoImageUrl: v.string(),
   faviconUrl: v.string(),
   navigation: v.array(v.object({ label: v.string(), href: v.string() })),
@@ -101,6 +117,104 @@ export const cmsDesign = v.object({
 });
 
 export default defineSchema({
+  cmsMembers: defineTable({
+    email: v.string(),
+    name: v.string(),
+    role: cmsRole,
+    status: v.union(v.literal("Active"), v.literal("Disabled")),
+    addedBy: v.string(),
+    createdAt: v.number(),
+    lastSeenAt: v.optional(v.number()),
+  }).index("by_email", ["email"]),
+  partners: defineTable({
+    name: v.string(),
+    tier: partnerTier,
+    logo: v.optional(v.string()),
+    url: v.optional(v.string()),
+    description: v.optional(v.string()),
+    order: v.number(),
+    published: v.boolean(),
+    featured: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  })
+    .index("by_order", ["order"])
+    .index("by_published", ["published"]),
+  partnerSettings: defineTable({
+    key: v.literal("global"),
+    enabled: v.boolean(),
+    eyebrow: v.string(),
+    heading: v.string(),
+    intro: v.string(),
+    speedSeconds: v.number(),
+    direction: v.union(v.literal("left"), v.literal("right")),
+    pauseOnHover: v.boolean(),
+    grayscale: v.boolean(),
+    showTier: v.boolean(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_key", ["key"]),
+  siteSettings: defineTable({
+    key: v.literal("global"),
+    companyName: v.string(),
+    tagline: v.string(),
+    email: v.string(),
+    phone: v.string(),
+    location: v.string(),
+    hours: v.string(),
+    socials: v.array(v.object({ label: v.string(), href: v.string() })),
+    announcementEnabled: v.boolean(),
+    announcementText: v.string(),
+    announcementHref: v.string(),
+    announcementLabel: v.string(),
+    newsletterEnabled: v.boolean(),
+    newsletterHeading: v.string(),
+    newsletterCopy: v.string(),
+    newsletterSuccess: v.string(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_key", ["key"]),
+  mediaAssets: defineTable({
+    storageId: v.id("_storage"),
+    name: v.string(),
+    kind: v.union(v.literal("image"), v.literal("video")),
+    mimeType: v.string(),
+    size: v.number(),
+    altText: v.optional(v.string()),
+    folder: v.optional(v.string()),
+    createdAt: v.number(),
+    uploadedBy: v.string(),
+  })
+    .index("by_created_at", ["createdAt"])
+    .index("by_storage_id", ["storageId"]),
+  activity: defineTable({
+    action: v.string(),
+    entity: v.string(),
+    title: v.string(),
+    actor: v.string(),
+    detail: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created_at", ["createdAt"]),
+  revisions: defineTable({
+    recordId: v.string(),
+    title: v.string(),
+    status: cmsStatus,
+    content: cmsPageContent,
+    savedAt: v.number(),
+    savedBy: v.string(),
+  })
+    .index("by_record_id", ["recordId"])
+    .index("by_saved_at", ["savedAt"]),
+  subscribers: defineTable({
+    email: v.string(),
+    source: v.string(),
+    status: v.union(v.literal("Subscribed"), v.literal("Unsubscribed")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_email", ["email"])
+    .index("by_created_at", ["createdAt"]),
   cmsRecords: defineTable({
     recordId: v.string(),
     slug: v.optional(v.string()),

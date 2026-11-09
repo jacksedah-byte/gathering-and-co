@@ -33,22 +33,27 @@ The public website provides the company's online presence. It includes:
 
 ### 1.2 Administration and CMS interface
 
-The administration interface is available at `/admin`. It uses Clerk email verification codes for administrator sign-in and Convex for shared content, media, and enquiry storage.
+The administration interface is available at `/admin`. It uses WorkOS AuthKit for administrator sign-in and Convex for shared content, media, partners, access control, and enquiry storage.
 
 It provides a browser-based workspace for managing and previewing website content. Its implemented areas include:
 
-- Overview.
+- Overview, with a Convex activity feed.
 - Homepage.
 - Experiences.
 - Pages.
 - Services.
 - Platforms.
+- Sponsors & partners, including the homepage carousel settings.
 - Our Team.
 - Insights.
+- Media Library.
+- Subscribers.
+- Team & Access.
 - Enquiries.
 - Settings.
+- Design & Identity.
 
-The CMS supports published and draft pages, page-builder sections, global design settings, media uploads, and an enquiry inbox. Browser-local content from the earlier preview can be imported into a new empty Convex deployment by the first allowlisted administrator.
+The CMS supports published and draft pages, page-builder sections, global design settings, partner and sponsor carousel management, a Convex media library, newsletter subscribers, role-based access, revision history, an activity audit trail, and an enquiry inbox. Browser-local content from the earlier preview can be imported into a new empty Convex deployment by the first allowlisted administrator.
 
 ---
 
@@ -56,7 +61,7 @@ The CMS supports published and draft pages, page-builder sections, global design
 
 The website is an implemented Next.js application with a public-facing structure and an administration interface.
 
-The following checks were completed on 5 November 2026:
+The following checks were completed on 8 November 2026:
 
 | Check | Result |
 |---|---|
@@ -66,19 +71,19 @@ The following checks were completed on 5 November 2026:
 | Static page generation | Completed |
 | Convex schema and functions | Typechecked locally |
 
-The production build generated 35 static pages.
+The production build generated 37 static pages.
 
 ### 2.1 Important implementation distinction
 
-The application code includes the Convex database schema and functions, Clerk-to-Convex authentication, protected CMS operations, Convex media storage, and enquiry handling. These services become operational only after a Convex deployment and Clerk application are configured using the setup below.
+The application code includes the Convex database schema and functions, WorkOS AuthKit-to-Convex authentication, protected CMS operations, Convex media storage, partner carousel data, newsletter subscribers, revisions, activity logging, and enquiry handling. These services become operational only after a Convex deployment and WorkOS application are configured using the setup below.
 
-This repository does not include deployment credentials or a Clerk application. Until configured:
+This repository does not include deployment credentials or a WorkOS application. Until configured:
 
 - `/admin` displays a setup screen rather than falling back to unprotected browser-only editing.
 - Enquiry submission remains disabled and displays a setup message.
 - Convex CLI code generation has not been run against the project deployment; local generated type shims are replaced by `npx convex dev` after linking.
 
-Admin mutations and private queries require a verified Clerk email listed in Convex's `CMS_ADMIN_EMAILS` environment variable. Public site queries return published page content only.
+Admin mutations and private queries require a verified WorkOS email on the CMS access list. The permanent root allowlist is Convex's `CMS_ADMIN_EMAILS` environment variable; additional Owners, Editors and Viewers can be managed inside the CMS under Team & Access. Public site queries return published page content only.
 
 ---
 
@@ -95,7 +100,7 @@ The application uses the following technologies and packages.
 | Tailwind CSS 4 | Styling infrastructure |
 | GSAP 3.15.0 | Animation and motion |
 | Convex 1.49.0 | Database, functions, and file storage |
-| Clerk Next.js | Email-code sign-in and identity |
+| WorkOS AuthKit (`@workos-inc/authkit-nextjs`) | Hosted sign-in, SSO and identity |
 | ESLint 9 | Code quality and linting |
 | Playwright | Browser testing dependency |
 | Turbopack | Development and build tooling |
@@ -372,17 +377,31 @@ The presence of this section does not establish a production enquiry database or
 
 ### 6.5 Settings
 
-The administration interface includes a Settings area.
-
-Production credentials and sensitive configuration must not be entered into browser-local preview settings. Sensitive configuration belongs in a properly secured server-side environment.
+The administration interface includes a Settings area backed by Convex. It manages the company profile, contact details, social links, the site-wide announcement bar, and the newsletter form. Deployment secrets are never entered in the CMS; WorkOS and Convex credentials belong in the hosting and Convex environment settings.
 
 ---
 
 ## 7. Content Architecture and Data Storage
 
-The current CMS implementation uses browser-local storage.
+Convex is the primary content store. The CMS reads and writes these Convex tables:
 
-Two important storage areas are present.
+| Table | Purpose |
+|---|---|
+| `cmsRecords` | Pages, services, experiences, platforms, team profiles and insights, including structured page-builder sections. |
+| `cmsDesign` | Global colours, typography, navigation, footer and layout settings. |
+| `partners` | Sponsors and partners shown in the homepage carousel. |
+| `partnerSettings` | Carousel heading, copy, speed, direction and display options. |
+| `siteSettings` | Company profile, contact details, social links, announcement bar and newsletter copy. |
+| `mediaAssets` | Registry of images and videos stored in Convex file storage. |
+| `cmsMembers` | Additional Owners, Editors and Viewers beyond the root allowlist. |
+| `revisions` | Per-record version history with restore. |
+| `activity` | Audit trail of CMS actions. |
+| `subscribers` | Newsletter signups from the public footer. |
+| `enquiries` | Project, partnership and collaborator enquiries. |
+
+Convex file storage holds all uploaded media. Queries return published public content only; private content, media metadata, access records, revisions, subscribers and enquiries require an authorised WorkOS identity.
+
+Browser-local storage remains only as a fallback for an unconfigured preview and as a one-time migration source.
 
 ### 7.1 CMS page content
 
@@ -424,9 +443,9 @@ The administration interface uses the browser storage key:
 
 This is used for administration preview data.
 
-### 7.3 Browser-local storage limitations
+### 7.3 Browser-local storage limitations (legacy fallback only)
 
-Browser-local storage means:
+When Convex is not configured, the site falls back to browser-local data. In that mode:
 
 - Data is stored in the browser where it is created.
 - Other visitors do not automatically receive the same changes.
@@ -657,38 +676,31 @@ The repository itself does not establish which domain or hosting account is curr
 
 ## 13. Security and Access Control
 
-The current administration interface is a browser-side preview.
+The administration interface is protected by WorkOS AuthKit and Convex server-side authorisation.
 
-It must not be treated as a secure production administration system.
+### 13.1 Implemented controls
 
-### 13.1 Current limitations
+- Hosted WorkOS AuthKit sign-in with email verification, SSO and multi-factor options.
+- Convex validates the WorkOS access token against the AuthKit JWKS.
+- Every CMS query and mutation requires an authenticated identity with an email claim.
+- `CMS_ADMIN_EMAILS` is the permanent root allowlist; `cmsMembers` adds Owners, Editors and Viewers.
+- Viewer, Editor and Owner roles are enforced in Convex functions, not only in the interface.
+- Published public queries return published content only.
+- Media uploads use Convex storage upload URLs and are registered in `mediaAssets`.
+- Enquiry submissions are validated and honeypot-protected.
+- CMS mutations write to the `activity` audit trail and page saves write to `revisions`.
+- Secrets remain in the hosting and Convex environments, never in the browser bundle.
 
-Browser-local content storage does not provide:
+### 13.2 Recommended hardening before launch
 
-- Secure administrator authentication.
-- Server-side authorisation.
-- Role-based access control.
-- Centralised content permissions.
-- Protected server-side records.
-- Audit trails.
-- Secure multi-user administration.
-
-### 13.2 Production security requirements
-
-Before using the CMS for live business operations, implement:
-
-1. Authentication for administrators.
-2. Server-side permission checks.
-3. Role-based access to content management functions.
-4. Secure database access.
-5. Input validation and sanitisation.
-6. Protected media uploads.
-7. Secure handling of enquiry submissions.
-8. Rate limiting where appropriate.
-9. Backups and recovery.
-10. HTTPS and secure hosting configuration.
-
-Do not store sensitive credentials or private business information in browser-local storage.
+1. Add rate limiting to public enquiry and newsletter mutations.
+2. Configure Convex backups and a recovery procedure.
+3. Enable WorkOS multi-factor or SSO requirements for CMS accounts.
+4. Review the `CMS_ADMIN_EMAILS` root allowlist regularly.
+5. Set production WorkOS redirect URIs and CORS origins.
+6. Serve the site over HTTPS and keep secrets in managed environment variables.
+7. Review privacy and consent copy for enquiry and subscriber data.
+8. Add monitoring and error reporting.
 
 ---
 
@@ -707,29 +719,32 @@ The following roadmap distinguishes the current implementation from future work.
 - Company story and team pages.
 - Insights and partnership pages.
 - Contact and project enquiry interfaces.
-- Administration and CMS preview.
-- Browser-local content persistence.
+- Administration and CMS.
+- Browser-local content fallback for unconfigured previews.
 
-### Phase 2: Production CMS
+### Phase 2: Production CMS (implemented)
 
-- Select a production database.
-- Implement server-side content operations.
-- Connect CMS records to public website content.
-- Implement administrator authentication.
-- Implement role-based permissions.
-- Implement persistent publication workflows.
-- Implement shared homepage configuration.
-- Implement content revision and backup procedures.
+- Convex database and server-side content operations.
+- CMS records connected to public website content.
+- WorkOS AuthKit administrator authentication.
+- Owner, Editor and Viewer permissions enforced in Convex.
+- Persistent publication workflows.
+- Shared homepage, design and partner carousel configuration.
+- Per-record revision history and an activity audit trail.
 
-### Phase 3: Media and enquiry infrastructure
+### Phase 3: Media and enquiry infrastructure (implemented)
 
-- Add managed media storage.
-- Implement secure image and document uploads.
-- Connect contact forms to a backend.
-- Implement enquiry persistence.
-- Add email notifications.
-- Add enquiry status management.
-- Validate and protect form submissions.
+- Convex media storage and a searchable media library.
+- Secure image and video uploads.
+- Contact and newsletter forms connected to Convex.
+- Enquiry persistence and status management.
+- Validated and honeypot-protected public submissions.
+
+### Phase 3.1: Next infrastructure steps
+
+- Email notifications for new enquiries and subscribers.
+- Scheduled newsletter delivery through an email provider.
+- Automated database and media backups.
 
 ### Phase 4: Business operations and optimisation
 
@@ -977,56 +992,79 @@ Website and CMS Technical Documentation
 
 ---
 
-## 19. Clerk and Convex Setup
+## 19. WorkOS AuthKit and Convex Setup
 
-### 19.1 Create the Clerk application
+The CMS login uses **WorkOS AuthKit** for hosted sign-in and **Convex** for access control and data. The WorkOS CLI can automate dashboard setup on a machine where a browser sign-in is available:
 
-Create a Clerk application and enable email address sign-in with **email verification codes**. Disable password sign-in if you want codes to be the only method. Add the approved administrators to Clerk; Convex's `CMS_ADMIN_EMAILS` allowlist remains the final CMS authorization check.
+```bash
+npx workos@latest install
+```
 
-In Clerk, enable the Convex integration or create a JWT template named `convex` with audience `convex`. Ensure the token contains these claims so Convex can enforce the verified-email allowlist:
+The CLI installs `@workos-inc/authkit-nextjs`, writes the callback route and Next.js 16 `proxy.ts`, and writes the WorkOS keys to `.env.local`. This repository already contains the equivalent manually wired integration, so the CLI is optional — only the WorkOS keys and dashboard settings below are required.
+
+### 19.1 Configure the WorkOS dashboard
+
+1. Create a WorkOS account and open **AuthKit** in the dashboard.
+2. Copy the **Client ID** (`client_...`) and **API Key** (`sk_...`).
+3. Add the redirect URI that matches `NEXT_PUBLIC_WORKOS_REDIRECT_URI`: `http://localhost:3000/callback` for local development, and `https://your-domain.com/callback` in production.
+4. Add the site origin to the allowed CORS origins.
+5. Under AuthKit **JWT Templates**, add the claims Convex needs. WorkOS access tokens do not include an email by default, so this step is required:
 
 ```json
 {
-    "aud": "convex",
-    "email": "{{user.primary_email_address}}",
-    "email_verified": "{{user.primary_email_address_verified}}",
-    "name": "{{user.full_name}}"
+  "email": "{{user.email}}",
+  "name": "{{user.first_name}} {{user.last_name}}",
+  "email_verified": "{{user.email_verified}}"
 }
 ```
 
-Copy the Clerk **Publishable key** and the JWT template's **Issuer URL**. The issuer URL is the value for `CLERK_JWT_ISSUER_DOMAIN`; it must match the token's `iss` claim.
+AuthKit verifies email addresses by default, so the verified email is safe to use as the CMS identity.
 
-### 19.2 Configure the app and Convex
+### 19.2 App environment variables
 
-Set these values in `website/.env.local`:
+Set these in the project's environment / Keys settings (never commit secret values):
 
 ```env
 NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_JWT_ISSUER_DOMAIN=https://your-clerk-domain.clerk.accounts.dev
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-CMS_ADMIN_EMAILS=admin@example.com,another-admin@example.com
+WORKOS_CLIENT_ID=client_...
+WORKOS_API_KEY=sk_...
+WORKOS_COOKIE_PASSWORD=a-random-string-of-at-least-32-characters
+NEXT_PUBLIC_WORKOS_REDIRECT_URI=http://localhost:3000/callback
 ```
 
-Do not put a Clerk secret key in `NEXT_PUBLIC_` variables or share it in chat. The app only needs the publishable key in the browser. `CLERK_JWT_ISSUER_DOMAIN` is read by `convex/auth.config.ts` during deployment, so load `.env.local` into the shell when running Convex:
+`WORKOS_API_KEY` and `WORKOS_COOKIE_PASSWORD` are server-only. Generate the cookie password with `openssl rand -base64 24`.
+
+### 19.3 Convex deployment variables
+
+Set these on the Convex deployment (not in the browser bundle):
 
 ```bash
-set -a && . ./.env.local && set +a && npx convex dev --once --typecheck disable
+npx convex env set WORKOS_CLIENT_ID client_...
+npx convex env set CMS_ADMIN_EMAILS admin@example.com,another-admin@example.com
 ```
 
-The command deploys the schema, functions, and Clerk auth provider to the linked development deployment. Configure the production Clerk issuer and Convex deployment separately before production use.
+Deploy after setting `WORKOS_CLIENT_ID`, because `convex/auth.config.ts` validates WorkOS tokens against that client ID:
 
-### 19.3 Sign in and migrate content
+```bash
+npx convex dev --once --typecheck disable
+```
 
-Start the app with `npm run dev`, open `/admin`, and request an email code for an allowlisted address. After sign-in, Convex checks the verified email against `CMS_ADMIN_EMAILS`. On a new deployment, the CMS imports browser-local content and design data; preserve that browser's local data until the import is verified.
+`CMS_ADMIN_EMAILS` is the permanent root allowlist. Owners can add Editors and Viewers to the `cmsMembers` table from **Team & Access**; they sign in with the same WorkOS AuthKit flow using the email you add.
 
-New uploads are stored in Convex file storage. Draft content and admin-only enquiry records are returned only through Clerk-authorized Convex functions.
+### 19.4 Sign in and manage content
 
-### 19.4 Local checks
+1. Start the app with `npm run dev` and open `/admin`.
+2. Choose **Continue with WorkOS**. AuthKit handles email, passkey, SSO or multi-factor sign-in according to your dashboard configuration.
+3. Convex validates the WorkOS access token and checks the verified email against `CMS_ADMIN_EMAILS` and the `cmsMembers` table.
+4. Owners land in the workspace; non-approved accounts see an access-denied screen with sign-out.
+
+On a new deployment, the CMS imports browser-local preview content and design data. Preserve that browser's local data until the import is verified. All new content, media uploads, partners, subscribers, revisions and activity logs are stored in Convex.
+
+### 19.5 Local checks
 
 ```bash
 npm run lint
 npm run build
 ```
 
-These checks do not verify a real Clerk email delivery or authenticated Convex session. After linking, the `npx convex dev` deployment check verifies the schema, functions, and auth configuration.
+These checks do not verify a real WorkOS email delivery or an authenticated Convex session. After linking the deployment, `npx convex dev --once` verifies the schema, functions, and auth configuration.

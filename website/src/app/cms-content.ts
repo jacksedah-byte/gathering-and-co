@@ -45,6 +45,7 @@ export type CmsDesignSettings = {
   font: string;
   displayFont: string;
   logoMark: string;
+  logoText: string;
   logoImageUrl: string;
   faviconUrl: string;
   navigation: CmsNavigationItem[];
@@ -71,6 +72,7 @@ export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
   font: "Host Grotesk",
   displayFont: "Host Grotesk",
   logoMark: "",
+  logoText: "the gathering&co.",
   logoImageUrl: "",
   faviconUrl: "",
   navigation: [
@@ -115,6 +117,155 @@ export type CmsPageContent = {
   socialImage?: string;
   sections?: CmsPageBlock[];
   replaceDefaultSections?: boolean;
+};
+
+export const PARTNER_TIERS = [
+  "Principal partner",
+  "Event partner",
+  "Programme partner",
+  "Community partner",
+  "Media partner",
+  "Sponsor",
+] as const;
+
+export type PartnerTier = (typeof PARTNER_TIERS)[number];
+
+export type CmsPartner = {
+  id: string;
+  name: string;
+  tier: PartnerTier;
+  logo: string;
+  url: string;
+  description: string;
+  featured: boolean;
+  order: number;
+};
+
+export type CmsPartnerSettings = {
+  enabled: boolean;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  speedSeconds: number;
+  direction: "left" | "right";
+  pauseOnHover: boolean;
+  grayscale: boolean;
+  showTier: boolean;
+};
+
+export const DEFAULT_PARTNER_SETTINGS: CmsPartnerSettings = {
+  enabled: true,
+  eyebrow: "06 / In good company",
+  heading: "The people who help make the room.",
+  intro:
+    "A growing network of partners, platforms and collaborators who help shape each gathering.",
+  speedSeconds: 46,
+  direction: "left",
+  pauseOnHover: true,
+  grayscale: true,
+  showTier: true,
+};
+
+export const DEFAULT_PARTNERS: CmsPartner[] = [
+  {
+    id: "partner-generation-mental-health",
+    name: "Generation Mental Health",
+    tier: "Community partner",
+    logo: "",
+    url: "",
+    description: "Youth mental health convening community",
+    featured: true,
+    order: 1,
+  },
+  {
+    id: "partner-africa-childcare-forum",
+    name: "Africa Childcare Forum",
+    tier: "Event partner",
+    logo: "",
+    url: "",
+    description: "Regional policy and practice convening",
+    featured: true,
+    order: 2,
+  },
+  {
+    id: "partner-tedx-riara",
+    name: "TEDxRiaraUniversity",
+    tier: "Programme partner",
+    logo: "",
+    url: "",
+    description: "Ideas platform and speaker programme",
+    featured: false,
+    order: 3,
+  },
+  {
+    id: "partner-fuckup-nights",
+    name: "FuckUp Nights Nairobi",
+    tier: "Community partner",
+    logo: "",
+    url: "",
+    description: "Honest stories of failure and building",
+    featured: false,
+    order: 4,
+  },
+  {
+    id: "partner-tedx-countdown",
+    name: "TEDx Countdown",
+    tier: "Programme partner",
+    logo: "",
+    url: "",
+    description: "Climate ideas and local action",
+    featured: false,
+    order: 5,
+  },
+  {
+    id: "partner-gathering-summit",
+    name: "The Gathering Summit",
+    tier: "Principal partner",
+    logo: "",
+    url: "",
+    description: "The flagship convening concept",
+    featured: true,
+    order: 6,
+  },
+];
+
+export type CmsSocialLink = { label: string; href: string };
+
+export type CmsSiteSettings = {
+  companyName: string;
+  tagline: string;
+  email: string;
+  phone: string;
+  location: string;
+  hours: string;
+  socials: CmsSocialLink[];
+  announcementEnabled: boolean;
+  announcementText: string;
+  announcementHref: string;
+  announcementLabel: string;
+  newsletterEnabled: boolean;
+  newsletterHeading: string;
+  newsletterCopy: string;
+  newsletterSuccess: string;
+};
+
+export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
+  companyName: "The Gathering & Co.",
+  tagline: "Good things happen when people come together.",
+  email: "",
+  phone: "",
+  location: "Nairobi, Kenya",
+  hours: "Monday–Friday · 09:00–17:00 EAT",
+  socials: [],
+  announcementEnabled: false,
+  announcementText: "The Gathering Summit — expressions of interest are open.",
+  announcementHref: "/contact",
+  announcementLabel: "Read more",
+  newsletterEnabled: true,
+  newsletterHeading: "Notes from the room.",
+  newsletterCopy:
+    "Occasional letters on gatherings, ideas and what The Gathering & Co. is building next.",
+  newsletterSuccess: "You’re on the list. We’ll be in touch.",
 };
 
 export const CMS_PAGE_STORAGE_KEY = "gathering-co-public-pages-v1";

@@ -6,6 +6,7 @@ import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
 import { useCmsPage } from "./use-cms-page";
 import CmsPageBuilder from "./cms-page-builder";
+import PartnersCarousel from "./partners-carousel";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 
@@ -56,6 +57,9 @@ export default function HomeExperience() {
   const heroProofPoints = publishedHome?.heroProofPoints?.filter(Boolean);
   const primaryActionUrl = safeCmsHref(publishedHome?.primaryActionUrl ?? "") || "/what-we-do";
   const secondaryActionUrl = safeCmsHref(publishedHome?.secondaryActionUrl ?? "") || "/start-a-project";
+  const sceneKey = publishedHome?.replaceDefaultSections
+    ? `custom:${(publishedHome.sections ?? []).map((section) => section.id).join(",")}`
+    : "default";
 
   return <div className="reference-site">
     <SiteHeader />
@@ -124,18 +128,20 @@ export default function HomeExperience() {
         <div className="platform-shelf">{platforms.map((platform, index) => <Link className={`platform-chip platform-chip-${index + 1}`} href={platform.href} key={platform.name}><span className="platform-chip-index">0{index + 1}</span><span className="platform-chip-title">{platform.name}</span><span className="platform-chip-status">{platform.state}</span><span className="platform-chip-arrow" aria-hidden="true">↗</span></Link>)}</div>
       </section>
 
+      <PartnersCarousel />
+
       <section className="reference-sheet process-section" id="approach">
-        <div className="reference-section-head process-head" data-motion="rise"><p className="reference-kicker">06 / Our approach</p><h2>From the first idea<br />to the <em>final experience.</em></h2><p className="reference-section-lead">Six stages, grouped into three deliberate movements.</p></div>
+        <div className="reference-section-head process-head" data-motion="rise"><p className="reference-kicker">07 / Our approach</p><h2>From the first idea<br />to the <em>final experience.</em></h2><p className="reference-section-lead">Six stages, grouped into three deliberate movements.</p></div>
         <div className="process-stack">{[["01—02", "Discover & conceptualise", "Understand the objective and audience. Shape the concept, format and programme."], ["03—04", "Design & coordinate", "Create the environment and journey. Align people, partners, suppliers and operations."], ["05—06", "Produce & extend", "Deliver with care. Capture learning, maintain relationships and explore what comes next."]].map(([num, title, copy], index) => <article className={`process-card process-card-${index + 1}`} key={num}><span className="process-card-number">{num}</span><div><p className="reference-kicker">MOVEMENT 0{index + 1}</p><h3>{title}</h3><p>{copy}</p></div><span className="process-card-mark" aria-hidden="true">{["◌", "⌁", "✳"][index]}</span></article>)}</div>
       </section>
 
       <section className="reference-sheet insight-section" id="insights">
-        <div className="insight-copy"><p className="reference-kicker">07 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>The journal will feature approved perspectives, reflections and event documentation. There are no published articles yet.</p><Link className="reference-text-link" href="/insights">Visit Insights <span aria-hidden="true">↗</span></Link></div>
+        <div className="insight-copy"><p className="reference-kicker">08 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>The journal will feature approved perspectives, reflections and event documentation. There are no published articles yet.</p><Link className="reference-text-link" href="/insights">Visit Insights <span aria-hidden="true">↗</span></Link></div>
         <div className="film-placeholder" role="img" aria-label="Placeholder for an approved company event film"><span className="film-play" aria-hidden="true">▶</span><span className="film-label">EVENT FILM SLOT</span><small>Add approved company footage here</small></div>
       </section>
 
       <section className="reference-sheet faq-section" id="questions">
-        <div className="faq-section-head"><p className="reference-kicker">08 / Questions, answered plainly</p><h2>Good to know.</h2><p>Still have a question? <Link href="/contact">Start a conversation</Link>.</p></div>
+        <div className="faq-section-head"><p className="reference-kicker">09 / Questions, answered plainly</p><h2>Good to know.</h2><p>Still have a question? <Link href="/contact">Start a conversation</Link>.</p></div>
         <div className="faq-list">{faq.map(([question, answer]) => <details className="faq-item" key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div>
       </section>
 
@@ -148,6 +154,6 @@ export default function HomeExperience() {
       </>}
     </main>
     <SiteFooter />
-    <ScrollScenes />
+    <ScrollScenes key={sceneKey} />
   </div>;
 }

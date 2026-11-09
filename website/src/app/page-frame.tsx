@@ -56,6 +56,11 @@ export default function PageFrame({ section, title, description, children, pageK
   const primaryActionUrl = safeCmsHref(publishedPage?.primaryActionUrl ?? "") || "/start-a-project";
   const secondaryActionUrl = safeCmsHref(publishedPage?.secondaryActionUrl ?? "") || "/contact";
   const paragraphs = isPublished && cmsPage.body ? cmsPage.body.split(/\n\s*\n/).filter(Boolean) : [];
+  const sceneKey = publishedPage?.replaceDefaultSections
+    ? `custom:${(publishedPage.sections ?? []).map((section) => section.id).join(",")}`
+    : paragraphs.length > 0
+      ? `body:${paragraphs.length}`
+      : "default";
   const hasMedia = !["privacy-policy", "terms-and-conditions", "thank-you"].includes(pageKey);
   const assetIndex = assetIndexFor(pageKey);
   const primaryImage = visualAssets[assetIndex];
@@ -97,6 +102,6 @@ export default function PageFrame({ section, title, description, children, pageK
       </div>
     </main>
     <SiteFooter />
-    <ScrollScenes />
+    <ScrollScenes key={sceneKey} />
   </div>;
 }

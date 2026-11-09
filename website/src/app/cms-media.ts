@@ -52,7 +52,10 @@ export async function saveCmsMedia(file: File): Promise<string> {
   return `${CMS_MEDIA_REFERENCE_PREFIX}${id}`;
 }
 
-export async function uploadCmsMediaToConvex(file: File, generateUploadUrl: () => Promise<string>): Promise<string> {
+export async function uploadToConvexStorage(
+  file: File,
+  generateUploadUrl: () => Promise<string>,
+): Promise<{ storageId: string; reference: string }> {
   const uploadUrl = await generateUploadUrl();
   const response = await fetch(uploadUrl, {
     method: "POST",
@@ -60,9 +63,19 @@ export async function uploadCmsMediaToConvex(file: File, generateUploadUrl: () =
     body: file,
   });
   if (!response.ok) throw new Error("The media upload failed.");
-  const result = await response.json() as { storageId?: string };
+  const result = (await response.json()) as { storageId?: string };
   if (!result.storageId) throw new Error("Convex did not return a media ID.");
-  return `${CONVEX_MEDIA_REFERENCE_PREFIX}${result.storageId}`;
+  return {
+    storageId: result.storageId,
+    reference: `${CONVEX_MEDIA_REFERENCE_PREFIX}${result.storageId}`,
+  };
+}
+
+export async function uploadCmsMediaToConvex(
+  file: File,
+  generateUploadUrl: () => Promise<string>,
+): Promise<string> {
+  return (await uploadToConvexStorage(file, generateUploadUrl)).reference;
 }
 
 export async function migrateCmsMediaReference(value: string, generateUploadUrl: () => Promise<string>): Promise<string> {
