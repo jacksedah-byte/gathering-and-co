@@ -17,6 +17,13 @@ export type PageFrameProps = {
   children: ReactNode;
   pageKey: string;
   variant?: "forest" | "terracotta" | "paper";
+  /** A real photo for this page (from the CMS item), used before the illustrative default. */
+  heroImage?: string;
+  heroImageAlt?: string;
+  /** Hide the illustrative photo and video placeholders below the content. */
+  hideVisuals?: boolean;
+  /** Small banner above the hero, e.g. for draft previews. */
+  notice?: ReactNode;
 };
 
 const visualAssets = [
@@ -45,7 +52,7 @@ function assetIndexFor(pageKey: string) {
   return [...pageKey].reduce((total, character) => total + character.charCodeAt(0), 0) % visualAssets.length;
 }
 
-export default function PageFrame({ section, title, description, children, pageKey }: PageFrameProps) {
+export default function PageFrame({ section, title, description, children, pageKey, heroImage, heroImageAlt, hideVisuals, notice }: PageFrameProps) {
   const cmsPage = useCmsPage(pageKey);
   const isPublished = cmsPage?.status === "Published";
   const publishedPage = isPublished ? cmsPage : undefined;
@@ -61,16 +68,18 @@ export default function PageFrame({ section, title, description, children, pageK
     : paragraphs.length > 0
       ? `body:${paragraphs.length}`
       : "default";
-  const hasMedia = !["privacy-policy", "terms-and-conditions", "thank-you"].includes(pageKey);
+  const hasMedia = !hideVisuals && !["privacy-policy", "terms-and-conditions", "thank-you"].includes(pageKey);
+  const realPhoto = Boolean(heroPhoto || heroImage);
   const assetIndex = assetIndexFor(pageKey);
   const primaryImage = visualAssets[assetIndex];
   const secondaryImage = visualAssets[(assetIndex + 1) % visualAssets.length];
 
   return <div className={`reference-site reference-subpage reference-subpage-${pageKey.split("/")[0]}`}>
     <SiteHeader />
+    {notice}
     <main>
       <section className="reference-hero reference-subpage-hero" aria-labelledby="page-title">
-        <div className="reference-hero-photo" role="img" aria-label="Illustrative gathering photograph; not a company project image" style={{ backgroundImage: `url("${heroPhoto || heroImageFor(pageKey)}")` }} />
+        <div className="reference-hero-photo" role="img" aria-label={realPhoto ? heroImageAlt || `Photograph for ${section}` : "Illustrative gathering photograph; not a company project image"} style={{ backgroundImage: `url("${heroPhoto || heroImage || heroImageFor(pageKey)}")` }} />
         <div className="reference-hero-shade" />
         <div className="reference-hero-copy" data-motion="rise">
           <p className="reference-kicker"><span className="live-dot" /> {publishedPage?.heroEyebrow || `${section} · The Gathering & Co.`}</p>
@@ -83,7 +92,7 @@ export default function PageFrame({ section, title, description, children, pageK
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
         </div>
         <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedPage?.heroCaptionOne ?? "Every gathering begins with a reason."}</span></div>
-        <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedPage?.heroCaptionTwo ?? "Illustrative image · not project evidence"}</span></div>
+        <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedPage?.heroCaptionTwo ?? (realPhoto ? section : "Illustrative image · not project evidence")}</span></div>
         <div className="hero-curves" aria-hidden="true"><i/><i/><i/></div>
         <div className="hero-bottom-label"><span>{publishedPage?.heroBottomLeft ?? "GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER"}</span><span>{publishedPage?.heroBottomRight ?? "NAIROBI / KE"}</span></div>
       </section>

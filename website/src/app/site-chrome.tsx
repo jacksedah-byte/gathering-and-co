@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCmsDesign } from "./use-cms-design";
 import { useCmsSiteSettings } from "./use-cms-site-settings";
 import { isConvexConfigured } from "./cms-runtime-provider";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
+import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
+
+const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,7 +75,7 @@ function FooterNewsletter() {
     setStatus("sending");
     setMessage("");
     try {
-      const result = await createSubscriber({ email, source: "Footer" });
+      const result = await createSubscriber({ email, source: "Footer", consentText: NEWSLETTER_CONSENT });
       setStatus("done");
       setMessage(
         result.created
@@ -87,7 +90,7 @@ function FooterNewsletter() {
   };
 
   return (
-    <form className="footer-newsletter" onSubmit={submit}>
+    <form className="footer-newsletter" id="newsletter" onSubmit={submit}>
       <div>
         <p className="footer-newsletter-kicker">STAY IN THE ROOM</p>
         <h3>{settings.newsletterHeading}</h3>
@@ -110,6 +113,7 @@ function FooterNewsletter() {
           {status === "sending" ? "Joining…" : "Join the list"} <span aria-hidden="true">↗</span>
         </button>
       </div>
+      <p className="footer-newsletter-consent">{NEWSLETTER_CONSENT} <Link href="/privacy-policy">Privacy notice</Link>.</p>
       {message && (
         <p className={`footer-newsletter-message${status === "error" ? " footer-newsletter-error" : ""}`} role="status">
           {message}
@@ -128,6 +132,8 @@ export function SiteFooter() {
   const navigation = design.navigation.filter((item) => item.label.trim() && safeCmsHref(item.href));
   const socials = settings.socials.filter((social) => social.label && safeCmsHref(social.href));
   const contactAction = safeCmsHref(design.headerActionUrl) || "/start-a-project";
+  const config = useQuery(api.site.publicConfig, isConvexConfigured ? {} : "skip");
+  const columns = (config?.footerColumns ?? DEFAULT_FOOTER_COLUMNS).filter((column) => column.links.length);
 
   return <footer className="route-footer">
     <div className="footer-main">
@@ -150,7 +156,16 @@ export function SiteFooter() {
         </Link>
       </div>
       <div className="footer-directory">
-        {navigation.length > 0 && (
+        {columns.length > 0 ? columns.map((column) => (
+          <nav className="footer-column" aria-label={column.title} key={column.title}>
+            <p className="footer-column-title">{column.title}</p>
+            <div className="footer-nav-links">
+              {column.links.filter((link) => safeCmsHref(link.href)).map(({ label, href }) => (
+                <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>
+              ))}
+            </div>
+          </nav>
+        )) : navigation.length > 0 && (
           <nav className="footer-column" aria-label="Footer navigation">
             <p className="footer-column-title">Explore</p>
             <div className="footer-nav-links">

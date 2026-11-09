@@ -1,7 +1,10 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
+import { pageMetadata } from "../cms-data";
 
-export const metadata = { title: "Our Story | The Gathering & Co.", description: "Every gathering begins with a reason. The story and principles behind The Gathering & Co." };
+export function generateMetadata() {
+  return pageMetadata("our-story", { title: "Our Story | The Gathering & Co.", description: "Every gathering begins with a reason. The story and principles behind The Gathering & Co." });
+}
 
 const principles = [
   ["01", "Purpose before production", "Every successful gathering begins with understanding what it needs to achieve."],

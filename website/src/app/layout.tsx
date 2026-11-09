@@ -1,48 +1,82 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import CmsDesignProvider from "./cms-design-provider";
 import CmsRuntimeProvider from "./cms-runtime-provider";
+import AnalyticsTracker from "./analytics-tracker";
+import CookieNotice from "./cookie-notice";
+import { JsonLd } from "./cms-render";
+import { getSiteConfig } from "./cms-data";
 import { siteUrl } from "./site-url";
 import "./globals.css";
 import "./reference.css";
+import "./collections.css";
 
-const description =
+const fallbackDescription =
   "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl()),
-  title: {
-    default: "The Gathering & Co. | Good things happen when people come together",
-    template: "%s",
-  },
-  description,
-  applicationName: "The Gathering & Co.",
-  openGraph: {
-    title: "The Gathering & Co.",
-    description: "Every gathering begins with a reason.",
-    siteName: "The Gathering & Co.",
-    type: "website",
-    locale: "en_KE",
-    images: [{ url: "/brand/og-image.png", width: 1200, height: 630, alt: "The Gathering & Co." }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "The Gathering & Co.",
-    description: "Every gathering begins with a reason.",
-    images: ["/brand/og-image.png"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getSiteConfig();
+  const description = config?.seoDefaultDescription || fallbackDescription;
+  const image = config?.seoDefaultImageUrl
+    ? { url: config.seoDefaultImageUrl, alt: "The Gathering & Co." }
+    : { url: "/brand/og-image.png", width: 1200, height: 630, alt: "The Gathering & Co." };
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: {
+      default: "The Gathering & Co. | Good things happen when people come together",
+      template: "%s",
+    },
+    description,
+    applicationName: "The Gathering & Co.",
+    openGraph: {
+      title: "The Gathering & Co.",
+      description,
+      siteName: "The Gathering & Co.",
+      type: "website",
+      locale: "en_KE",
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "The Gathering & Co.",
+      description,
+      images: [image.url],
+    },
+  };
+}
 
 export const viewport: Viewport = {
-  themeColor: "#111111",
+  themeColor: "#1f3954",
 };
+
+async function OrganizationData() {
+  const config = await getSiteConfig();
+  const url = siteUrl();
+  return <JsonLd data={{
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: config?.companyName || "The Gathering & Co.",
+    legalName: config?.organizationLegalName || "The Gathering & Co.",
+    url,
+    logo: config?.logoUrl || `${url}/icon.png`,
+    email: config?.email || undefined,
+    telephone: config?.phone || undefined,
+    address: config?.location ? { "@type": "PostalAddress", addressLocality: config.location } : undefined,
+    sameAs: (config?.socials ?? []).map((social) => social.href).filter((href) => href.startsWith("https://")),
+  }} />;
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <OrganizationData />
         <CmsRuntimeProvider>
           <CmsDesignProvider>{children}</CmsDesignProvider>
+          <Suspense fallback={null}>
+            <AnalyticsTracker />
+          </Suspense>
+          <CookieNotice />
         </CmsRuntimeProvider>
       </body>
     </html>

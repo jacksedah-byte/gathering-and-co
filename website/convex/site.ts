@@ -770,3 +770,35 @@ export const logBackup = mutation({
     await logActivity(ctx, identity.email, "Downloaded backup", "Workspace", includePersonalData ? "Content and personal data" : "Content only");
   },
 });
+
+/* ------------------------------------------------------------------ */
+/* Download counts                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Counts a download and returns the file address to send the visitor to. */
+export const recordDownload = mutation({
+  args: { id: v.string() },
+  handler: async (ctx, { id }) => {
+    const entryId = ctx.db.normalizeId("entries", id);
+    const entry = entryId ? await ctx.db.get(entryId) : null;
+    if (!entry || entry.collection !== "downloads" || entry.status !== "Published" || entry.deletedAt) return null;
+    const file = (entry.data as Record<string, unknown>).file;
+    if (!isMediaReference(file)) return null;
+    const url = await ctx.storage.getUrl(file.slice(MEDIA_PREFIX.length) as Id<"_storage">);
+    if (!url) return null;
+    const key = `download:${entry._id}`;
+    const counter = await ctx.db.query("counters").withIndex("by_key", (q) => q.eq("key", key)).first();
+    if (counter) await ctx.db.patch(counter._id, { count: counter.count + 1 });
+    else await ctx.db.insert("counters", { key, count: 1 });
+    return url;
+  },
+});
+
+export const downloadCounts = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx);
+    const rows = await ctx.db.query("counters").collect();
+    return Object.fromEntries(rows.filter((row) => row.key.startsWith("download:")).map((row) => [row.key.slice(9), row.count]));
+  },
+});

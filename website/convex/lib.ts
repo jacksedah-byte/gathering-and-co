@@ -1,6 +1,7 @@
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { DEFAULT_FOOTER_COLUMNS } from "./siteDefaults";
 
 export type CmsRole = "Owner" | "Editor" | "Viewer";
 
@@ -155,36 +156,7 @@ export async function saveSettingsRevision(
   for (const old of history.slice(12)) await ctx.db.delete(old._id);
 }
 
-export const DEFAULT_FOOTER_COLUMNS = [
-  {
-    title: "Explore",
-    links: [
-      { label: "What We Do", href: "/what-we-do" },
-      { label: "Experiences & Work", href: "/experiences" },
-      { label: "Events", href: "/events" },
-      { label: "Our Platforms", href: "/platforms" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "Our Story", href: "/our-story" },
-      { label: "Our Team", href: "/our-team" },
-      { label: "Partnerships", href: "/partnerships" },
-      { label: "Work With Us", href: "/work-with-us" },
-    ],
-  },
-  {
-    title: "Resources",
-    links: [
-      { label: "Insights", href: "/insights" },
-      { label: "Gallery", href: "/gallery" },
-      { label: "Press", href: "/press" },
-      { label: "Downloads", href: "/resources" },
-      { label: "FAQs", href: "/faqs" },
-    ],
-  },
-];
+export { DEFAULT_FOOTER_COLUMNS };
 
 export const DEFAULT_CMS_SETTINGS = {
   requireApproval: true,

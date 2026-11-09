@@ -1,23 +1,50 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { isConvexConfigured } from "./cms-runtime-provider";
+import { DEFAULT_FORMS, type FormDef, type FormFieldDef } from "../../convex/formDefaults";
+import { readAttribution } from "./analytics-tracker";
 
-type ContactFormProps = { kind: "project" | "partnership" | "collaborator" };
+type ContactFormProps = { kind: "project" | "partnership" | "collaborator"; form?: FormDef };
 
-const formLabels: Record<ContactFormProps["kind"], { title: string; submit: string }> = {
-  project: { title: "Project enquiry", submit: "Send project enquiry" },
-  partnership: { title: "Partnership enquiry", submit: "Send partnership enquiry" },
-  collaborator: { title: "Collaborator enquiry", submit: "Send collaborator enquiry" },
-};
+function Field({ field }: { field: FormFieldDef }) {
+  const name = field.builtin ?? `custom:${field.id}`;
+  const common = {
+    name,
+    required: field.required,
+    placeholder: field.placeholder,
+    "aria-describedby": field.help ? `${field.id}-help` : undefined,
+  };
+  const autoComplete = field.builtin === "name" ? "name" : field.builtin === "email" ? "email" : field.builtin === "phone" ? "tel" : field.builtin === "organisation" ? "organization" : undefined;
+  let control;
+  if (field.type === "textarea") control = <textarea {...common} rows={5} maxLength={10000} />;
+  else if (field.type === "select") control = <select {...common} defaultValue=""><option value="" disabled>Select an option</option>{(field.options ?? []).map((option) => <option key={option}>{option}</option>)}</select>;
+  else control = <input {...common} type={field.type} autoComplete={autoComplete} maxLength={field.type === "url" ? 500 : 300} />;
+  return <label className={field.width === "half" ? "route-form-half" : "route-form-full"}>
+    {field.label}
+    {control}
+    {field.help && <small id={`${field.id}-help`} className="route-form-help">{field.help}</small>}
+  </label>;
+}
 
-export default function ContactForm({ kind }: ContactFormProps) {
+export default function ContactForm({ kind, form: provided }: ContactFormProps) {
+  const form = provided ?? DEFAULT_FORMS[kind];
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [opportunity, setOpportunity] = useState("");
   const createEnquiry = useMutation(api.cms.createEnquiry);
+
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("opportunity");
+    if (!value) return;
+    const frame = requestAnimationFrame(() => setOpportunity(value.slice(0, 120)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const fields = form.fields.filter((field) => !field.hidden);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -26,15 +53,21 @@ export default function ContactForm({ kind }: ContactFormProps) {
       setError("Enquiry storage is not configured yet. Please contact the site administrator.");
       return;
     }
-    const formData = new FormData(event.currentTarget);
-    const optional = (key: string) => String(formData.get(key) ?? "").trim() || undefined;
+    const data = new FormData(event.currentTarget);
+    const value = (key: string) => String(data.get(key) ?? "").trim();
+    const optional = (key: string) => value(key) || undefined;
+    const answers = fields
+      .filter((field) => !field.builtin)
+      .map((field) => ({ label: field.label, value: value(`custom:${field.id}`) }))
+      .filter((answer) => answer.value);
+    const attribution = readAttribution();
     setSubmitting(true);
     try {
       await createEnquiry({
         kind,
-        name: String(formData.get("name") ?? "").trim(),
+        name: value("name"),
         organisation: optional("organisation"),
-        email: String(formData.get("email") ?? "").trim(),
+        email: value("email"),
         phone: optional("phone"),
         type: optional("type"),
         location: optional("location"),
@@ -44,48 +77,36 @@ export default function ContactForm({ kind }: ContactFormProps) {
         area: optional("area"),
         portfolio: optional("portfolio"),
         summary: optional("summary"),
-        message: String(formData.get("message") ?? "").trim(),
+        message: value("message"),
         consent: true,
+        consentText: form.consentText,
+        answers: answers.length ? answers : undefined,
+        opportunity: opportunity || undefined,
+        sourcePath: window.location.pathname,
+        utmSource: attribution.utmSource,
+        utmMedium: attribution.utmMedium,
+        utmCampaign: attribution.utmCampaign,
         website: optional("website"),
       });
       setSubmitted(true);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to send your enquiry. Please try again.");
+      setError(submitError instanceof Error ? submitError.message.replace(/^.*Uncaught Error: /, "").split("\n")[0] : "Unable to send your enquiry. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (submitted) return <div className="form-response" role="status"><h2>Thank you. Your enquiry has been received.</h2><p>Your information was sent to The Gathering & Co. and is available to the team in the CMS inbox.</p></div>;
+  if (submitted) return <div className="form-response" role="status"><h2>{form.successTitle}</h2><p>{form.successMessage}</p></div>;
 
-  return <form className="route-form" onSubmit={handleSubmit}>
-    <p className="route-quote">{formLabels[kind].title}</p>
+  return <form className="route-form" onSubmit={handleSubmit} id="apply">
+    <p className="route-quote">{form.title}</p>
+    {form.intro && <p className="route-form-intro">{form.intro}</p>}
+    {opportunity && <p className="route-form-intro">Applying for: <b>{opportunity.replace(/-/g, " ")}</b></p>}
     {!isConvexConfigured && <div className="form-preview-warning">Enquiry storage is not configured. This form is disabled until Convex is connected.</div>}
-    <div className="route-form-grid">
-      <label>Full name<input name="name" autoComplete="name" required /></label>
-      <label>Organisation<input name="organisation" autoComplete="organization" /></label>
-      <label>Work email<input type="email" name="email" autoComplete="email" required /></label>
-      <label>Phone number (optional)<input name="phone" autoComplete="tel" /></label>
-      {kind === "project" && <>
-        <label>Enquiry type<select name="type" required defaultValue=""><option value="" disabled>Select a type</option><option>Conference or summit</option><option>Corporate event</option><option>Policy dialogue or institutional convening</option><option>Brand experience or activation</option><option>Workshop or programme</option><option>Community gathering</option><option>Event strategy or concept development</option><option>Event production</option><option>Other</option></select></label>
-        <label>Proposed location<input name="location" /></label>
-        <label>Expected timeframe<input name="timeframe" placeholder="Date or timeframe" /></label>
-        <label>Estimated audience<input name="audience" /></label>
-      </>}
-      {kind === "partnership" && <>
-        <label>Partnership type<select name="type" required defaultValue=""><option value="" disabled>Select a type</option><option>Strategic partnership</option><option>Sponsorship</option><option>Institutional collaboration</option><option>Media partnership</option><option>Community partnership</option><option>Venue or production partnership</option><option>Other</option></select></label>
-        <label>Platform or project of interest<input name="platform" /></label>
-      </>}
-      {kind === "collaborator" && <>
-        <label>Professional area<select name="area" required defaultValue=""><option value="" disabled>Select an area</option><option>Event production</option><option>Programme development</option><option>Communications</option><option>Photography and videography</option><option>Design and creative direction</option><option>Partnerships</option><option>Guest experience</option><option>Facilitation and moderation</option><option>Operations</option><option>Other</option></select></label>
-        <label>Portfolio or LinkedIn URL<input type="url" name="portfolio" /></label>
-      </>}
-    </div>
-    <label>{kind === "collaborator" ? "Experience summary" : kind === "partnership" ? "Proposed contribution" : "Services required"}<input name="summary" /></label>
-    <label>Tell us more<textarea name="message" required rows={5} /></label>
-    <label className="form-consent"><input type="checkbox" name="consent" required /><span>I agree that my information can be used to respond to this enquiry. See the privacy notice for details.</span></label>
+    <div className="route-form-grid">{fields.map((field) => <Field key={field.id} field={field} />)}</div>
+    <label className="form-consent"><input type="checkbox" name="consent" required /><span>{form.consentText}</span></label>
     <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
     {error && <p className="form-error" role="alert">{error}</p>}
-    <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : formLabels[kind].submit} <span aria-hidden="true">↗</span></button>
+    <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : form.submitLabel} <span aria-hidden="true">↗</span></button>
   </form>;
 }
