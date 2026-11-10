@@ -387,6 +387,7 @@ export default defineSchema({
     companyName: v.string(),
     tagline: v.string(),
     email: v.string(),
+    partnershipsEmail: v.optional(v.string()),
     phone: v.string(),
     location: v.string(),
     hours: v.string(),

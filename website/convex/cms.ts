@@ -18,6 +18,7 @@ import {
   scheduleRevalidate,
   type CmsRole,
 } from "./lib";
+import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 
 const recordStatus = v.union(
   v.literal("Published"),
@@ -63,6 +64,7 @@ const siteSettingsInput = v.object({
   companyName: v.string(),
   tagline: v.string(),
   email: v.string(),
+  partnershipsEmail: v.optional(v.string()),
   phone: v.string(),
   location: v.string(),
   hours: v.string(),
@@ -690,7 +692,8 @@ export const getSiteSettings = query({
     return {
       companyName: settings.companyName,
       tagline: settings.tagline,
-      email: settings.email,
+      email: settings.email || DEFAULT_CONTACT_EMAIL,
+      partnershipsEmail: settings.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
       phone: settings.phone,
       location: settings.location,
       hours: settings.hours,
@@ -711,12 +714,16 @@ export const getAdminSiteSettings = query({
   args: {},
   handler: async (ctx) => {
     await adminIdentity(ctx);
-    return (
-      (await ctx.db
-        .query("siteSettings")
-        .withIndex("by_key", (q) => q.eq("key", "global"))
-        .first()) ?? null
-    );
+    const settings = await ctx.db
+      .query("siteSettings")
+      .withIndex("by_key", (q) => q.eq("key", "global"))
+      .first();
+    if (!settings) return null;
+    return {
+      ...settings,
+      email: settings.email || DEFAULT_CONTACT_EMAIL,
+      partnershipsEmail: settings.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
+    };
   },
 });
 
@@ -724,13 +731,16 @@ export const saveSiteSettings = mutation({
   args: { settings: siteSettingsInput },
   handler: async (ctx, { settings }) => {
     const identity = await adminIdentity(ctx, "Editor", "settings");
-    const email = cleanText(settings.email, 254);
-    if (email && !EMAIL_PATTERN.test(email)) throw new Error("Enter a valid contact email.");
+    const email = cleanText(settings.email, 254).toLowerCase();
+    if (email && !EMAIL_PATTERN.test(email)) throw new Error("Enter a valid general enquiries email.");
+    const partnershipsEmail = cleanText(settings.partnershipsEmail, 254).toLowerCase();
+    if (partnershipsEmail && !EMAIL_PATTERN.test(partnershipsEmail)) throw new Error("Enter a valid partnerships email.");
     const value = {
       key: "global" as const,
       companyName: cleanText(settings.companyName, 120),
       tagline: cleanText(settings.tagline, 240),
-      email,
+      email: email || DEFAULT_CONTACT_EMAIL,
+      partnershipsEmail: partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
       phone: cleanText(settings.phone, 60),
       location: cleanText(settings.location, 120),
       hours: cleanText(settings.hours, 120),

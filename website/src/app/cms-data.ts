@@ -13,6 +13,7 @@ import { api } from "../../convex/_generated/api";
 import { COLLECTIONS, type CollectionKey } from "../../convex/collections";
 import { DEFAULT_FORMS, type FormDef, type FormKey } from "../../convex/formDefaults";
 import type { CmsPageContent } from "./cms-content";
+import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "../../convex/siteDefaults";
 
 export type PublicEntry = {
   id: string;
@@ -138,11 +139,20 @@ export type SiteConfig = {
   organizationLegalName: string;
   companyName: string | null;
   email: string | null;
+  partnershipsEmail: string | null;
   phone: string | null;
   location: string | null;
   socials: { label: string; href: string }[];
   logoUrl: string | null;
 };
+
+/** The public contact addresses, falling back to the defaults when nothing is saved. */
+export function contactEmails(site: SiteConfig | null) {
+  return {
+    general: site?.email || DEFAULT_CONTACT_EMAIL,
+    partnerships: site?.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
+  };
+}
 
 export async function getSiteConfig(): Promise<SiteConfig | null> {
   "use cache";

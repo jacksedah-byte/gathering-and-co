@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalAction, internalMutation, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { enquiryStage } from "./schema";
@@ -151,6 +152,13 @@ export const deleteTemplate = mutation({
 
 /* Replies sent from the CMS ------------------------------------------ */
 
+async function teamInbox(ctx: QueryCtx, kind: Doc<"enquiries">["kind"]) {
+  const site = await ctx.db.query("siteSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
+  return kind === "partnership"
+    ? site?.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL
+    : site?.email || DEFAULT_CONTACT_EMAIL;
+}
+
 export const sendReply = mutation({
   args: { id: v.id("enquiries"), subject: v.string(), body: v.string() },
   handler: async (ctx, { id, subject, body }) => {
@@ -177,7 +185,8 @@ export const sendReply = mutation({
     await ctx.scheduler.runAfter(0, internal.crm.deliverReply, {
       noteId,
       to: enquiry.email,
-      replyTo: identity.email,
+      // Answers land in the shared team inbox, not one person's mailbox.
+      replyTo: await teamInbox(ctx, enquiry.kind),
       subject: cleanSubject,
       body: cleanBody,
     });

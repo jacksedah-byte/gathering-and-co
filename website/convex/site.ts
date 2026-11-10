@@ -15,6 +15,7 @@ import {
   saveSettingsRevision,
   scheduleRevalidate,
 } from "./lib";
+import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BIN_DAYS = 30;
@@ -71,7 +72,8 @@ export const publicConfig = query({
       seoDefaultImageUrl: await mediaUrl(ctx, settings.seoDefaultImage),
       organizationLegalName: settings.organizationLegalName,
       companyName: site?.companyName ?? null,
-      email: site?.email ?? null,
+      email: site?.email || DEFAULT_CONTACT_EMAIL,
+      partnershipsEmail: site?.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
       phone: site?.phone ?? null,
       location: site?.location ?? null,
       socials: site?.socials ?? [],

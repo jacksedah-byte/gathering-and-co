@@ -1,3 +1,7 @@
+/** Public contact addresses, used until different ones are saved in Settings. */
+export const DEFAULT_CONTACT_EMAIL = "info@thegatheringandco.online";
+export const DEFAULT_PARTNERSHIPS_EMAIL = "partnerships@thegatheringandco.online";
+
 /** Defaults shared by Convex and the website. Keep free of imports. */
 
 export const DEFAULT_FOOTER_COLUMNS = [

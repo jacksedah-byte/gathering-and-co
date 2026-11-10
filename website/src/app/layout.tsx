@@ -5,7 +5,7 @@ import CmsRuntimeProvider from "./cms-runtime-provider";
 import AnalyticsTracker from "./analytics-tracker";
 import CookieNotice from "./cookie-notice";
 import { JsonLd } from "./cms-render";
-import { getSiteConfig } from "./cms-data";
+import { contactEmails, getSiteConfig } from "./cms-data";
 import { siteUrl } from "./site-url";
 import "./globals.css";
 import "./reference.css";
@@ -59,7 +59,11 @@ async function OrganizationData() {
     legalName: config?.organizationLegalName || "The Gathering & Co.",
     url,
     logo: config?.logoUrl || `${url}/icon.png`,
-    email: config?.email || undefined,
+    email: contactEmails(config).general,
+    contactPoint: [
+      { "@type": "ContactPoint", contactType: "customer service", email: contactEmails(config).general, areaServed: "KE", availableLanguage: ["English"] },
+      { "@type": "ContactPoint", contactType: "partnerships", email: contactEmails(config).partnerships, areaServed: "KE", availableLanguage: ["English"] },
+    ],
     telephone: config?.phone || undefined,
     address: config?.location ? { "@type": "PostalAddress", addressLocality: config.location } : undefined,
     sameAs: (config?.socials ?? []).map((social) => social.href).filter((href) => href.startsWith("https://")),

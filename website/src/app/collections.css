@@ -261,3 +261,8 @@
   .cms-card, .cms-event-row, .cms-opportunity, .cms-gallery-tile img { transition: none; }
   .cms-card:hover, .cms-event-row:hover, .cms-opportunity:hover { transform: none; }
 }
+
+.contact-direct dl { display: grid; gap: 12px; margin: 10px 0 0; }
+.contact-direct dt { color: var(--ref-muted, #6b6b64); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.contact-direct dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.contact-direct a { color: var(--ref-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

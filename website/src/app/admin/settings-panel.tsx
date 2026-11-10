@@ -20,6 +20,7 @@ export default function SettingsPanel() {
       companyName: remote.companyName,
       tagline: remote.tagline,
       email: remote.email,
+      partnershipsEmail: remote.partnershipsEmail ?? DEFAULT_SITE_SETTINGS.partnershipsEmail,
       phone: remote.phone,
       location: remote.location,
       hours: remote.hours,
@@ -101,12 +102,21 @@ export default function SettingsPanel() {
               />
             </label>
             <label className="admin-field">
-              Public email
+              General enquiries email
               <input
                 type="email"
                 value={settings.email}
                 onChange={(event) => setSettings({ ...settings, email: event.target.value })}
-                placeholder="hello@example.com"
+                placeholder="info@thegatheringandco.online"
+              />
+            </label>
+            <label className="admin-field">
+              Partnerships email
+              <input
+                type="email"
+                value={settings.partnershipsEmail}
+                onChange={(event) => setSettings({ ...settings, partnershipsEmail: event.target.value })}
+                placeholder="partnerships@thegatheringandco.online"
               />
             </label>
             <label className="admin-field">

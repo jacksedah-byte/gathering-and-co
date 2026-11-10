@@ -235,6 +235,7 @@ export type CmsSiteSettings = {
   companyName: string;
   tagline: string;
   email: string;
+  partnershipsEmail: string;
   phone: string;
   location: string;
   hours: string;
@@ -252,7 +253,8 @@ export type CmsSiteSettings = {
 export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
   companyName: "The Gathering & Co.",
   tagline: "Good things happen when people come together.",
-  email: "",
+  email: "info@thegatheringandco.online",
+  partnershipsEmail: "partnerships@thegatheringandco.online",
   phone: "",
   location: "Nairobi, Kenya",
   hours: "Monday–Friday · 09:00–17:00 EAT",

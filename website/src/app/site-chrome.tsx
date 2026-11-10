@@ -178,6 +178,7 @@ export function SiteFooter() {
         <div className="footer-column footer-contact">
           <p className="footer-column-title">Connect</p>
           {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
+          {settings.partnershipsEmail && <a href={`mailto:${settings.partnershipsEmail}`}>{settings.partnershipsEmail}</a>}
           {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
           {!settings.email && !settings.phone && <Link href="/contact">Send an enquiry</Link>}
           {socials.length > 0 && (
