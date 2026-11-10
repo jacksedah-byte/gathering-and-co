@@ -1,274 +1,125 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { AREA_LABELS } from "./cms-context";
+import { Button, Card, Drawer, EmptyState, Notice, PageHeader, Skeleton, StatusPill, TextField, Toggle, errorMessage, relativeTime, useUi } from "./cms-ui";
 
+type Role = "Owner" | "Editor" | "Viewer";
 type Member = {
   _id: Id<"cmsMembers">;
   email: string;
   name: string;
-  role: "Owner" | "Editor" | "Viewer";
+  role: Role;
   status: "Active" | "Disabled";
   addedBy: string;
   createdAt: number;
   lastSeenAt?: number;
+  sections?: string[];
 };
 
-type AccessResult = { members: Member[]; rootEmails: string[] };
+const ROLES: { role: Role; title: string; copy: string }[] = [
+  { role: "Owner", title: "Owner", copy: "Everything, including publishing approvals, team access and personal-data requests." },
+  { role: "Editor", title: "Editor", copy: "Creates and edits content. Can be limited to some areas below." },
+  { role: "Viewer", title: "Viewer", copy: "Can look around and read enquiries, but can't change anything." },
+];
 
-const roleCopy: Record<Member["role"], string> = {
-  Owner: "Full access, including team and access management.",
-  Editor: "Create and publish content, partners, media and settings.",
-  Viewer: "Read-only access to the CMS workspace and enquiries.",
-};
+export default function AccessPanel({ viewerEmail, viewerRole }: { viewerEmail: string | null; viewerRole: Role }) {
+  const data = useQuery(api.cms.listMembers, {}) as { members: Member[]; rootEmails: string[] } | undefined;
+  const remove = useMutation(api.cms.deleteMember);
+  const { toast, confirm } = useUi();
+  const [editing, setEditing] = useState<Member | "new" | null>(null);
+  const isOwner = viewerRole === "Owner";
 
-export default function AccessPanel({
-  viewerEmail,
-  viewerRole,
-}: {
-  viewerEmail: string | null;
-  viewerRole: "Owner" | "Editor" | "Viewer";
-}) {
-  const data = useQuery(api.cms.listMembers) as AccessResult | undefined;
-  const saveMember = useMutation(api.cms.saveMember);
-  const deleteMember = useMutation(api.cms.deleteMember);
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<Member["role"]>("Editor");
-  const [status, setStatus] = useState<Member["status"]>("Active");
-  const [editingId, setEditingId] = useState<Id<"cmsMembers"> | null>(null);
-  const [notice, setNotice] = useState("");
+  return <div className="cms-page">
+    <PageHeader kicker="Admin" title="Team & access" description="Who can sign in to the CMS and what they can change. People sign in with the email address you add here."
+      actions={isOwner && <Button variant="primary" icon="+" onClick={() => setEditing("new")}>Add a person</Button>} />
+    {!isOwner && <Notice tone="info">Only Owners can add people or change access.</Notice>}
+
+    <Card title="People" padded={false}>
+      {data === undefined ? <div className="cms-pad"><Skeleton rows={4} /></div> : <ul className="cms-entry-list">
+        {data.rootEmails.map((email) => <li key={email} className="cms-entry-row">
+          <span className="cms-avatar" aria-hidden="true">{email.slice(0, 2).toUpperCase()}</span>
+          <div className="cms-entry-main cms-entry-static"><b>{email}{email === viewerEmail ? " (you)" : ""}</b><small>Workspace owner · set in the hosting environment, so it can&apos;t be removed here</small></div>
+          <div className="cms-entry-meta"><StatusPill status="Active" label="Owner" /></div>
+        </li>)}
+        {data.members.map((member) => <li key={member._id} className="cms-entry-row">
+          <span className="cms-avatar" aria-hidden="true">{(member.name || member.email).slice(0, 2).toUpperCase()}</span>
+          <button type="button" className="cms-entry-main" disabled={!isOwner} onClick={() => setEditing(member)}>
+            <b>{member.name}{member.email === viewerEmail ? " (you)" : ""}</b>
+            <small>{member.email} · {member.lastSeenAt ? `last signed in ${relativeTime(member.lastSeenAt)}` : "hasn't signed in yet"}{member.role === "Editor" && member.sections?.length ? ` · ${member.sections.length} areas` : ""}</small>
+          </button>
+          <div className="cms-entry-meta">
+            {member.status === "Disabled" && <StatusPill status="Disabled" />}
+            <StatusPill status={member.role === "Owner" ? "Published" : member.role === "Editor" ? "Scheduled" : "Draft"} label={member.role} />
+          </div>
+          {isOwner && member.email !== viewerEmail && <Button size="sm" variant="ghost" className="cms-danger-text" onClick={async () => {
+            if (!(await confirm({ title: `Remove ${member.name}?`, body: "They will no longer be able to sign in to the CMS. Their past changes stay in Activity.", confirmLabel: "Remove access", tone: "danger" }))) return;
+            try { await remove({ id: member._id }); toast("Access removed"); } catch (error) { toast(errorMessage(error), "error"); }
+          }}>Remove</Button>}
+        </li>)}
+        {data.members.length === 0 && data.rootEmails.length === 0 && <EmptyState icon="⚿" title="No one added yet" />}
+      </ul>}
+    </Card>
+
+    <Card title="What each role can do">
+      <dl className="cms-dl">{ROLES.map((item) => <div key={item.role}><dt>{item.title}</dt><dd>{item.copy}</dd></div>)}</dl>
+    </Card>
+
+    <Drawer open={editing !== null} title={editing === "new" ? "Add a person" : editing ? `Edit ${editing.name}` : ""} onClose={() => setEditing(null)}>
+      {editing !== null && <MemberForm key={editing === "new" ? "new" : editing._id} member={editing === "new" ? null : editing} isSelf={editing !== "new" && editing.email === viewerEmail} onDone={() => setEditing(null)} />}
+    </Drawer>
+  </div>;
+}
+
+function MemberForm({ member, isSelf, onDone }: { member: Member | null; isSelf: boolean; onDone: () => void }) {
+  const save = useMutation(api.cms.saveMember);
+  const { toast } = useUi();
+  const [email, setEmail] = useState(member?.email ?? "");
+  const [name, setName] = useState(member?.name ?? "");
+  const [role, setRole] = useState<Role>(member?.role ?? "Editor");
+  const [active, setActive] = useState(member ? member.status === "Active" : true);
+  const [limited, setLimited] = useState(Boolean(member?.sections?.length));
+  const [sections, setSections] = useState<string[]>(member?.sections ?? []);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const canManage = viewerRole === "Owner";
 
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 2600);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-
-  const reset = () => {
-    setEmail("");
-    setName("");
-    setRole("Editor");
-    setStatus("Active");
-    setEditingId(null);
-    setError("");
-  };
-
-  const startEdit = (member: Member) => {
-    setEditingId(member._id);
-    setEmail(member.email);
-    setName(member.name);
-    setRole(member.role);
-    setStatus(member.status);
-    setError("");
-  };
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  return <form className="cms-stack" onSubmit={async (event) => {
     event.preventDefault();
-    if (!canManage) return;
-    setError("");
+    if (role === "Editor" && limited && !sections.length) { setError("Choose at least one area, or let them edit everything."); return; }
+    setBusy(true); setError("");
     try {
-      await saveMember({ email, name, role, status });
-      setNotice(editingId ? "Access updated." : "Invite saved. They can sign in with WorkOS now.");
-      reset();
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save access.");
-    }
-  };
-
-  return (
-    <>
-      <div className="admin-page-title">
-        <div>
-          <p className="admin-kicker">SECURITY · WORKOS AUTHKIT</p>
-          <h1>Team &amp; access</h1>
-          <p className="admin-title-sub">
-            Decide who can sign in to the CMS and what they can change.
-          </p>
-        </div>
-        <span className={`preview-badge${canManage ? " secure-cms-badge" : ""}`}>
-          <i />
-          {viewerRole.toUpperCase()} ACCESS
-        </span>
+      await save({ email, name, role, status: active ? "Active" : "Disabled", sections: role === "Editor" && limited ? sections : [] });
+      toast(member ? "Access updated" : `${name || email} can now sign in`);
+      onDone();
+    } catch (problem) { setError(errorMessage(problem)); } finally { setBusy(false); }
+  }}>
+    {error && <Notice tone="danger">{error}</Notice>}
+    <TextField label="Email address" type="email" required value={email} disabled={Boolean(member)} onChange={(event) => setEmail(event.target.value)} help={member ? undefined : "They sign in with this address. Nothing is sent to them, so let them know."} autoFocus={!member} />
+    <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
+    <fieldset className="cms-fieldset">
+      <legend>Role</legend>
+      <div className="cms-radio-cards">
+        {ROLES.map((item) => <label key={item.role} className={role === item.role ? "cms-radio-card cms-radio-on" : "cms-radio-card"}>
+          <input type="radio" name="role" value={item.role} checked={role === item.role} disabled={isSelf} onChange={() => setRole(item.role)} />
+          <span><b>{item.title}</b><small>{item.copy}</small></span>
+        </label>)}
       </div>
-
-      <div className="preview-notice">
-        <span>i</span>
-        <p>
-          <b>WorkOS handles sign-in; Convex enforces access.</b> Anyone added here can sign
-          in with AuthKit using that verified email. The <code>CMS_ADMIN_EMAILS</code>{" "}
-          deployment variable remains the permanent root allowlist.
-        </p>
-      </div>
-
-      {!canManage && (
-        <div className="admin-note" style={{ marginBottom: 16 }}>
-          Only an Owner can invite people or change roles. Ask an owner for Editor access if
-          you need to publish content.
-        </div>
-      )}
-      {error && (
-        <div className="form-error" role="alert" style={{ marginBottom: 16 }}>
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div className="admin-note" role="status" style={{ marginBottom: 16 }}>
-          {notice}
-        </div>
-      )}
-
-      {canManage && (
-        <section className="admin-box" style={{ marginBottom: 16 }}>
-          <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
-            <div>
-              <p className="admin-kicker">{editingId ? "EDIT ACCESS" : "INVITE A TEAMMATE"}</p>
-              <h2>{editingId ? "Update this account" : "Add someone to the CMS"}</h2>
-              <p>They must verify this email address in WorkOS before access is granted.</p>
-            </div>
-            {editingId && (
-              <button className="admin-secondary" type="button" onClick={reset}>
-                Cancel
-              </button>
-            )}
-          </div>
-          <form className="admin-form-grid" onSubmit={submit}>
-            <label>
-              Email address
-              <input
-                required
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="name@organisation.com"
-              />
-            </label>
-            <label>
-              Display name
-              <input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Optional"
-              />
-            </label>
-            <label>
-              Role
-              <select
-                value={role}
-                onChange={(event) => setRole(event.target.value as Member["role"])}
-              >
-                <option value="Owner">Owner</option>
-                <option value="Editor">Editor</option>
-                <option value="Viewer">Viewer</option>
-              </select>
-              <small>{roleCopy[role]}</small>
-            </label>
-            <label>
-              Status
-              <select
-                value={status}
-                onChange={(event) => setStatus(event.target.value as Member["status"])}
-              >
-                <option value="Active">Active</option>
-                <option value="Disabled">Disabled</option>
-              </select>
-            </label>
-            <div className="admin-form-actions">
-              <button className="admin-primary" type="submit">
-                {editingId ? "Save access" : "Add team member"}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <section className="admin-box">
-        <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
-          <div>
-            <p className="admin-kicker">PEOPLE</p>
-            <h2>{data?.members.length ?? 0} CMS accounts</h2>
-          </div>
-          <span className="status-chip status-published">WorkOS verified</span>
-        </div>
-        <div className="access-list">
-          {data === undefined ? (
-            <div className="partner-admin-empty">Loading access list…</div>
-          ) : (
-            <>
-              {data.rootEmails.map((rootEmail) => (
-                <div className="access-row" key={rootEmail}>
-                  <span className="access-identity">
-                    <b>{rootEmail === viewerEmail ? `${rootEmail} (you)` : rootEmail}</b>
-                    <small>Root allowlist · CMS_ADMIN_EMAILS</small>
-                  </span>
-                  <span className="access-badge access-badge-root">Root Owner</span>
-                  <span className="access-badge access-badge-active">Active</span>
-                  <span className="access-identity">
-                    <small>Permanent access from the deployment variable</small>
-                  </span>
-                  <span />
-                </div>
-              ))}
-              {data.members.map((member) => (
-                <div className="access-row" key={member._id}>
-                  <span className="access-identity">
-                    <b>
-                      {member.name}
-                      {member.email === viewerEmail ? " (you)" : ""}
-                    </b>
-                    <small>{member.email}</small>
-                  </span>
-                  <span className={`access-badge access-badge-${member.role.toLowerCase()}`}>
-                    {member.role}
-                  </span>
-                  <span
-                    className={`access-badge access-badge-${member.status.toLowerCase()}`}
-                  >
-                    {member.status}
-                  </span>
-                  <span className="access-identity">
-                    <small>
-                      {member.lastSeenAt
-                        ? `Last seen ${new Date(member.lastSeenAt).toLocaleDateString()}`
-                        : "Has not signed in yet"}
-                    </small>
-                  </span>
-                  <span className="access-actions">
-                    {canManage && (
-                      <>
-                        <button type="button" onClick={() => startEdit(member)}>
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="row-delete-action"
-                          onClick={() => {
-                            if (window.confirm(`Remove CMS access for ${member.email}?`)) {
-                              void deleteMember({ id: member._id }).catch((deleteError: unknown) =>
-                                setError(
-                                  deleteError instanceof Error
-                                    ? deleteError.message
-                                    : "Unable to remove access.",
-                                ),
-                              );
-                            }
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </>
-                    )}
-                  </span>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-      </section>
-    </>
-  );
+      {isSelf && <p className="cms-hint">You can&apos;t change your own role.</p>}
+    </fieldset>
+    {role === "Editor" && <fieldset className="cms-fieldset">
+      <legend>Areas they can change</legend>
+      <Toggle label="Only some areas" help="Off means they can edit everything an Editor can." checked={limited} onChange={setLimited} />
+      {limited && <div className="cms-check-grid">
+        {AREA_LABELS.map((item) => <label key={item.area} className="cms-inline-check">
+          <input type="checkbox" checked={sections.includes(item.area)} onChange={(event) => setSections((current) => event.target.checked ? [...current, item.area] : current.filter((area) => area !== item.area))} />
+          {item.label}
+        </label>)}
+      </div>}
+    </fieldset>}
+    {member && !isSelf && <Toggle label="Can sign in" help="Turn off to pause access without removing the person." checked={active} onChange={setActive} />}
+    <div className="cms-inline-actions"><Button type="submit" variant="primary" busy={busy}>{member ? "Save changes" : "Add person"}</Button><Button variant="ghost" onClick={onDone}>Cancel</Button></div>
+  </form>;
 }

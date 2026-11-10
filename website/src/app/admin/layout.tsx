@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { withAuth } from "@workos-inc/authkit-nextjs";
 import { CmsAuthProvider } from "../cms-runtime-provider";
 import { isWorkOSConfigured } from "../workos-config";
+import "./admin.css";
 
 export const metadata: Metadata = {
   title: "CMS | The Gathering & Co.",

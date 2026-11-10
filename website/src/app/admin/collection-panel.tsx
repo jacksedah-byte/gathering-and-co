@@ -1,0 +1,561 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { ENTRY_STATUSES, slugify, validateEntryData, type CollectionDef, type FieldDef } from "../../../convex/collections";
+import { useCmsMediaUrl } from "../cms-media";
+import { useCms } from "./cms-context";
+import { EntryField, type EntryData } from "./entry-fields";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Notice,
+  PageHeader,
+  SearchInput,
+  Skeleton,
+  StatusPill,
+  Tabs,
+  copyText,
+  dateTime,
+  errorMessage,
+  fromLocalInput,
+  relativeTime,
+  toLocalInput,
+  useNow,
+  useUi,
+} from "./cms-ui";
+
+type EntryStatus = (typeof ENTRY_STATUSES)[number];
+type ListRow = {
+  id: string;
+  title: string;
+  slug: string;
+  status: EntryStatus;
+  order: number;
+  subtitle: unknown;
+  publishAt?: number;
+  unpublishAt?: number;
+  updatedAt: number;
+  updatedBy: string;
+  hasPending: boolean;
+  hasPreview: boolean;
+  thumbnail: string | null;
+  lockedBy: { email: string; name: string } | null;
+  search: string;
+};
+
+export function CollectionPanel({ collection }: { collection: CollectionDef }) {
+  const { itemId } = useCms();
+  return itemId ? <EntryEditor key={itemId} def={collection} entryId={itemId === "new" ? null : itemId} /> : <CollectionList def={collection} />;
+}
+
+/* ------------------------------------------------------------------ */
+/* List                                                                */
+/* ------------------------------------------------------------------ */
+
+function subtitleText(def: CollectionDef, value: unknown) {
+  if (value === null || value === undefined || value === "") return "";
+  const field = def.fields.find((item) => item.key === def.subtitleField);
+  if (field?.type === "datetime" && typeof value === "number") return dateTime(value);
+  if (field?.type === "date" && typeof value === "string") {
+    const at = Date.parse(`${value}T12:00:00+03:00`);
+    return Number.isFinite(at) ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(at) : value;
+  }
+  return String(value);
+}
+
+function CollectionList({ def }: { def: CollectionDef }) {
+  const { openItem, canEdit, role } = useCms();
+  const { toast, confirm } = useUi();
+  const rows = useQuery(api.content.listEntries, { collection: def.key }) as ListRow[] | undefined;
+  const overview = useQuery(api.content.overview, {});
+  const settings = useQuery(api.site.getAdminCmsSettings, {});
+  const seed = useMutation(api.content.seedCollection);
+  const reorder = useMutation(api.content.reorderEntries);
+  const duplicate = useMutation(api.content.duplicateEntry);
+  const remove = useMutation(api.content.deleteEntry);
+  const setStatus = useMutation(api.content.setEntryStatus);
+  const [filter, setFilter] = useState<"All" | EntryStatus>("All");
+  const [query, setQuery] = useState("");
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [localOrder, setLocalOrder] = useState<string[] | null>(null);
+  const seededRef = useRef(false);
+  const editable = canEdit(def.key);
+  const needsApproval = Boolean(settings?.requireApproval) && role !== "Owner";
+
+  // The first time a collection is opened, bring the website's current items into the CMS.
+  useEffect(() => {
+    if (seededRef.current || !overview || !editable || !def.seeds.length) return;
+    if (overview.seeded.includes(def.key) || (rows && rows.length)) return;
+    seededRef.current = true;
+    void seed({ collection: def.key }).then((result) => {
+      if (result.seeded) toast(`Imported ${result.seeded} ${result.seeded === 1 ? def.singular.toLowerCase() : def.label.toLowerCase()} from the current website.`, "info");
+    }).catch(() => { seededRef.current = false; });
+  }, [overview, editable, def, rows, seed, toast]);
+
+  const counts = useMemo(() => {
+    const result: Record<string, number> = { All: rows?.length ?? 0 };
+    for (const status of ENTRY_STATUSES) result[status] = rows?.filter((row) => row.status === status).length ?? 0;
+    return result;
+  }, [rows]);
+
+  const ordered = useMemo(() => {
+    if (!rows) return [];
+    if (!localOrder) return rows;
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const list = localOrder.map((id) => byId.get(id)).filter((row): row is ListRow => Boolean(row));
+    return [...list, ...rows.filter((row) => !localOrder.includes(row.id))];
+  }, [rows, localOrder]);
+
+  const visible = ordered.filter((row) => (filter === "All" || row.status === filter) && (!query.trim() || row.search.includes(query.trim().toLowerCase())));
+  const canReorder = editable && def.sortBy === "order" && filter === "All" && !query.trim() && ordered.length > 1;
+
+  const commitOrder = async (ids: string[]) => {
+    setLocalOrder(ids);
+    try {
+      await reorder({ collection: def.key, ids: ids as Id<"entries">[] });
+      toast("Order saved");
+    } catch (error) {
+      toast(errorMessage(error), "error");
+    } finally {
+      setLocalOrder(null);
+    }
+  };
+  const move = (id: string, direction: -1 | 1) => {
+    const ids = ordered.map((row) => row.id);
+    const index = ids.indexOf(id);
+    const target = index + direction;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    void commitOrder(ids);
+  };
+
+  return <div className="cms-page">
+    <PageHeader
+      kicker={def.group}
+      title={def.label}
+      description={def.description}
+      actions={<>
+        {def.listPath && <a className="cms-button cms-button-ghost cms-button-md" href={def.listPath} target="_blank" rel="noopener noreferrer">View on website ↗</a>}
+        {editable && <Button variant="primary" icon="+" onClick={() => openItem("new")}>New {def.singular.toLowerCase()}</Button>}
+      </>}
+    />
+    {!editable && role !== "Viewer" && <Notice tone="info">You can view {def.label.toLowerCase()} but not change them. Ask an Owner for access.</Notice>}
+    {editable && needsApproval && <Notice tone="info" title="Changes are reviewed before they go live.">You can create drafts and submit them for review. An Owner publishes them.</Notice>}
+
+    <div className="cms-toolbar">
+      <Tabs label="Filter by status" value={filter} onChange={setFilter}
+        tabs={(["All", ...ENTRY_STATUSES] as const).filter((status) => status === "All" || counts[status] > 0 || status === "Published" || status === "Draft").map((status) => ({ value: status, label: status, badge: counts[status] }))} />
+      <SearchInput value={query} onChange={setQuery} placeholder={`Search ${def.label.toLowerCase()}`} label={`Search ${def.label}`} />
+    </div>
+
+    <Card padded={false}>
+      {rows === undefined ? <div className="cms-pad"><Skeleton rows={5} /></div>
+        : rows.length === 0 ? <EmptyState icon={def.icon} title={`No ${def.label.toLowerCase()} yet`} action={editable ? <Button variant="primary" icon="+" onClick={() => openItem("new")}>Add the first {def.singular.toLowerCase()}</Button> : undefined}>
+            {def.description}
+          </EmptyState>
+        : visible.length === 0 ? <EmptyState icon="⌕" title="Nothing matches" action={<Button variant="ghost" onClick={() => { setFilter("All"); setQuery(""); }}>Clear filters</Button>}>Try another word or status.</EmptyState>
+        : <ul className="cms-entry-list" aria-label={def.label}>
+          {visible.map((row, index) => <li
+            key={row.id}
+            className={`cms-entry-row${dragId === row.id ? " cms-dragging" : ""}`}
+            draggable={canReorder}
+            onDragStart={() => setDragId(row.id)}
+            onDragEnd={() => setDragId(null)}
+            onDragOver={(event) => { if (canReorder && dragId) event.preventDefault(); }}
+            onDrop={() => {
+              if (!dragId || dragId === row.id) return;
+              const ids = ordered.map((item) => item.id).filter((id) => id !== dragId);
+              ids.splice(ids.indexOf(row.id), 0, dragId);
+              setDragId(null);
+              void commitOrder(ids);
+            }}
+          >
+            {canReorder && <span className="cms-drag-handle" aria-hidden="true" title="Drag to reorder">⠿</span>}
+            <Thumb src={row.thumbnail} icon={def.icon} />
+            <button type="button" className="cms-entry-main" onClick={() => openItem(row.id)}>
+              <b>{row.title}</b>
+              <small>
+                {subtitleText(def, row.subtitle) || (def.routeBase ? `${def.routeBase}/${row.slug}` : "")}
+              </small>
+            </button>
+            <div className="cms-entry-meta">
+              {row.hasPending && <StatusPill status="Review" label="Changes waiting" />}
+              {row.lockedBy && <span className="cms-pill cms-pill-amber" title={`${row.lockedBy.name} is editing`}>✎ {row.lockedBy.name.split(" ")[0]}</span>}
+              <StatusPill status={row.status} label={row.status === "Scheduled" && row.publishAt ? `Scheduled · ${dateTime(row.publishAt)}` : undefined} />
+              <span className="cms-entry-updated" title={`${dateTime(row.updatedAt)} by ${row.updatedBy}`}>{relativeTime(row.updatedAt)}</span>
+            </div>
+            <div className="cms-entry-actions">
+              {canReorder && <>
+                <button type="button" className="cms-icon-button" aria-label={`Move ${row.title} up`} disabled={index === 0} onClick={() => move(row.id, -1)}>↑</button>
+                <button type="button" className="cms-icon-button" aria-label={`Move ${row.title} down`} disabled={index === visible.length - 1} onClick={() => move(row.id, 1)}>↓</button>
+              </>}
+              <RowMenu label={row.title} items={[
+                { label: "Edit", onSelect: () => openItem(row.id) },
+                ...(def.routeBase && row.status === "Published" ? [{ label: "View on website ↗", href: `${def.routeBase}/${row.slug}` }] : []),
+                ...(editable ? [{ label: "Duplicate", onSelect: async () => { try { const id = await duplicate({ id: row.id as Id<"entries"> }); toast("Copy created as a draft"); openItem(id); } catch (error) { toast(errorMessage(error), "error"); } } }] : []),
+                ...(editable && !needsApproval && row.status === "Published" ? [{ label: "Unpublish", onSelect: async () => { try { await setStatus({ id: row.id as Id<"entries">, status: "Draft" }); toast("Moved back to drafts"); } catch (error) { toast(errorMessage(error), "error"); } } }] : []),
+                ...(editable && !needsApproval && (row.status === "Draft" || row.status === "Review") ? [{ label: "Publish now", onSelect: async () => { try { await setStatus({ id: row.id as Id<"entries">, status: "Published" }); toast("Published"); } catch (error) { toast(errorMessage(error), "error"); } } }] : []),
+                ...(editable ? [{ label: "Move to bin", danger: true, onSelect: async () => {
+                  if (!(await confirm({ title: `Move “${row.title}” to the bin?`, body: row.status === "Published" ? "It will disappear from the website straight away. You can restore it from the Bin for 30 days." : "You can restore it from the Bin for 30 days.", confirmLabel: "Move to bin", tone: "danger" }))) return;
+                  try { await remove({ id: row.id as Id<"entries"> }); toast("Moved to the bin"); } catch (error) { toast(errorMessage(error), "error"); }
+                } }] : []),
+              ]} />
+            </div>
+          </li>)}
+        </ul>}
+    </Card>
+    {canReorder && <p className="cms-hint">Drag rows or use the arrows to change the order shown on the website.</p>}
+  </div>;
+}
+
+function Thumb({ src, icon }: { src: string | null; icon: string }) {
+  return src ? <span className="cms-thumb" style={{ backgroundImage: `url("${src}")` }} aria-hidden="true" /> : <span className="cms-thumb cms-thumb-empty" aria-hidden="true">{icon}</span>;
+}
+
+type MenuItem = { label: string; onSelect?: () => void | Promise<void>; href?: string; danger?: boolean };
+
+export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => { if (!ref.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  return <div className="cms-menu" ref={ref}>
+    <button type="button" className="cms-icon-button" aria-label={`Actions for ${label}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>⋯</button>
+    {open && <div className="cms-menu-panel" role="menu">
+      {items.map((item) => item.href
+        ? <a key={item.label} role="menuitem" href={item.href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{item.label}</a>
+        : <button key={item.label} role="menuitem" type="button" className={item.danger ? "cms-danger-text" : undefined} onClick={() => { setOpen(false); void item.onSelect?.(); }}>{item.label}</button>)}
+    </div>}
+  </div>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Editor                                                              */
+/* ------------------------------------------------------------------ */
+
+type Draft = { title: string; slug: string; status: EntryStatus; publishAt?: number; unpublishAt?: number; data: EntryData };
+type FieldGroup = NonNullable<FieldDef["group"]>;
+const GROUP_ORDER: FieldGroup[] = ["Content", "Details", "Media", "Registration", "SEO"];
+
+function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | null }) {
+  const { openItem, canEdit, role, setDirty, isOwner } = useCms();
+  const { toast, confirm } = useUi();
+  const entry = useQuery(api.content.getEntry, entryId ? { id: entryId } : "skip");
+  const settings = useQuery(api.site.getAdminCmsSettings, {});
+  const save = useMutation(api.content.saveEntry);
+  const resolvePending = useMutation(api.content.resolvePending);
+  const restoreRevision = useMutation(api.content.restoreEntryRevision);
+  const createPreview = useMutation(api.content.createPreviewLink);
+  const revokePreview = useMutation(api.content.revokePreviewLink);
+  const remove = useMutation(api.content.deleteEntry);
+  const heartbeat = useMutation(api.content.heartbeat);
+  const releaseLock = useMutation(api.content.releaseLock);
+
+  const [draft, setDraft] = useState<Draft | null>(entryId ? null : { title: "", slug: "", status: "Draft", data: {} });
+  const [baseline, setBaseline] = useState<string>(entryId ? "" : JSON.stringify({ title: "", slug: "", status: "Draft", data: {} }));
+  const [slugTouched, setSlugTouched] = useState(Boolean(entryId));
+  const [group, setGroup] = useState<FieldGroup>("Content");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [showErrors, setShowErrors] = useState(false);
+  const [others, setOthers] = useState<{ name: string; email: string }[]>([]);
+  const [viewPending, setViewPending] = useState(false);
+
+  const editable = canEdit(def.key);
+  const needsApproval = Boolean(settings?.requireApproval) && role !== "Owner";
+  const isLive = entry ? entry.status === "Published" || entry.status === "Scheduled" : false;
+  const editingLiveAsEditor = Boolean(entry) && needsApproval && isLive;
+
+  // Load the saved entry into the form once.
+  useEffect(() => {
+    if (!entry || draft) return;
+    const source = entry.pending && viewPending ? { title: entry.pending.title, data: entry.pending.data as EntryData } : { title: entry.title, data: entry.data };
+    const next: Draft = { title: source.title, slug: entry.slug, status: entry.status as EntryStatus, publishAt: entry.publishAt ?? undefined, unpublishAt: entry.unpublishAt ?? undefined, data: source.data };
+    const frame = requestAnimationFrame(() => { setDraft(next); setBaseline(JSON.stringify(next)); });
+    return () => cancelAnimationFrame(frame);
+  }, [entry, draft, viewPending]);
+
+  const dirty = draft !== null && JSON.stringify(draft) !== baseline;
+  useEffect(() => { setDirty(dirty); return () => setDirty(false); }, [dirty, setDirty]);
+
+  // Edit lock: tell others this item is open, and see who else is editing.
+  useEffect(() => {
+    if (!entryId || !editable) return;
+    const resource = `entry:${entryId}`;
+    let alive = true;
+    const beat = () => heartbeat({ resource }).then((list) => { if (alive) setOthers(list); }).catch(() => undefined);
+    void beat();
+    const timer = window.setInterval(beat, 25_000);
+    return () => { alive = false; window.clearInterval(timer); void releaseLock({ resource }).catch(() => undefined); };
+  }, [entryId, editable, heartbeat, releaseLock]);
+
+  const groups = useMemo(() => {
+    const present = new Set(def.fields.map((field) => field.group ?? "Content"));
+    return GROUP_ORDER.filter((name) => present.has(name));
+  }, [def]);
+
+  const fieldErrors = useMemo(() => {
+    if (!showErrors || !draft) return {} as Record<string, string>;
+    const result: Record<string, string> = {};
+    for (const field of def.fields) {
+      const value = draft.data[field.key];
+      const empty = value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0) || (field.type === "boolean" && field.required && value !== true);
+      if (field.required && empty) result[field.key] = field.type === "boolean" ? "Confirm this before publishing." : "Required before publishing.";
+    }
+    return result;
+  }, [showErrors, draft, def]);
+
+  const groupHasError = (name: FieldGroup) => def.fields.some((field) => (field.group ?? "Content") === name && fieldErrors[field.key]);
+
+  const update = (patch: Partial<Draft>) => setDraft((current) => (current ? { ...current, ...patch } : current));
+  const setField = (key: string, value: unknown) => setDraft((current) => (current ? { ...current, data: { ...current.data, [key]: value } } : current));
+
+  const submit = useCallback(async (status: EntryStatus, label: string) => {
+    if (!draft) return;
+    const goingLive = status === "Published" || status === "Scheduled";
+    const problems = validateEntryData(def, draft.data, { forPublish: goingLive });
+    if (draft.title.trim().length < 2) problems.unshift(`Give this ${def.singular.toLowerCase()} a title.`);
+    if (status === "Scheduled" && (!draft.publishAt || draft.publishAt <= Date.now())) problems.push("Choose a future publish date and time.");
+    if (problems.length) {
+      setErrors(problems);
+      setShowErrors(true);
+      const firstGroup = groups.find((name) => def.fields.some((field) => (field.group ?? "Content") === name && field.required && (draft.data[field.key] === undefined || draft.data[field.key] === "" || (Array.isArray(draft.data[field.key]) && (draft.data[field.key] as unknown[]).length === 0))));
+      if (firstGroup) setGroup(firstGroup);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setErrors([]);
+    setBusy(label);
+    try {
+      const slug = draft.slug.trim() || slugify(draft.title);
+      const result = await save({
+        id: entryId ?? undefined,
+        collection: def.key,
+        title: draft.title,
+        slug,
+        status,
+        publishAt: status === "Scheduled" ? draft.publishAt : undefined,
+        unpublishAt: draft.unpublishAt,
+        data: draft.data,
+      });
+      const next = { ...draft, slug: result.slug, status: result.pending ? draft.status : status };
+      setDraft(next);
+      setBaseline(JSON.stringify(next));
+      setDirty(false);
+      toast(result.pending ? "Changes sent to an Owner for approval. The live version stays as it is until then." : status === "Published" ? "Published. The website updates within a minute." : status === "Scheduled" ? `Scheduled for ${dateTime(draft.publishAt)}` : status === "Review" ? "Submitted for review" : "Saved");
+      if (!entryId) openItem(result.id, { replace: true });
+    } catch (error) {
+      const message = errorMessage(error);
+      setErrors([message]);
+      toast(message, "error");
+    } finally {
+      setBusy(null);
+    }
+  }, [draft, def, entryId, groups, save, toast, openItem, setDirty]);
+
+  // Ctrl/Cmd+S saves, keeping the current status.
+  const saveRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    const status = (entry?.status as EntryStatus | undefined) ?? "Draft";
+    saveRef.current = () => { if (editable && !busy && draft) void submit(editingLiveAsEditor ? status : draft.status, "save"); };
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        saveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  if (entryId && entry === null) {
+    return <div className="cms-page"><EmptyState icon="?" title="This item no longer exists" action={<Button onClick={() => openItem(null)}>Back to {def.label.toLowerCase()}</Button>}>It may have been moved to the bin.</EmptyState></div>;
+  }
+  if (!draft) return <div className="cms-page"><Skeleton rows={8} /></div>;
+
+  const currentStatus = (entry?.status as EntryStatus | undefined) ?? "Draft";
+  const disabled = !editable || Boolean(busy);
+  const publicUrl = def.routeBase && entry ? `${def.routeBase}/${entry.slug}` : null;
+  const fields = def.fields.filter((field) => (field.group ?? "Content") === group);
+
+  return <div className="cms-page cms-editor-page">
+    <div className="cms-editor-top">
+      <button type="button" className="cms-back" onClick={() => openItem(null)}>← {def.label}</button>
+      <div className="cms-editor-state">
+        {dirty ? <span className="cms-unsaved" role="status">● Unsaved changes</span> : entry ? <span className="cms-quiet">Saved {relativeTime(entry.updatedAt)}</span> : null}
+        <StatusPill status={currentStatus} />
+      </div>
+    </div>
+
+    {others.length > 0 && <Notice tone="warning" title={`${others.map((other) => other.name).join(", ")} ${others.length === 1 ? "is" : "are"} editing this right now.`}>
+      If you both save, the last save wins. Coordinate before making changes.
+    </Notice>}
+    {entry?.pending && <Notice tone="warning" title={`${entry.pending.submittedBy} submitted changes ${relativeTime(entry.pending.submittedAt)}.`}
+      action={<div className="cms-inline-actions">
+        <Button size="sm" variant="ghost" onClick={() => { setViewPending((value) => !value); setDraft(null); }}>{viewPending ? "Show live version" : "Show their changes"}</Button>
+        {isOwner && <>
+          <Button size="sm" variant="success" busy={busy === "approve"} onClick={async () => { setBusy("approve"); try { await resolvePending({ id: entry.id, approve: true }); setDraft(null); setViewPending(false); toast("Changes approved and live"); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); } }}>Approve</Button>
+          <Button size="sm" variant="ghost" busy={busy === "decline"} onClick={async () => { if (!(await confirm({ title: "Decline these changes?", body: "The submitted changes will be discarded. The live version stays as it is.", confirmLabel: "Decline", tone: "danger" }))) return; setBusy("decline"); try { await resolvePending({ id: entry.id, approve: false }); setDraft(null); setViewPending(false); toast("Changes declined"); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); } }}>Decline</Button>
+        </>}
+      </div>}>
+      {viewPending ? "You're looking at the submitted changes." : "The website still shows the live version below."}{!isOwner && " An Owner will review them."}
+    </Notice>}
+    {editingLiveAsEditor && !entry?.pending && <Notice tone="info">This item is live. When you save, your changes go to an Owner for approval and the website keeps the current version until then.</Notice>}
+    {errors.length > 0 && <Notice tone="danger" title={errors.length === 1 ? "One thing to fix" : `${errors.length} things to fix`}><ul className="cms-error-list">{errors.map((error) => <li key={error}>{error}</li>)}</ul></Notice>}
+
+    <div className="cms-editor-layout">
+      <div className="cms-editor-main">
+        <div className="cms-title-field">
+          <label htmlFor="entry-title" className="cms-visually-hidden">{def.singular} title</label>
+          <input id="entry-title" value={draft.title} disabled={disabled} placeholder={`${def.singular} title`} maxLength={200} autoFocus={!entryId}
+            onChange={(event) => update({ title: event.target.value, ...(slugTouched ? {} : { slug: slugify(event.target.value) }) })} />
+          {def.routeBase && <div className="cms-slug">
+            <span>{def.routeBase}/</span>
+            <input aria-label="Web address" value={draft.slug} disabled={disabled || editingLiveAsEditor} placeholder={slugify(draft.title) || "web-address"}
+              onChange={(event) => { setSlugTouched(true); update({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-") }); }} />
+            {publicUrl && entry?.status === "Published" && <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="cms-slug-open">Open ↗</a>}
+          </div>}
+        </div>
+
+        {groups.length > 1 && <Tabs label="Field groups" value={group} onChange={setGroup} tabs={groups.map((name) => ({ value: name, label: <>{name}{groupHasError(name) && <span className="cms-tab-error" aria-label="has problems"> !</span>}</> }))} />}
+
+        <Card className="cms-fields-card">
+          {group === "SEO" && <SearchPreview def={def} draft={draft} />}
+          <div className="cms-form-grid">
+            {fields.map((field) => <EntryField key={field.key} field={field} value={draft.data[field.key]} disabled={disabled} error={fieldErrors[field.key]} onChange={(value) => setField(field.key, value)} />)}
+          </div>
+        </Card>
+      </div>
+
+      <aside className="cms-editor-side" aria-label="Publishing">
+        <Card title="Publishing">
+          <PublishControls
+            draft={draft}
+            currentStatus={currentStatus}
+            editable={editable}
+            needsApproval={needsApproval}
+            editingLiveAsEditor={editingLiveAsEditor}
+            busy={busy}
+            onUpdate={update}
+            onSubmit={(status, label) => void submit(status, label)}
+          />
+        </Card>
+
+        {entry && editable && <Card title="Share a preview" description="A private link that shows this item before it's published, to anyone who has it.">
+          {entry.previewToken ? <>
+            <div className="cms-copy-row"><input readOnly value={`${window.location.origin}/preview/${entry.previewToken}`} aria-label="Preview link" onFocus={(event) => event.target.select()} /><Button size="sm" onClick={async () => toast(await copyText(`${window.location.origin}/preview/${entry.previewToken}`) ? "Link copied" : "Copy the link from the box", "info")}>Copy</Button></div>
+            <div className="cms-inline-actions">
+              <a className="cms-button cms-button-ghost cms-button-sm" href={`/preview/${entry.previewToken}`} target="_blank" rel="noopener noreferrer">Open ↗</a>
+              <Button size="sm" variant="ghost" onClick={async () => { try { await createPreview({ id: entry.id, regenerate: true }); toast("New link created. The old one no longer works."); } catch (error) { toast(errorMessage(error), "error"); } }}>New link</Button>
+              <Button size="sm" variant="ghost" className="cms-danger-text" onClick={async () => { try { await revokePreview({ id: entry.id }); toast("Preview link turned off"); } catch (error) { toast(errorMessage(error), "error"); } }}>Turn off</Button>
+            </div>
+          </> : <Button size="sm" onClick={async () => { try { await createPreview({ id: entry.id }); toast("Preview link created"); } catch (error) { toast(errorMessage(error), "error"); } }}>Create preview link</Button>}
+          {dirty && <p className="cms-hint">Save first — the preview shows the last saved version.</p>}
+        </Card>}
+
+        {entry && <Card title="History" description="Earlier versions are kept each time this is saved.">
+          {entry.revisions.length === 0 ? <p className="cms-quiet">No earlier versions yet.</p> : <ol className="cms-history">
+            {entry.revisions.slice(0, 8).map((revision) => <li key={revision.id}>
+              <span><b>{revision.title}</b><small>{dateTime(revision.savedAt)} · {revision.savedBy.split("@")[0]} · {revision.status}</small></span>
+              {editable && !editingLiveAsEditor && <Button size="sm" variant="ghost" onClick={async () => {
+                if (!(await confirm({ title: "Restore this version?", body: "The current version is kept in history, so you can undo this.", confirmLabel: "Restore" }))) return;
+                try { await restoreRevision({ revisionId: revision.id }); setDraft(null); toast("Version restored"); } catch (error) { toast(errorMessage(error), "error"); }
+              }}>Restore</Button>}
+            </li>)}
+          </ol>}
+          <p className="cms-meta-line">Created {dateTime(entry.createdAt)} by {entry.createdBy}<br />Last change {dateTime(entry.updatedAt)} by {entry.updatedBy}</p>
+        </Card>}
+
+        {entry && editable && <Button variant="ghost" className="cms-danger-text cms-block" onClick={async () => {
+          if (!(await confirm({ title: `Move “${entry.title}” to the bin?`, body: "You can restore it from the Bin for 30 days.", confirmLabel: "Move to bin", tone: "danger" }))) return;
+          try { await remove({ id: entry.id }); setDirty(false); toast("Moved to the bin"); openItem(null); } catch (error) { toast(errorMessage(error), "error"); }
+        }}>Move to bin</Button>}
+      </aside>
+    </div>
+    {editable && <div className="cms-mobile-save" role="region" aria-label="Save">
+      <span>{dirty ? "● Unsaved changes" : "All changes saved"}</span>
+      <Button variant="primary" size="sm" disabled={!dirty || Boolean(busy)} busy={busy === "save"} onClick={() => saveRef.current()}>{editingLiveAsEditor ? "Submit changes" : "Save"}</Button>
+    </div>}
+  </div>;
+}
+
+function PublishControls({ draft, currentStatus, editable, needsApproval, editingLiveAsEditor, busy, onUpdate, onSubmit }: {
+  draft: Draft; currentStatus: EntryStatus; editable: boolean; needsApproval: boolean; editingLiveAsEditor: boolean; busy: string | null;
+  onUpdate: (patch: Partial<Draft>) => void; onSubmit: (status: EntryStatus, label: string) => void;
+}) {
+  const now = useNow();
+  const [scheduling, setScheduling] = useState(currentStatus === "Scheduled");
+  const [showUnpublish, setShowUnpublish] = useState(Boolean(draft.unpublishAt));
+  if (!editable) return <p className="cms-quiet">You have view-only access.</p>;
+
+  if (editingLiveAsEditor) {
+    return <div className="cms-publish">
+      <p className="cms-quiet">Live on the website. Your edits are reviewed before they replace it.</p>
+      <Button variant="primary" className="cms-block" busy={busy === "submit"} onClick={() => onSubmit(currentStatus, "submit")}>Submit changes for approval</Button>
+    </div>;
+  }
+  if (needsApproval) {
+    return <div className="cms-publish">
+      <p className="cms-quiet">{currentStatus === "Review" ? "Waiting for an Owner to publish." : "Save as a draft, then submit it when it's ready."}</p>
+      <Button variant="secondary" className="cms-block" busy={busy === "draft"} onClick={() => onSubmit("Draft", "draft")}>Save draft</Button>
+      <Button variant="primary" className="cms-block" busy={busy === "review"} onClick={() => onSubmit("Review", "review")}>{currentStatus === "Review" ? "Update submission" : "Submit for review"}</Button>
+    </div>;
+  }
+
+  const live = currentStatus === "Published";
+  return <div className="cms-publish">
+    {!live && <div className="cms-schedule">
+      <label className="cms-inline-check"><input type="checkbox" checked={scheduling} onChange={(event) => { setScheduling(event.target.checked); if (!event.target.checked) onUpdate({ publishAt: undefined }); }} />Schedule for later</label>
+      {scheduling && <input type="datetime-local" aria-label="Publish date and time (Nairobi time)" value={toLocalInput(draft.publishAt)} min={toLocalInput(now)} onChange={(event) => onUpdate({ publishAt: fromLocalInput(event.target.value) })} />}
+    </div>}
+    <div className="cms-schedule">
+      <label className="cms-inline-check"><input type="checkbox" checked={showUnpublish} onChange={(event) => { setShowUnpublish(event.target.checked); if (!event.target.checked) onUpdate({ unpublishAt: undefined }); }} />Take down automatically</label>
+      {showUnpublish && <input type="datetime-local" aria-label="Unpublish date and time (Nairobi time)" value={toLocalInput(draft.unpublishAt)} min={toLocalInput(now)} onChange={(event) => onUpdate({ unpublishAt: fromLocalInput(event.target.value) })} />}
+    </div>
+    {live ? <>
+      <Button variant="primary" className="cms-block" busy={busy === "update"} onClick={() => onSubmit("Published", "update")}>Update live version</Button>
+      <Button variant="ghost" className="cms-block" busy={busy === "unpublish"} onClick={() => onSubmit("Draft", "unpublish")}>Unpublish</Button>
+    </> : scheduling ? <>
+      <Button variant="primary" className="cms-block" busy={busy === "schedule"} disabled={!draft.publishAt} onClick={() => onSubmit("Scheduled", "schedule")}>{currentStatus === "Scheduled" ? "Update schedule" : "Schedule"}</Button>
+      <Button variant="ghost" className="cms-block" busy={busy === "draft"} onClick={() => onSubmit("Draft", "draft")}>Save as draft</Button>
+    </> : <>
+      <Button variant="primary" className="cms-block" busy={busy === "publish"} onClick={() => onSubmit("Published", "publish")}>Publish</Button>
+      <Button variant="secondary" className="cms-block" busy={busy === "draft"} onClick={() => onSubmit(currentStatus === "Archived" ? "Archived" : "Draft", "draft")}>Save {currentStatus === "Archived" ? "" : "draft"}</Button>
+    </>}
+    {currentStatus !== "Archived" && currentStatus !== "Draft" && !live && <Button variant="ghost" size="sm" onClick={() => onSubmit("Archived", "archive")}>Archive</Button>}
+    <p className="cms-hint">Press Ctrl+S (⌘S on Mac) to save at any time.</p>
+  </div>;
+}
+
+function SearchPreview({ def, draft }: { def: CollectionDef; draft: Draft }) {
+  const image = useCmsMediaUrl(typeof draft.data.socialImage === "string" ? draft.data.socialImage : typeof draft.data.coverImage === "string" ? draft.data.coverImage : typeof draft.data.heroImage === "string" ? draft.data.heroImage : undefined);
+  const title = (typeof draft.data.seoTitle === "string" && draft.data.seoTitle) || draft.title || "Untitled";
+  const description = (typeof draft.data.seoDescription === "string" && draft.data.seoDescription)
+    || (["summary", "excerpt", "description", "lead"].map((key) => draft.data[key]).find((value) => typeof value === "string" && value) as string | undefined)
+    || "Add a search description so people know what they'll find.";
+  return <div className="cms-seo-preview">
+    <p className="cms-kicker">How it may look in Google</p>
+    <div className="cms-serp">
+      <small>thegatheringandco.com{def.routeBase ? ` › ${def.routeBase.slice(1)} › ${draft.slug || slugify(draft.title)}` : ""}</small>
+      <b>{title.length > 60 ? `${title.slice(0, 58)}…` : title} | The Gathering & Co.</b>
+      <p>{description.length > 160 ? `${description.slice(0, 157)}…` : description}</p>
+    </div>
+    <p className="cms-kicker">When shared on WhatsApp or LinkedIn</p>
+    <div className="cms-share-card">
+      <span style={image ? { backgroundImage: `url("${image}")` } : undefined}>{image ? "" : "No image"}</span>
+      <div><b>{title}</b><small>{description.slice(0, 110)}</small></div>
+    </div>
+  </div>;
+}

@@ -3,165 +3,66 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import type { Doc } from "../../../convex/_generated/dataModel";
+import { useCms } from "./cms-context";
+import { Button, Card, EmptyState, PageHeader, SearchInput, Skeleton, StatusPill, Tabs, dateTime, downloadFile, errorMessage, relativeTime, toCsv, useNow, useUi } from "./cms-ui";
 
-type Subscriber = {
-  _id: Id<"subscribers">;
-  email: string;
-  source: string;
-  status: "Subscribed" | "Unsubscribed";
-  createdAt: number;
-  updatedAt: number;
-};
+type Subscriber = Doc<"subscribers">;
 
 export default function SubscribersPanel() {
-  const subscribers = useQuery(api.cms.listSubscribers) as Subscriber[] | undefined;
+  const { canEdit, navigate } = useCms();
+  const { toast, confirm } = useUi();
+  const subscribers = useQuery(api.cms.listSubscribers, {}) as Subscriber[] | undefined;
   const updateStatus = useMutation(api.cms.updateSubscriberStatus);
-  const deleteSubscriber = useMutation(api.cms.deleteSubscriber);
+  const remove = useMutation(api.cms.deleteSubscriber);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState<"All" | Subscriber["status"]>("Subscribed");
+  const editable = canEdit("newsletter");
+  const now = useNow();
 
-  const visible = useMemo(() => {
-    let list = subscribers ?? [];
-    if (filter !== "All") list = list.filter((subscriber) => subscriber.status === filter);
-    const search = query.trim().toLowerCase();
-    if (search) {
-      list = list.filter((subscriber) =>
-        `${subscriber.email} ${subscriber.source}`.toLowerCase().includes(search),
-      );
-    }
-    return list;
-  }, [subscribers, filter, query]);
+  const visible = useMemo(() => (subscribers ?? [])
+    .filter((row) => filter === "All" || row.status === filter)
+    .filter((row) => `${row.email} ${row.source}`.toLowerCase().includes(query.trim().toLowerCase())), [subscribers, filter, query]);
 
-  const subscribed = subscribers?.filter((subscriber) => subscriber.status === "Subscribed").length ?? 0;
-  const unsubscribed = (subscribers?.length ?? 0) - subscribed;
-  const thisMonth =
-    subscribers?.filter((subscriber) => {
-      const now = new Date();
-      const created = new Date(subscriber.createdAt);
-      return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
-    }).length ?? 0;
+  const thisMonth = (subscribers ?? []).filter((row) => row.createdAt > now - 30 * 86_400_000 && row.status === "Subscribed").length;
 
-  const exportCsv = () => {
-    const rows = [
-      ["Email", "Status", "Source", "Joined"],
-      ...visible.map((subscriber) => [
-        subscriber.email,
-        subscriber.status,
-        subscriber.source,
-        new Date(subscriber.createdAt).toISOString(),
-      ]),
-    ];
-    const csv = rows
-      .map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(","))
-      .join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `gathering-co-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
-  return (
-    <>
-      <div className="admin-page-title">
-        <div>
-          <p className="admin-kicker">AUDIENCE · NEWSLETTER</p>
-          <h1>Subscribers</h1>
-          <p className="admin-title-sub">
-            People who joined through the footer newsletter, stored in Convex.
-          </p>
-        </div>
-        <div className="admin-subhead-actions">
-          <button className="admin-secondary" type="button" onClick={exportCsv} disabled={!visible.length}>
-            Export CSV
-          </button>
-        </div>
-      </div>
-
-      <div className="subscriber-summary">
-        <span>
-          Total
-          <b>{subscribers?.length ?? 0}</b>
-        </span>
-        <span>
-          Subscribed
-          <b>{subscribed}</b>
-        </span>
-        <span>
-          Unsubscribed
-          <b>{unsubscribed}</b>
-        </span>
-        <span>
-          New this month
-          <b>{thisMonth}</b>
-        </span>
-      </div>
-
-      <div className="admin-list-controls">
-        <label className="admin-search">
-          <span>⌕</span>
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search subscribers…"
-          />
-        </label>
-        <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-          <option value="All">All status</option>
-          <option value="Subscribed">Subscribed</option>
-          <option value="Unsubscribed">Unsubscribed</option>
-        </select>
-      </div>
-
-      <section className="admin-box">
-        <div className="subscriber-list">
-          {subscribers === undefined ? (
-            <div className="partner-admin-empty">Loading subscribers…</div>
-          ) : visible.length === 0 ? (
-            <div className="partner-admin-empty">
-              No subscribers yet. Add the newsletter form help copy in Website settings so
-              visitors know what they are joining.
-            </div>
-          ) : (
-            visible.map((subscriber) => (
-              <div className="subscriber-row" key={subscriber._id}>
-                <span>
-                  <b>{subscriber.email}</b>
-                  <br />
-                  <small>via {subscriber.source}</small>
-                </span>
-                <select
-                  aria-label={`Status for ${subscriber.email}`}
-                  value={subscriber.status}
-                  onChange={(event) =>
-                    void updateStatus({
-                      id: subscriber._id,
-                      status: event.target.value as Subscriber["status"],
-                    })
-                  }
-                >
-                  <option value="Subscribed">Subscribed</option>
-                  <option value="Unsubscribed">Unsubscribed</option>
-                </select>
-                <small>Joined {new Date(subscriber.createdAt).toLocaleDateString()}</small>
-                <small>Updated {new Date(subscriber.updatedAt).toLocaleDateString()}</small>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm(`Delete ${subscriber.email} from the subscriber list?`)) {
-                      void deleteSubscriber({ id: subscriber._id });
-                    }
-                  }}
-                >
-                  Delete
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      </section>
-    </>
-  );
+  return <div className="cms-page">
+    <PageHeader kicker="Audience" title="Subscribers" description="People who joined the newsletter from the website footer. Each sign-up records the consent they gave."
+      actions={<>
+        <Button variant="ghost" disabled={!visible.length} onClick={() => downloadFile(`subscribers-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([["Email", "Status", "Source", "Subscribed", "Consent"], ...visible.map((row) => [row.email, row.status, row.source, dateTime(row.createdAt), row.consentText ?? ""])]))}>Export CSV</Button>
+        <Button variant="primary" onClick={() => navigate("newsletter")}>Write a newsletter</Button>
+      </>} />
+    <div className="cms-stat-grid cms-stat-grid-compact">
+      <div className="cms-stat cms-stat-green"><span>Subscribed</span><b>{subscribers?.filter((row) => row.status === "Subscribed").length ?? "–"}</b></div>
+      <div className="cms-stat"><span>New in 30 days</span><b>{subscribers ? thisMonth : "–"}</b></div>
+      <div className="cms-stat"><span>Unsubscribed</span><b>{subscribers?.filter((row) => row.status === "Unsubscribed").length ?? "–"}</b></div>
+    </div>
+    <div className="cms-toolbar">
+      <Tabs label="Filter subscribers" value={filter} onChange={setFilter} tabs={[{ value: "Subscribed", label: "Subscribed" }, { value: "Unsubscribed", label: "Unsubscribed" }, { value: "All", label: "All" }]} />
+      <SearchInput value={query} onChange={setQuery} placeholder="Search email or source" label="Search subscribers" />
+    </div>
+    <Card padded={false}>
+      {subscribers === undefined ? <div className="cms-pad"><Skeleton rows={5} /></div> : subscribers.length === 0
+        ? <EmptyState icon="✉" title="No subscribers yet">The sign-up form is in the website footer. You can switch it on or off in Settings.</EmptyState>
+        : visible.length === 0 ? <EmptyState icon="⌕" title="Nobody matches" />
+        : <div className="cms-table-wrap"><table className="cms-table">
+          <thead><tr><th>Email</th><th>Status</th><th>Joined</th><th>Source</th><th><span className="cms-visually-hidden">Actions</span></th></tr></thead>
+          <tbody>{visible.map((row) => <tr key={row._id}>
+            <td><b>{row.email}</b>{row.consentAt && <small className="cms-cell-sub">Consent recorded {dateTime(row.consentAt)}</small>}</td>
+            <td><StatusPill status={row.status} /></td>
+            <td title={dateTime(row.createdAt)}>{relativeTime(row.createdAt)}</td>
+            <td>{row.source}</td>
+            <td className="cms-num">{editable && <div className="cms-inline-actions cms-justify-end">
+              <Button size="sm" variant="ghost" onClick={async () => {
+                try { await updateStatus({ id: row._id, status: row.status === "Subscribed" ? "Unsubscribed" : "Subscribed" }); toast(row.status === "Subscribed" ? "Unsubscribed" : "Resubscribed"); } catch (error) { toast(errorMessage(error), "error"); }
+              }}>{row.status === "Subscribed" ? "Unsubscribe" : "Resubscribe"}</Button>
+              <Button size="sm" variant="ghost" className="cms-danger-text" onClick={async () => {
+                if (!(await confirm({ title: `Delete ${row.email}?`, body: "Their subscription and consent record are deleted for good.", confirmLabel: "Delete", tone: "danger" }))) return;
+                try { await remove({ id: row._id }); toast("Subscriber deleted"); } catch (error) { toast(errorMessage(error), "error"); }
+              }}>Delete</Button>
+            </div>}</td>
+          </tr>)}</tbody>
+        </table></div>}
+    </Card>
+  </div>;
 }

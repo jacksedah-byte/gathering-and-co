@@ -56,9 +56,12 @@ export default function PageFrame({ section, title, description, children, pageK
   const cmsPage = useCmsPage(pageKey);
   const isPublished = cmsPage?.status === "Published";
   const publishedPage = isPublished ? cmsPage : undefined;
-  const heroPhoto = useCmsMediaUrl(isPublished ? cmsPage.image : undefined);
-  const pageTitle = isPublished && cmsPage.title ? cmsPage.title : title;
-  const pageDescription = isPublished && cmsPage.lead ? cmsPage.lead : description;
+  // Collection detail pages (e.g. /events/summit) take their title, intro and photo from the
+  // collection entry; an old page record may still add builder sections below.
+  const isDetail = pageKey.includes("/") && !pageKey.startsWith("pages/");
+  const heroPhoto = useCmsMediaUrl(isPublished && !(isDetail && heroImage) ? cmsPage.image : undefined);
+  const pageTitle = isPublished && cmsPage.title && !isDetail ? cmsPage.title : title;
+  const pageDescription = isPublished && cmsPage.lead && !isDetail ? cmsPage.lead : description;
   const heroProofPoints = publishedPage?.heroProofPoints?.filter(Boolean);
   const primaryActionUrl = safeCmsHref(publishedPage?.primaryActionUrl ?? "") || "/start-a-project";
   const secondaryActionUrl = safeCmsHref(publishedPage?.secondaryActionUrl ?? "") || "/contact";

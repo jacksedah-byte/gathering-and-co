@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { getPreview } from "../../cms-data";
+import { cachedNow, getPreview } from "../../cms-data";
 import { EntryPage } from "../../entry-views";
 import { COLLECTIONS, isCollectionKey } from "../../../../convex/collections";
 
@@ -22,7 +22,7 @@ async function Preview({ params }: { params: Promise<{ token: string }> }) {
   if (!preview) return <Missing />;
   const type = isCollectionKey(preview.item.collection) ? COLLECTIONS[preview.item.collection].singular : "Item";
   const notice = <div className="cms-preview-banner" role="status"><b>Preview</b><span>{preview.hasPending ? `Changes to this ${type.toLowerCase()} are waiting for approval.` : preview.status === "Published" ? `This ${type.toLowerCase()} is live.` : `This ${type.toLowerCase()} is a ${preview.status.toLowerCase()} and isn't public yet.`} Shared privately; please don&apos;t forward this link.</span></div>;
-  return <EntryPage entry={preview.item} bundle={preview} notice={notice} now={Date.now()} />;
+  return <EntryPage entry={preview.item} bundle={preview} notice={notice} now={await cachedNow()} />;
 }
 
 export default function PreviewPage({ params }: { params: Promise<{ token: string }> }) {

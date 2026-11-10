@@ -1,0 +1,270 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import { useCmsAuth } from "../cms-runtime-provider";
+import { COLLECTIONS } from "../../../convex/collections";
+import { CmsUiProvider, useUi } from "./cms-ui";
+import {
+  ALL_ITEMS,
+  CmsContext,
+  NAV,
+  isCollectionSection,
+  isSectionId,
+  useCms,
+  type CmsContextValue,
+  type CmsViewer,
+  type SectionId,
+} from "./cms-context";
+import { CollectionPanel } from "./collection-panel";
+import { OverviewPanel } from "./overview-panel";
+import { EnquiriesPanel } from "./enquiries-panel";
+import { RegistrationsPanel } from "./registrations-panel";
+import { NewsletterPanel } from "./newsletter-panel";
+import { FormsPanel } from "./forms-panel";
+import { AnalyticsPanel } from "./analytics-panel";
+import { RedirectsPanel, BinPanel, ActivityPanel, PrivacyPanel } from "./admin-panels";
+import { SettingsArea } from "./workspace-settings-panel";
+import MediaPanel from "./media-panel";
+import AccessPanel from "./access-panel";
+import SubscribersPanel from "./subscribers-panel";
+import PartnersPanel from "./partners-panel";
+import { PagesWorkspace } from "./legacy-pages";
+
+function readLocation(): { section: SectionId; itemId: string | null } {
+  if (typeof window === "undefined") return { section: "overview", itemId: null };
+  const params = new URLSearchParams(window.location.search);
+  const section = params.get("s");
+  return { section: isSectionId(section) ? section : "overview", itemId: params.get("id") };
+}
+
+export function CmsApp({ viewer }: { viewer: CmsViewer }) {
+  return <CmsUiProvider><CmsShell viewer={viewer} /></CmsUiProvider>;
+}
+
+function CmsShell({ viewer }: { viewer: CmsViewer }) {
+  const { signOut } = useCmsAuth();
+  const { confirm } = useUi();
+  const [location, setLocation] = useState<{ section: SectionId; itemId: string | null }>({ section: "overview", itemId: null });
+  const [navOpen, setNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dirtyRef = useRef(false);
+  const role = viewer.role ?? "Viewer";
+  const isOwner = role === "Owner";
+  const sections = viewer.sections ?? null;
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setLocation(readLocation()));
+    const onPop = () => setLocation(readLocation());
+    window.addEventListener("popstate", onPop);
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, []);
+
+  const go = useCallback(async (section: SectionId, itemId: string | null, replace?: boolean) => {
+    if (dirtyRef.current) {
+      const leave = await confirm({ title: "Leave without saving?", body: "You have changes that haven't been saved. They will be lost.", confirmLabel: "Discard changes", tone: "danger" });
+      if (!leave) return;
+      dirtyRef.current = false;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set("s", section);
+    if (itemId) url.searchParams.set("id", itemId);
+    else url.searchParams.delete("id");
+    if (replace) window.history.replaceState(null, "", url);
+    else window.history.pushState(null, "", url);
+    setLocation({ section, itemId });
+    setNavOpen(false);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  }, [confirm]);
+
+  const context = useMemo<CmsContextValue>(() => ({
+    viewer,
+    role,
+    section: location.section,
+    itemId: location.itemId,
+    navigate: (section, itemId = null, options) => void go(section, itemId, options?.replace),
+    openItem: (itemId, options) => void go(location.section, itemId, options?.replace),
+    canEdit: (area) => role === "Owner" || (role === "Editor" && (!area || !sections || sections.includes(area))),
+    isOwner,
+    setDirty: (dirty) => { dirtyRef.current = dirty; },
+  }), [viewer, role, location, go, isOwner, sections]);
+
+  // Keyboard: Ctrl/Cmd+K opens the jump-to menu.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const overview = useQuery(api.content.overview, {});
+  const enquiries = useQuery(api.cms.listEnquiries, {});
+  const badges: Partial<Record<SectionId, number>> = {
+    enquiries: enquiries?.filter((enquiry) => (enquiry.stage ?? (enquiry.status === "Closed" ? "Won" : enquiry.status === "In progress" ? "Contacted" : "New")) === "New").length ?? 0,
+    overview: overview?.review.length ?? 0,
+  };
+
+  const visibleNav = NAV.map((group) => ({ ...group, items: group.items.filter((item) => !item.ownerOnly || isOwner) })).filter((group) => group.items.length);
+  const current = ALL_ITEMS.find((item) => item.id === location.section);
+  const userName = viewer.name || viewer.email || "CMS user";
+  const initials = userName.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("");
+
+  return <CmsContext.Provider value={context}>
+    <div className={`cms-app${navOpen ? " cms-nav-open" : ""}`}>
+      <a className="cms-skip" href="#cms-main">Skip to content</a>
+      <aside className="cms-sidebar" aria-label="CMS navigation">
+        <div className="cms-sidebar-head">
+          <Link href="/" className="cms-brand" aria-label="The Gathering & Co. website">
+            <span className="cms-brand-mark" aria-hidden="true"><BrandMark /></span>
+            <span><b>The Gathering</b><small>& Co. · CMS</small></span>
+          </Link>
+          <button type="button" className="cms-icon-button cms-nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}>×</button>
+        </div>
+        <button type="button" className="cms-jump" onClick={() => setPaletteOpen(true)}>
+          <span aria-hidden="true">⌕</span>Jump to…<kbd>Ctrl K</kbd>
+        </button>
+        <nav className="cms-nav">
+          {visibleNav.map((group) => <div className="cms-nav-group" key={group.label ?? "top"}>
+            {group.label && <p className="cms-nav-label">{group.label}</p>}
+            <ul>
+              {group.items.map((item) => {
+                const active = item.id === location.section;
+                const locked = role === "Viewer" || (role === "Editor" && item.area && sections && !sections.includes(item.area));
+                return <li key={item.id}>
+                  <a
+                    href={`/admin?s=${item.id}`}
+                    className={active ? "cms-nav-item cms-nav-active" : "cms-nav-item"}
+                    aria-current={active ? "page" : undefined}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                      event.preventDefault();
+                      void go(item.id, null);
+                    }}
+                  >
+                    <span className="cms-nav-icon" aria-hidden="true">{item.icon}</span>
+                    <span className="cms-nav-text">{item.label}</span>
+                    {locked && <span className="cms-nav-lock" title="View only">◔</span>}
+                    {Boolean(badges[item.id]) && <span className="cms-nav-badge" aria-label={`${badges[item.id]} need attention`}>{badges[item.id]}</span>}
+                  </a>
+                </li>;
+              })}
+            </ul>
+          </div>)}
+        </nav>
+        <div className="cms-sidebar-foot">
+          <span className="cms-avatar" aria-hidden="true">{initials || "?"}</span>
+          <span className="cms-user"><b>{userName}</b><small>{role}{viewer.isRoot ? " · workspace owner" : ""}</small></span>
+        </div>
+      </aside>
+      <button type="button" className="cms-scrim" aria-label="Close menu" tabIndex={navOpen ? 0 : -1} onClick={() => setNavOpen(false)} />
+
+      <div className="cms-main-column">
+        <header className="cms-topbar">
+          <button type="button" className="cms-icon-button cms-nav-toggle" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>☰</button>
+          <nav className="cms-breadcrumb" aria-label="Breadcrumb">
+            <span>{NAV.find((group) => group.items.some((item) => item.id === location.section))?.label ?? "Workspace"}</span>
+            <span aria-hidden="true">/</span>
+            {location.itemId ? <><button type="button" onClick={() => void go(location.section, null)}>{current?.label}</button><span aria-hidden="true">/</span><b>{location.itemId === "new" ? "New" : isCollectionSection(location.section) ? "Edit" : "Details"}</b></> : <b>{current?.label}</b>}
+          </nav>
+          <div className="cms-topbar-actions">
+            {role === "Viewer" && <span className="cms-pill cms-pill-grey">View only</span>}
+            <a className="cms-button cms-button-ghost cms-button-sm cms-hide-mobile" href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+            <div className="cms-menu">
+              <button type="button" className="cms-avatar-button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+                <span className="cms-avatar" aria-hidden="true">{initials || "?"}</span><span className="cms-visually-hidden">Account menu</span>
+              </button>
+              {menuOpen && <div className="cms-menu-panel" role="menu" onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}>
+                <div className="cms-menu-who"><b>{userName}</b><small>{viewer.email}</small><small>{role} access</small></div>
+                <a role="menuitem" href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+                <button role="menuitem" type="button" onClick={() => void go("access", null)}>Team & access</button>
+                <button role="menuitem" type="button" onClick={() => void signOut()}>Sign out</button>
+              </div>}
+            </div>
+          </div>
+        </header>
+        <main id="cms-main" className="cms-main" tabIndex={-1} onClick={() => menuOpen && setMenuOpen(false)}>
+          <SectionView section={location.section} />
+          <footer className="cms-footer"><span>The Gathering & Co. · Content workspace</span><span>Changes are saved securely and logged in Activity.</span></footer>
+        </main>
+      </div>
+      {paletteOpen && <JumpMenu onClose={() => setPaletteOpen(false)} onGo={(id) => { setPaletteOpen(false); void go(id, null); }} isOwner={isOwner} />}
+    </div>
+  </CmsContext.Provider>;
+}
+
+function SectionView({ section }: { section: SectionId }): ReactNode {
+  const { viewer, role } = useCms();
+  if (isCollectionSection(section)) return <CollectionPanel key={section} collection={COLLECTIONS[section]} />;
+  switch (section) {
+    case "overview": return <OverviewPanel />;
+    case "pages":
+    case "homepage":
+    case "design":
+      return <PagesWorkspace key={section} viewer={viewer} section={section === "pages" ? "Pages" : section === "homepage" ? "Homepage" : "Design & Identity"} />;
+    case "registrations": return <RegistrationsPanel />;
+    case "partners": return <PartnersPanel />;
+    case "media": return <MediaPanel />;
+    case "enquiries": return <EnquiriesPanel />;
+    case "subscribers": return <SubscribersPanel />;
+    case "newsletter": return <NewsletterPanel />;
+    case "forms": return <FormsPanel />;
+    case "analytics": return <AnalyticsPanel />;
+    case "settings": return <SettingsArea />;
+    case "redirects": return <RedirectsPanel />;
+    case "access": return <AccessPanel viewerEmail={viewer.email} viewerRole={role} />;
+    case "privacy": return <PrivacyPanel />;
+    case "bin": return <BinPanel />;
+    case "activity": return <ActivityPanel />;
+    default: return null;
+  }
+}
+
+function JumpMenu({ onClose, onGo, isOwner }: { onClose: () => void; onGo: (id: SectionId) => void; isOwner: boolean }) {
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const items = ALL_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && item.label.toLowerCase().includes(query.trim().toLowerCase()));
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+  return <dialog ref={dialogRef} className="cms-dialog cms-jump-dialog" aria-label="Jump to a section" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialogRef.current) onClose(); }}>
+    <div className="cms-search"><span aria-hidden="true">⌕</span><input autoFocus value={query} placeholder="Go to…" aria-label="Section name" onChange={(event) => { setQuery(event.target.value); setIndex(0); }} onKeyDown={(event) => {
+      if (event.key === "ArrowDown") { event.preventDefault(); setIndex((value) => Math.min(items.length - 1, value + 1)); }
+      if (event.key === "ArrowUp") { event.preventDefault(); setIndex((value) => Math.max(0, value - 1)); }
+      if (event.key === "Enter" && items[index]) onGo(items[index].id);
+    }} /></div>
+    <ul className="cms-jump-list" role="listbox" aria-label="Sections">
+      {items.map((item, itemIndex) => <li key={item.id} role="option" aria-selected={itemIndex === index}>
+        <button type="button" className={itemIndex === index ? "cms-jump-active" : ""} onMouseEnter={() => setIndex(itemIndex)} onClick={() => onGo(item.id)}>
+          <span aria-hidden="true">{item.icon}</span>{item.label}<small>{NAV.find((group) => group.items.includes(item))?.label ?? ""}</small>
+        </button>
+      </li>)}
+      {!items.length && <li className="cms-quiet">No matching section.</li>}
+    </ul>
+  </dialog>;
+}
+
+export function BrandMark() {
+  return <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+    <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2.4" />
+    <path d="M9 16h14M16 9v14" stroke="#33cc7a" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>;
+}

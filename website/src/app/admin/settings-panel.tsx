@@ -66,19 +66,6 @@ export default function SettingsPanel() {
 
   return (
     <>
-      <div className="admin-page-title">
-        <div>
-          <p className="admin-kicker">WORKSPACE · GLOBAL</p>
-          <h1>Website settings</h1>
-          <p className="admin-title-sub">
-            Company details, announcement bar and newsletter — stored in Convex.
-          </p>
-        </div>
-        <span className="preview-badge secure-cms-badge">
-          <i /> CONVEX BACKED
-        </span>
-      </div>
-
       {error && (
         <div className="form-error" role="alert" style={{ marginBottom: 16 }}>
           {error}
