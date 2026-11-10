@@ -1,0 +1,42 @@
+/* Preview hub and brand kit (preview deployment only) */
+.pv-page { --pv-navy: #1f3954; --pv-deep: #112236; --pv-green: #33cc7a; --pv-paper: #f6f8fb; --pv-line: #dfe5ec; --pv-muted: #5a6879; min-height: 100svh; padding-block: clamp(32px, 6vw, 72px); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); background: var(--pv-paper); color: #15202e; font-family: "Host Grotesk", system-ui, sans-serif; }
+.pv-page > * { max-width: 1120px; margin-inline: auto; }
+.pv-head { display: grid; gap: 12px; justify-items: start; margin-bottom: 36px; }
+.pv-back { color: var(--pv-navy); font-size: 14px; font-weight: 600; }
+.pv-kicker { margin: 0; color: #157a45; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.pv-head h1 { margin: 0; color: var(--pv-navy); font-size: clamp(34px, 6vw, 56px); font-weight: 650; letter-spacing: -.035em; line-height: 1; }
+.pv-lead { max-width: 640px; margin: 0; color: var(--pv-muted); font-size: 17px; line-height: 1.55; }
+.pv-button { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 18px; border-radius: 10px; color: #fff; background: var(--pv-navy); font-weight: 600; text-decoration: none; }
+.pv-button:hover { background: #2c4c6e; }
+.pv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.pv-card { display: grid; align-content: start; gap: 10px; padding: 24px; border: 1px solid var(--pv-line); border-radius: 16px; background: #fff; color: inherit; text-decoration: none; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.pv-card:hover { transform: translateY(-2px); border-color: var(--pv-green); box-shadow: 0 18px 40px rgba(17,34,54,.1); }
+.pv-card-label { justify-self: start; padding: 4px 10px; border-radius: 999px; color: var(--pv-deep); background: var(--pv-green); font-size: 12px; font-weight: 700; }
+.pv-card b { color: var(--pv-navy); font-size: 21px; letter-spacing: -.01em; }
+.pv-card p { margin: 0; color: var(--pv-muted); font-size: 15px; line-height: 1.55; }
+.pv-card ul { display: grid; gap: 6px; margin: 4px 0 0; padding-left: 18px; color: #2b3a4d; font-size: 14px; }
+.pv-card-go { margin-top: 8px; color: var(--pv-navy); font-weight: 700; }
+.pv-section { margin-top: 44px; }
+.pv-section h2 { margin: 0 0 6px; color: var(--pv-navy); font-size: 22px; font-weight: 650; }
+.pv-note { max-width: 680px; margin: 0 0 18px; color: var(--pv-muted); font-size: 15px; line-height: 1.55; }
+.pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.pv-grid-small { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.pv-asset { display: grid; overflow: hidden; margin: 0; border: 1px solid var(--pv-line); border-radius: 14px; background: #fff; }
+.pv-asset > img { width: 100%; height: auto; display: block; }
+.pv-asset-wide { max-width: 720px; }
+.pv-swatch { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 3; background: #fff; }
+.pv-swatch img { position: absolute; inset: 22px; width: calc(100% - 44px); height: calc(100% - 44px); object-fit: contain; }
+.pv-swatch-dark { background: var(--pv-navy); }
+.pv-swatch-check { aspect-ratio: 1; background: repeating-conic-gradient(#eef1f5 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
+.pv-swatch .pv-icon { inset: 0; width: auto; height: auto; max-width: 96px; max-height: 96px; margin: auto; }
+.pv-asset figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 12px 14px; border-top: 1px solid var(--pv-line); font-size: 13.5px; }
+.pv-asset figcaption b { color: #15202e; font-weight: 600; }
+.pv-asset figcaption span { display: inline-flex; gap: 10px; color: var(--pv-muted); }
+.pv-asset figcaption a { color: var(--pv-navy); font-weight: 700; }
+.pv-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.pv-colour { display: grid; gap: 4px; }
+.pv-colour span { display: flex; align-items: flex-end; height: 110px; padding: 12px; border: 1px solid var(--pv-line); border-radius: 12px; font: 700 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pv-colour b { margin-top: 6px; color: #15202e; }
+.pv-colour small { color: var(--pv-muted); font-size: 13px; line-height: 1.45; }
+.pv-type { padding: 24px; border: 1px solid var(--pv-line); border-radius: 14px; background: #fff; }
+.pv-type-sample { margin: 0 0 12px; color: var(--pv-navy); font-size: clamp(26px, 4vw, 40px); font-weight: 650; letter-spacing: -.02em; }

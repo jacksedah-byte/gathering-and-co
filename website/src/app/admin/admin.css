@@ -868,3 +868,12 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 @media (max-width: 1100px) {
   .cms-mobile-save { position: sticky; bottom: 10px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid var(--c-line); border-radius: 12px; background: rgba(255,255,255,.96); box-shadow: var(--c-shadow-lg); font-size: 13px; font-weight: 600; color: var(--c-muted); }
 }
+
+/* CMS preview bar (preview deployment only) */
+.cms-demo-loading { display: grid; min-height: 100svh; place-items: center; color: #5f6e80; font-family: "Host Grotesk", system-ui, sans-serif; }
+.cms-demo-bar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); color: #112236; background: #33cc7a; font: 500 13px/1.4 "Host Grotesk", system-ui, sans-serif; }
+.cms-demo-bar span { flex: 1 1 320px; }
+.cms-demo-bar label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.cms-demo-bar select { min-height: 30px; padding: 0 8px; border: 1px solid rgba(17,34,54,.3); border-radius: 7px; background: #fff; font: inherit; }
+.cms-demo-bar a { color: #112236; font-weight: 700; }
+.cms-demo-bar ~ .cms-app .cms-sidebar { top: 0; }
