@@ -80,7 +80,7 @@ export default function PageFrame({ section, title, description, children, pageK
   return <div className={`reference-site reference-subpage reference-subpage-${pageKey.split("/")[0]}`}>
     <SiteHeader />
     {notice}
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="reference-hero reference-subpage-hero" aria-labelledby="page-title">
         <div className="reference-hero-photo" role="img" aria-label={realPhoto ? heroImageAlt || `Photograph for ${section}` : "Illustrative gathering photograph; not a company project image"} style={{ backgroundImage: `url("${heroPhoto || heroImage || heroImageFor(pageKey)}")` }} />
         <div className="reference-hero-shade" />

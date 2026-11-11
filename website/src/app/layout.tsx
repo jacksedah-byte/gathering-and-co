@@ -74,6 +74,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <a className="skip-link" href="#main-content">Skip to content</a>
         <OrganizationData />
         <CmsRuntimeProvider>
           <CmsDesignProvider>{children}</CmsDesignProvider>

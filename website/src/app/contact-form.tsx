@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -108,5 +109,6 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
     <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
     {error && <p className="form-error" role="alert">{error}</p>}
     <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : form.submitLabel} <span aria-hidden="true">↗</span></button>
+    <p className="form-reassurance">We aim to reply within two working days. See how we handle your information in our <Link href="/privacy-policy">privacy notice</Link>.</p>
   </form>;
 }

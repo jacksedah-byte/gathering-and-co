@@ -76,9 +76,9 @@ export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
   logoImageUrl: "",
   faviconUrl: "",
   navigation: [
-    { label: "Home", href: "/" },
     { label: "What We Do", href: "/what-we-do" },
     { label: "Experiences & Work", href: "/experiences" },
+    { label: "Events", href: "/events" },
     { label: "Our Platforms", href: "/platforms" },
     { label: "Our Story", href: "/our-story" },
     { label: "Our Team", href: "/our-team" },

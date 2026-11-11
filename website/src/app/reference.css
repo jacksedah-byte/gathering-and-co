@@ -91,7 +91,7 @@ body { color: var(--ref-ink); background: var(--ref-paper); font-family: var(--r
 .reference-section-head { max-width: 920px; margin: 0 0 55px; }
 .reference-section-head .reference-kicker { color: var(--ref-muted); }
 .reference-section-head h2, .insight-copy h2, .faq-section-head h2 { margin: 0 0 21px; font: 700 clamp(46px, 6vw, 78px)/.98 var(--ref-font); letter-spacing: 0; }
-.reference-section-head h2 em, .insight-copy h2 em, .faq-section-head h2 em { color: var(--ref-green); font-style: normal; }
+.reference-section-head h2 em, .insight-copy h2 em, .faq-section-head h2 em { color: #1a8f52; font-style: normal; }
 .reference-section-lead { max-width: 610px; margin: 0; color: var(--ref-muted); font-size: 18px; line-height: 1.5; }
 .experience-section .reference-section-head h2 em { color: var(--ref-blue); }
 .experience-section .reference-section-lead { color: rgba(250,245,240,.77); }
@@ -265,7 +265,7 @@ body { color: var(--ref-ink); background: var(--ref-paper); font-family: var(--r
 .reference-subpage .route-hero .reference-kicker { color: var(--ref-blue); }
 .reference-subpage .route-body .eyebrow, .reference-subpage .route-body .reference-kicker { font: 700 12px/1.3 var(--ref-font); letter-spacing: 0; }
 .reference-subpage .route-body h2 { font-family: var(--ref-font); font-weight: 700; letter-spacing: 0; }
-.reference-subpage .route-body h2 em, .reference-subpage .route-body h3 em { color: #2a9b5b; font-style: normal; }
+.reference-subpage .route-body h2 em, .reference-subpage .route-body h3 em { color: #1a8f52; font-style: normal; }
 .reference-subpage .route-large-copy { color: var(--ref-ink); font: 500 clamp(28px, 3.2vw, 46px)/1.16 var(--ref-font); }
 .reference-subpage .route-intro-grid, .reference-subpage .story-opening, .reference-subpage .experience-intro, .reference-subpage .team-intro, .reference-subpage .insights-intro { gap: clamp(38px, 7vw, 100px); padding: 5px 0 76px; }
 .reference-subpage .route-intro-grid > div > h2, .reference-subpage .contact-routes h2 { color: var(--ref-ink); font: 700 30px/1.13 var(--ref-font); }
@@ -292,7 +292,7 @@ body { color: var(--ref-ink); background: var(--ref-paper); font-family: var(--r
 .reference-subpage .process-row p { color: var(--ref-muted); font: 400 14px/1.5 var(--ref-font); }
 .reference-subpage .story-ambition, .reference-subpage .empty-editorial { border-radius: 24px; background: var(--ref-paper-deep); }
 .reference-subpage .story-ambition h2, .reference-subpage .collaborator-section h2, .reference-subpage .empty-editorial h2 { color: var(--ref-ink); font: 700 clamp(40px, 5vw, 62px)/.98 var(--ref-font); }
-.reference-subpage .story-ambition h2 em, .reference-subpage .collaborator-section h2 em, .reference-subpage .empty-editorial h2 em { color: #2e9a5c; }
+.reference-subpage .story-ambition h2 em, .reference-subpage .collaborator-section h2 em, .reference-subpage .empty-editorial h2 em { color: #1a8f52; }
 .reference-subpage .story-ambition > p:not(.eyebrow), .reference-subpage .collaborator-section > div > p:not(.eyebrow), .reference-subpage .empty-editorial > p:not(.eyebrow) { color: var(--ref-muted); font: 400 16px/1.6 var(--ref-font); }
 .reference-subpage .platform-editorial-list { border-color: rgba(27,20,17,.22); }
 .reference-subpage .platform-feature { grid-template-columns: 56px minmax(0, 1fr) minmax(220px, .7fr); gap: 28px; border-color: rgba(27,20,17,.2); }
@@ -353,7 +353,7 @@ body { color: var(--ref-ink); background: var(--ref-paper); font-family: var(--r
 .subpage-visuals-heading { display: flex; justify-content: space-between; align-items: end; gap: 35px; margin-bottom: 24px; }
 .subpage-visuals-heading .reference-kicker { color: #278b53; }
 .subpage-visuals-heading h2 { margin: 0; max-width: 700px; color: var(--ref-ink); font: 700 clamp(31px, 4vw, 52px)/1 var(--ref-font); }
-.subpage-visuals-heading h2 em { color: #2a9b5b; font-style: normal; }
+.subpage-visuals-heading h2 em { color: #1a8f52; font-style: normal; }
 .subpage-visuals-heading > p { max-width: 360px; margin: 0; color: var(--ref-muted); font: 400 14px/1.5 var(--ref-font); }
 .subpage-media-grid { display: grid; grid-template-columns: 1.1fr .9fr; grid-template-rows: 245px 245px; gap: 15px; }
 .subpage-photo { position: relative; min-width: 0; min-height: 0; margin: 0; overflow: hidden; border-radius: 18px; background: var(--ref-paper-deep); }

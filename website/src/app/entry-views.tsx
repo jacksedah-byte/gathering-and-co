@@ -5,6 +5,7 @@ import { mediaUrl, refList, str, strings, type MediaInfo, type PublicEntry } fro
 import { CmsImage, eventDateParts, formatDate, formatEventWhen, initials, JsonLd, RichText } from "./cms-render";
 import GalleryGrid, { type GalleryPhoto } from "./gallery-grid";
 import RegistrationPanel from "./registration-panel";
+import { siteUrl } from "./site-url";
 
 export type Bundle = { refs: Record<string, PublicEntry>; media: Record<string, MediaInfo> };
 
@@ -104,7 +105,35 @@ export function ArticleView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
   const d = entry.data;
   const author = refList(bundle, d.author)[0];
   const tags = strings(d.tags);
+  const url = `${siteUrl()}/insights/${entry.slug}`;
+  const image = mediaUrl(bundle.media, d.coverImage);
+  const published = typeof d.publishedOn === "string" && d.publishedOn ? d.publishedOn : entry.publishedAt ? new Date(entry.publishedAt).toISOString() : undefined;
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: entry.title,
+      description: str(d.excerpt) || str(d.seoDescription) || undefined,
+      image: image ? [image] : undefined,
+      datePublished: published,
+      dateModified: new Date(entry.updatedAt).toISOString(),
+      author: author ? { "@type": "Person", name: author.title } : { "@type": "Organization", name: "The Gathering & Co." },
+      publisher: { "@type": "Organization", name: "The Gathering & Co.", url: siteUrl() },
+      mainEntityOfPage: url,
+      keywords: tags.length ? tags.join(", ") : undefined,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: siteUrl() },
+        { "@type": "ListItem", position: 2, name: "Insights", item: `${siteUrl()}/insights` },
+        { "@type": "ListItem", position: 3, name: entry.title, item: url },
+      ],
+    },
+  ];
   return <article className="cms-article">
+    <JsonLd data={jsonLd} />
     <header className="cms-article-meta">
       <span>{str(d.category)}</span>
       <span>{formatDate(d.publishedOn)}</span>
