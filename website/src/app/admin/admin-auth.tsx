@@ -147,17 +147,9 @@ export function CmsSignInScreen() {
               {authError}
             </p>
           )}
-          <p>
-            Continue with an approved email address. WorkOS handles the secure sign-in;
-            Convex checks your verified email against the CMS access list.
-          </p>
           <a className="cms-auth-button" href="/sign-in?returnTo=/admin">
             Continue with WorkOS <span aria-hidden="true">↗</span>
           </a>
-          <p className="cms-auth-small">
-            Email verification, passkeys, SSO and multi-factor sign-in are supported by
-            your WorkOS AuthKit configuration.
-          </p>
           <div className="cms-auth-divider">
             <span>Need access?</span>
           </div>
