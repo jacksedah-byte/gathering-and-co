@@ -52,20 +52,32 @@ export const viewport: Viewport = {
 async function OrganizationData() {
   const config = await getSiteConfig();
   const url = siteUrl();
+  const location = config?.location || "Nairobi, Kenya";
+  const [locality] = location.split(",").map((part) => part.trim());
   return <JsonLd data={{
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": "ProfessionalService",
+    "@id": `${url}/#organization`,
     name: config?.companyName || "The Gathering & Co.",
     legalName: config?.organizationLegalName || "The Gathering & Co.",
+    description: "Event strategy, conferences and convenings, event management and production, brand experiences, partnerships and event communications, based in Nairobi, Kenya.",
     url,
     logo: config?.logoUrl || `${url}/icon.png`,
+    image: `${url}/brand/og-image.png`,
     email: contactEmails(config).general,
     contactPoint: [
-      { "@type": "ContactPoint", contactType: "customer service", email: contactEmails(config).general, areaServed: "KE", availableLanguage: ["English"] },
+      { "@type": "ContactPoint", contactType: "customer service", email: contactEmails(config).general, telephone: config?.phone || undefined, areaServed: "KE", availableLanguage: ["English"] },
       { "@type": "ContactPoint", contactType: "partnerships", email: contactEmails(config).partnerships, areaServed: "KE", availableLanguage: ["English"] },
     ],
     telephone: config?.phone || undefined,
-    address: config?.location ? { "@type": "PostalAddress", addressLocality: config.location } : undefined,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: config?.streetAddress || undefined,
+      addressLocality: locality || "Nairobi",
+      addressCountry: "KE",
+    },
+    areaServed: [{ "@type": "Country", name: "Kenya" }, { "@type": "Place", name: "East Africa" }],
+    knowsAbout: ["Event strategy", "Conferences", "Convenings", "Event management", "Event production", "Brand experiences", "Sponsorship", "Event communications"],
     sameAs: (config?.socials ?? []).map((social) => social.href).filter((href) => href.startsWith("https://")),
   }} />;
 }

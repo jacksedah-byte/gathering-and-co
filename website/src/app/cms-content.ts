@@ -236,6 +236,11 @@ export type CmsSiteSettings = {
   tagline: string;
   email: string;
   partnershipsEmail: string;
+  /** International format, e.g. +254 7xx xxx xxx. Shows the WhatsApp button when set. */
+  whatsappNumber: string;
+  /** A calendar booking page (Calendly, Cal.com, Google). Shows "Book a call" when set. */
+  bookingUrl: string;
+  streetAddress: string;
   phone: string;
   location: string;
   hours: string;
@@ -255,6 +260,9 @@ export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
   tagline: "Good things happen when people come together.",
   email: "info@thegatheringandco.online",
   partnershipsEmail: "partnerships@thegatheringandco.online",
+  whatsappNumber: "",
+  bookingUrl: "",
+  streetAddress: "",
   phone: "",
   location: "Nairobi, Kenya",
   hours: "Monday–Friday · 09:00–17:00 EAT",

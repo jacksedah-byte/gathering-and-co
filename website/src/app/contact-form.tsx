@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
 import { useMutation } from "convex/react";
+import { useRouter } from "next/navigation";
 import { api } from "../../convex/_generated/api";
 import { isConvexConfigured } from "./cms-runtime-provider";
 import { DEFAULT_FORMS, type FormDef, type FormFieldDef } from "../../convex/formDefaults";
@@ -37,6 +38,7 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
   const [error, setError] = useState("");
   const [opportunity, setOpportunity] = useState("");
   const createEnquiry = useMutation(api.cms.createEnquiry);
+  const router = useRouter();
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get("opportunity");
@@ -89,7 +91,11 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
         utmCampaign: attribution.utmCampaign,
         website: optional("website"),
       });
+      try {
+        sessionStorage.setItem("enquiry-success", JSON.stringify({ title: form.successTitle, message: form.successMessage }));
+      } catch { /* storage unavailable; the thank-you page has its own wording */ }
       setSubmitted(true);
+      router.push(`/thank-you?type=${kind}`);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message.replace(/^.*Uncaught Error: /, "").split("\n")[0] : "Unable to send your enquiry. Please try again.");
     } finally {

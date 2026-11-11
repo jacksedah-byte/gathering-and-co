@@ -30,6 +30,7 @@ export const DEFAULT_FOOTER_COLUMNS = [
       { label: "Gallery", href: "/gallery" },
       { label: "Press", href: "/press" },
       { label: "Downloads", href: "/resources" },
+      { label: "Media Kit", href: "/media-kit" },
       { label: "FAQs", href: "/faqs" },
     ],
   },

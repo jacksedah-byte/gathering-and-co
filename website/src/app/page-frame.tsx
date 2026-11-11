@@ -9,6 +9,7 @@ import { useCmsPage } from "./use-cms-page";
 import CmsPageBuilder from "./cms-page-builder";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
+import { BookCallLink } from "./contact-links";
 
 export type PageFrameProps = {
   section: string;
@@ -24,6 +25,8 @@ export type PageFrameProps = {
   hideVisuals?: boolean;
   /** Small banner above the hero, e.g. for draft previews. */
   notice?: ReactNode;
+  /** Leave out the hero buttons, e.g. on the thank-you page. */
+  hideActions?: boolean;
 };
 
 const visualAssets = [
@@ -52,7 +55,7 @@ function assetIndexFor(pageKey: string) {
   return [...pageKey].reduce((total, character) => total + character.charCodeAt(0), 0) % visualAssets.length;
 }
 
-export default function PageFrame({ section, title, description, children, pageKey, heroImage, heroImageAlt, hideVisuals, notice }: PageFrameProps) {
+export default function PageFrame({ section, title, description, children, pageKey, heroImage, heroImageAlt, hideVisuals, notice, hideActions }: PageFrameProps) {
   const cmsPage = useCmsPage(pageKey);
   const isPublished = cmsPage?.status === "Published";
   const publishedPage = isPublished ? cmsPage : undefined;
@@ -88,10 +91,11 @@ export default function PageFrame({ section, title, description, children, pageK
           <p className="reference-kicker"><span className="live-dot" /> {publishedPage?.heroEyebrow || `${section} · The Gathering & Co.`}</p>
           <h1 id="page-title">{pageTitle}</h1>
           <p className="reference-lead">{pageDescription}</p>
-                <div className="reference-actions">
+                {!hideActions && <div className="reference-actions">
                   <Link className="reference-pill" href={primaryActionUrl}>{publishedPage?.primaryActionLabel || "Start a project"} <span aria-hidden="true">↗</span></Link>
+                  <BookCallLink />
                   <Link className="reference-text-link" href={secondaryActionUrl}>{publishedPage?.secondaryActionLabel || "Ask us a question"} <span aria-hidden="true">↗</span></Link>
-                </div>
+                </div>}
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
         </div>
         <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedPage?.heroCaptionOne ?? "Every gathering begins with a reason."}</span></div>

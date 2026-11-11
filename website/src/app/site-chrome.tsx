@@ -10,6 +10,8 @@ import { isConvexConfigured } from "./cms-runtime-provider";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
+import { WhatsAppButton } from "./contact-links";
+import { whatsappHref } from "./contact-hrefs";
 
 const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
 
@@ -180,6 +182,7 @@ export function SiteFooter() {
           {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
           {settings.partnershipsEmail && <a href={`mailto:${settings.partnershipsEmail}`}>{settings.partnershipsEmail}</a>}
           {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
+          {settings.whatsappNumber && whatsappHref(settings.whatsappNumber) && <a href={whatsappHref(settings.whatsappNumber)} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
           {!settings.email && !settings.phone && <Link href="/contact">Send an enquiry</Link>}
           {socials.length > 0 && (
             <div className="footer-socials" aria-label="Social links">
@@ -211,10 +214,12 @@ export function SiteFooter() {
       <div className="footer-legal">
         {safeCmsHref(design.footerPrivacyUrl) && <Link href={safeCmsHref(design.footerPrivacyUrl)}>Privacy</Link>}
         {safeCmsHref(design.footerTermsUrl) && <Link href={safeCmsHref(design.footerTermsUrl)}>Terms</Link>}
+        <Link href="/accessibility">Accessibility</Link>
         {design.showAdminFooterLink && (
           <Link className="footer-cms-link" href="/admin">CMS <span aria-hidden="true">↗</span></Link>
         )}
       </div>
     </div>
+    <WhatsAppButton />
   </footer>;
 }
