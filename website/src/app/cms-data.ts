@@ -141,6 +141,9 @@ export type SiteConfig = {
   email: string | null;
   partnershipsEmail: string | null;
   phone: string | null;
+  whatsappNumber?: string | null;
+  bookingUrl?: string | null;
+  streetAddress?: string | null;
   location: string | null;
   socials: { label: string; href: string }[];
   logoUrl: string | null;

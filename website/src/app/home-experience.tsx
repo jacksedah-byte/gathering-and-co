@@ -9,6 +9,7 @@ import CmsPageBuilder from "./cms-page-builder";
 import PartnersCarousel from "./partners-carousel";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
+import { BookCallLink } from "./contact-links";
 
 const services = [
   { title: "Event Strategy & Concept Development", short: "Find the purpose. Shape the idea.", description: "Turn an objective or early idea into a clear concept, format and audience journey.", capabilities: ["Concept development", "Event positioning and objectives", "Audience and format planning", "Programme architecture", "Creative direction"], href: "/what-we-do/event-strategy", photo: "https://images.unsplash.com/photo-1787767296743-b59cbed3809d?auto=format&fit=crop&w=960&q=80" },
@@ -72,7 +73,7 @@ export default function HomeExperience() {
           <h1 id="hero-title">{publishedHome?.title ?? "Good things happen when people come together."}</h1>
           <p className="reference-lead">{publishedHome?.lead ?? "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room."}</p>
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
-          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"} <span aria-hidden="true">↗</span></Link><Link className="reference-text-link" href={secondaryActionUrl}>{publishedHome?.secondaryActionLabel || "Start a conversation"} <span aria-hidden="true">↗</span></Link></div>
+          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"} <span aria-hidden="true">↗</span></Link><Link className="reference-text-link" href={secondaryActionUrl}>{publishedHome?.secondaryActionLabel || "Start a conversation"} <span aria-hidden="true">↗</span></Link><BookCallLink /></div>
         </div>
         <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionOne ?? "Purpose makes a gathering matter."}</span></div>
         <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionTwo ?? "People make the experience."}</span></div>
@@ -148,7 +149,7 @@ export default function HomeExperience() {
       <section className="reference-cta" id="start">
         <div className="reference-cta-photo" role="img" aria-label="Illustrative image of a gathering in a bright hall" />
         <div className="reference-cta-shade" />
-        <div className="reference-cta-copy"><p className="reference-kicker">Every gathering begins with a reason</p><h2>What are you bringing people together for?</h2><p>Tell us what you are planning, what you want to bring to life or what kind of collaboration you have in mind.</p><Link className="reference-pill" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></div>
+        <div className="reference-cta-copy"><p className="reference-kicker">Every gathering begins with a reason</p><h2>What are you bringing people together for?</h2><p>Tell us what you are planning, what you want to bring to life or what kind of collaboration you have in mind.</p><div className="reference-actions"><Link className="reference-pill" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link><BookCallLink /></div></div>
         <span className="reference-cta-note">ILLUSTRATIVE IMAGE · NOT COMPANY PROJECT PHOTOGRAPHY</span>
       </section>
       </>}

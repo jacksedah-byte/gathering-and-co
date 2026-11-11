@@ -21,6 +21,9 @@ export default function SettingsPanel() {
       tagline: remote.tagline,
       email: remote.email,
       partnershipsEmail: remote.partnershipsEmail ?? DEFAULT_SITE_SETTINGS.partnershipsEmail,
+      whatsappNumber: remote.whatsappNumber ?? "",
+      bookingUrl: remote.bookingUrl ?? "",
+      streetAddress: remote.streetAddress ?? "",
       phone: remote.phone,
       location: remote.location,
       hours: remote.hours,
@@ -126,6 +129,35 @@ export default function SettingsPanel() {
                 onChange={(event) => setSettings({ ...settings, phone: event.target.value })}
                 placeholder="+254 …"
               />
+            </label>
+            <label className="admin-field">
+              WhatsApp number
+              <input
+                inputMode="tel"
+                value={settings.whatsappNumber}
+                onChange={(event) => setSettings({ ...settings, whatsappNumber: event.target.value })}
+                placeholder="+254 7xx xxx xxx"
+              />
+              <small>Shows a WhatsApp chat button on every page. Leave empty to hide it.</small>
+            </label>
+            <label className="admin-field">
+              Call booking link
+              <input
+                type="url"
+                value={settings.bookingUrl}
+                onChange={(event) => setSettings({ ...settings, bookingUrl: event.target.value })}
+                placeholder="https://cal.com/… or https://calendly.com/…"
+              />
+              <small>Adds “Book a call” next to “Start a project”. Leave empty to hide it.</small>
+            </label>
+            <label className="admin-field">
+              Street address
+              <input
+                value={settings.streetAddress}
+                onChange={(event) => setSettings({ ...settings, streetAddress: event.target.value })}
+                placeholder="Building, street, area"
+              />
+              <small>Used for Google business details. Shown on the contact page when set.</small>
             </label>
             <label className="admin-field">
               Opening hours

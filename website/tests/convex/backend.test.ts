@@ -263,9 +263,10 @@ describe("forms, redirects and data requests", () => {
     await expect(owner.mutation(api.forms.saveForm, { ...project.form, fields })).rejects.toThrow(/message/);
     await owner.mutation(api.forms.saveForm, {
       ...project.form,
-      fields: [...project.form.fields, { id: "budget", label: "Budget range", type: "select", required: false, options: ["Under KES 1m", "KES 1m+"] }],
+      fields: [...project.form.fields, { id: "dietary", label: "Catering needs", type: "select", required: false, options: ["None", "Vegetarian options"] }],
     });
     const form = await t.query(api.forms.publicForm, { key: "project" });
+    expect(form?.fields.some((field) => field.id === "dietary")).toBe(true);
     expect(form?.fields.some((field) => field.id === "budget")).toBe(true);
   });
 
