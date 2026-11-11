@@ -6,7 +6,7 @@ export const BUILTIN_DOWNLOADS = [
     description: "Who we are, the six services we offer, how we work and the team behind The Gathering & Co. Two pages, for procurement and partner files.",
     href: "/downloads/the-gathering-and-co-capability-statement.pdf",
     format: "PDF",
-    size: 92973,
+    size: 95989,
     pages: 2,
   },
   {
@@ -15,7 +15,7 @@ export const BUILTIN_DOWNLOADS = [
     description: "Why partner with us, the platforms in development, the ways organisations can partner and how a partnership comes together.",
     href: "/downloads/the-gathering-and-co-sponsorship-prospectus.pdf",
     format: "PDF",
-    size: 179461,
+    size: 179963,
     pages: 4,
   },
 ] as const;
