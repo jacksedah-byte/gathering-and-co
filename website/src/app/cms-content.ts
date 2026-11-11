@@ -1,3 +1,5 @@
+import { DEFAULT_BOOKING_URL } from "../../convex/siteDefaults";
+
 export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs";
 
 export type CmsPageBlockItem = {
@@ -261,7 +263,7 @@ export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
   email: "info@thegatheringandco.online",
   partnershipsEmail: "partnerships@thegatheringandco.online",
   whatsappNumber: "",
-  bookingUrl: "",
+  bookingUrl: DEFAULT_BOOKING_URL,
   streetAddress: "",
   phone: "",
   location: "Nairobi, Kenya",
