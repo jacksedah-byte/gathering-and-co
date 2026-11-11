@@ -263,8 +263,6 @@ function JumpMenu({ onClose, onGo, isOwner }: { onClose: () => void; onGo: (id: 
 }
 
 export function BrandMark() {
-  return <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
-    <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2.4" />
-    <path d="M9 16h14M16 9v14" stroke="#33cc7a" strokeWidth="2.4" strokeLinecap="round" />
-  </svg>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/brand/logo-circle-white-green.svg" alt="" width={30} height={30} />;
 }

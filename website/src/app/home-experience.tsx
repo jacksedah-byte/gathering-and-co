@@ -10,6 +10,7 @@ import PartnersCarousel from "./partners-carousel";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
+import BrandWatermark from "./brand-watermark";
 
 const services = [
   { title: "Event Strategy & Concept Development", short: "Find the purpose. Shape the idea.", description: "Turn an objective or early idea into a clear concept, format and audience journey.", capabilities: ["Concept development", "Event positioning and objectives", "Audience and format planning", "Programme architecture", "Creative direction"], href: "/what-we-do/event-strategy", photo: "https://images.unsplash.com/photo-1787767296743-b59cbed3809d?auto=format&fit=crop&w=960&q=80" },
@@ -82,7 +83,7 @@ export default function HomeExperience() {
       </section>
 
       {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>
-      <section className="reference-sheet purpose-section" id="purpose">
+      <section className="reference-sheet purpose-section has-watermark" id="purpose"><BrandWatermark position="top-right" />
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">01 / A reason to gather</p><h2>Every gathering<br />begins with a <em>reason.</em></h2><p className="reference-section-lead">Some gatherings create opportunities. Others exchange ideas, celebrate progress or address challenges that matter.</p></div>
         <div className="purpose-stage">
           <div className="purpose-stage-label"><span>THE QUESTION</span><span>THE EXPERIENCE</span></div>
@@ -124,7 +125,7 @@ export default function HomeExperience() {
         </div>
       </section>
 
-      <section className="reference-sheet platform-section" id="platforms">
+      <section className="reference-sheet platform-section has-watermark" id="platforms"><BrandWatermark position="left" />
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">05 / Our platforms</p><h2>Gatherings that<br /><em>become something more.</em></h2><p className="reference-section-lead">Original platform concepts, shown with their current development status.</p></div>
         <div className="platform-shelf">{platforms.map((platform, index) => <Link className={`platform-chip platform-chip-${index + 1}`} href={platform.href} key={platform.name}><span className="platform-chip-index">0{index + 1}</span><span className="platform-chip-title">{platform.name}</span><span className="platform-chip-status">{platform.state}</span><span className="platform-chip-arrow" aria-hidden="true">↗</span></Link>)}</div>
       </section>
@@ -141,12 +142,12 @@ export default function HomeExperience() {
         <div className="insight-signup"><p className="reference-kicker">Notes from the room</p><h3>Occasional updates, worth opening.</h3><p>New gatherings, upcoming events and what we&apos;re learning, a few times a year. No spam, and you can leave with one click.</p><a className="reference-text-link" href="#newsletter">Join the list <span aria-hidden="true">↓</span></a></div>
       </section>
 
-      <section className="reference-sheet faq-section" id="questions">
+      <section className="reference-sheet faq-section has-watermark" id="questions"><BrandWatermark position="bottom-left" />
         <div className="faq-section-head"><p className="reference-kicker">09 / Questions, answered plainly</p><h2>Good to know.</h2><p>Still have a question? <Link href="/contact">Start a conversation</Link>.</p></div>
         <div className="faq-list">{faq.map(([question, answer]) => <details className="faq-item" key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div>
       </section>
 
-      <section className="reference-cta" id="start">
+      <section className="reference-cta has-watermark" id="start"><BrandWatermark tone="dark" position="right" />
         <div className="reference-cta-photo" role="img" aria-label="Illustrative image of a gathering in a bright hall" />
         <div className="reference-cta-shade" />
         <div className="reference-cta-copy"><p className="reference-kicker">Every gathering begins with a reason</p><h2>What are you bringing people together for?</h2><p>Tell us what you are planning, what you want to bring to life or what kind of collaboration you have in mind.</p><div className="reference-actions"><Link className="reference-pill" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link><BookCallLink /></div></div>

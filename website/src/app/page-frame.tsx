@@ -10,6 +10,7 @@ import CmsPageBuilder from "./cms-page-builder";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
+import BrandWatermark from "./brand-watermark";
 
 export type PageFrameProps = {
   section: string;
@@ -103,7 +104,8 @@ export default function PageFrame({ section, title, description, children, pageK
         <div className="hero-curves" aria-hidden="true"><i/><i/><i/></div>
         <div className="hero-bottom-label"><span>{publishedPage?.heroBottomLeft ?? "GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER"}</span><span>{publishedPage?.heroBottomRight ?? "NAIROBI / KE"}</span></div>
       </section>
-      <div className={`reference-sheet route-body reference-subpage-body reference-subpage-body-${pageKey.split("/")[0]}`}>
+      <div className={`reference-sheet route-body reference-subpage-body has-watermark reference-subpage-body-${pageKey.split("/")[0]}`}>
+        <BrandWatermark position="top-right" className="page-watermark" />
         {isPublished && cmsPage.replaceDefaultSections ? <CmsPageBuilder sections={cmsPage.sections ?? []} /> : <>
           {paragraphs.length ? <div className="cms-page-body">{paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}</div> : children}
           {hasMedia && <section className="subpage-visuals" aria-label="Photo and video media placeholders">
