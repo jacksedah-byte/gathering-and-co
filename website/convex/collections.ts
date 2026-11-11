@@ -220,8 +220,9 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
           category: "Conferences & Summits",
           role: "Organiser and TEDx licencee (previous individual experience)",
           attribution: "Founder experience",
-          description: "An ideas event demonstrating experience with event planning and speaker coordination.",
+          description: "An ideas event held in collaboration with Riara University, bringing together speakers, students and guests.",
           responsibilities: ["Event concept development", "Speaker coordination", "Programme planning", "Event organisation", "Event-related digital systems"],
+          verifiedOutcomes: ["105 attendees", "In collaboration with Riara University"],
         },
       },
       {
@@ -233,6 +234,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
           attribution: "Founder experience",
           description: "Cultural book launch.",
           responsibilities: [],
+          verifiedOutcomes: ["200+ attendees"],
         },
       },
     ],
