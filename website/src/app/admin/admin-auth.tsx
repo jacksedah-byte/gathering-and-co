@@ -44,12 +44,8 @@ export function CmsSetupScreen() {
     <main className="cms-login-shell">
       <section className="cms-login-editorial">
         <Link className="cms-login-brand" href="/">
-          <span className="admin-brand-mark">TG</span>
-          <span>
-            THE GATHERING
-            <br />
-            <b>& CO.</b>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="cms-login-logo" src="/brand/logo-horizontal-white-green.svg" alt="The Gathering & Co." width={180} height={71} />
         </Link>
         <div>
           <p className="admin-kicker">CONTENT WORKSPACE</p>
@@ -103,12 +99,8 @@ export function CmsSignInScreen() {
     <main className="cms-login-shell">
       <section className="cms-login-editorial">
         <Link className="cms-login-brand" href="/">
-          <span className="admin-brand-mark">TG</span>
-          <span>
-            THE GATHERING
-            <br />
-            <b>& CO.</b>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="cms-login-logo" src="/brand/logo-horizontal-white-green.svg" alt="The Gathering & Co." width={180} height={71} />
         </Link>
         <div>
           <p className="admin-kicker">PRIVATE CONTENT WORKSPACE</p>
@@ -137,9 +129,8 @@ export function CmsSignInScreen() {
       </section>
       <section className="cms-login-panel">
         <div className="cms-auth-card cms-signin-card">
-          <span className="cms-secure-pill">
-            <i /> WORKOS AUTHKIT
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="cms-auth-mark" src="/brand/logo-circle-navy.svg" alt="" aria-hidden="true" width={64} height={64} />
           <p className="admin-kicker">CMS SIGN IN</p>
           <h1>Welcome back.</h1>
           {authError && (

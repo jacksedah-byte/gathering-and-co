@@ -145,7 +145,7 @@ export const DEFAULT_FORMS: Record<FormKey, FormDef> = {
         type: "select",
         required: true,
         width: "half",
-        options: ["Event production", "Programme development", "Communications", "Photography and videography", "Design and creative direction", "Partnerships", "Guest experience", "Facilitation and moderation", "Operations", "Other"],
+        options: ["Event production", "Programme development", "Communications", "Photography and videography", "Design and creative direction", "Partnerships", "Guest experience", "Facilitation and moderation", "Operations", "Volunteer", "Other"],
       },
       { id: "portfolio", builtin: "portfolio", label: "Portfolio or LinkedIn URL", type: "url", required: false, width: "half" },
     ]),

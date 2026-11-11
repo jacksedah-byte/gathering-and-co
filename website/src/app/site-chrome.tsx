@@ -11,6 +11,7 @@ import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
 import { WhatsAppButton } from "./contact-links";
+import BrandWatermark from "./brand-watermark";
 import { whatsappHref } from "./contact-hrefs";
 
 const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
@@ -22,7 +23,6 @@ export function SiteHeader() {
   const settings = useCmsSiteSettings();
   const logoImageUrl = useCmsMediaUrl(design.logoImageUrl);
   const brandText = design.logoText?.trim() || "the gathering&co.";
-  const ampersand = brandText.indexOf("&");
   const navigation = design.navigation.filter((item) => item.label.trim() && safeCmsHref(item.href));
   const announcementHref = safeCmsHref(settings.announcementHref);
   const showAnnouncement =
@@ -49,7 +49,10 @@ export function SiteHeader() {
       </div>
     )}
     <header className="site-header route-header">
-      <Link className="wordmark" href="/" aria-label={`${brandText} home`}><span className={`wordmark-mark${logoImageUrl ? " wordmark-custom-image" : ""}`} aria-hidden="true" style={logoImageUrl ? { backgroundImage: `url("${logoImageUrl}")` } : undefined}>{!logoImageUrl && (design.logoMark ? <span className="wordmark-custom-mark">{design.logoMark}</span> : <><i /><i /><i /><i /></>)}</span><span>{ampersand === -1 ? brandText : <>{brandText.slice(0, ampersand)}<span className="wordmark-amp">&</span>{brandText.slice(ampersand + 1)}</>}</span></Link>
+      <Link className="wordmark wordmark-official" href="/" aria-label={`${brandText} home`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
+      </Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(({ label, href }) => <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>)}</nav>
       <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}>{design.headerActionLabel} <span aria-hidden="true">↗</span></Link>
       <button className="menu-toggle route-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
@@ -130,7 +133,6 @@ export function SiteFooter() {
   const settings = useCmsSiteSettings();
   const logoImageUrl = useCmsMediaUrl(design.logoImageUrl);
   const brandText = design.logoText?.trim() || "the gathering&co.";
-  const ampersand = brandText.indexOf("&");
   const navigation = design.navigation.filter((item) => item.label.trim() && safeCmsHref(item.href));
   const socials = settings.socials.filter((social) => social.label && safeCmsHref(social.href));
   const contactAction = safeCmsHref(design.headerActionUrl) || "/start-a-project";
@@ -140,17 +142,9 @@ export function SiteFooter() {
   return <footer className="route-footer">
     <div className="footer-main">
       <div className="footer-brand">
-        <Link className="footer-wordmark" href="/" aria-label={`${brandText} home`}>
-          {logoImageUrl && (
-            <span
-              className="footer-logo"
-              style={{ backgroundImage: `url("${logoImageUrl}")` }}
-              aria-hidden="true"
-            />
-          )}
-          <span>
-            {ampersand === -1 ? brandText : <>{brandText.slice(0, ampersand)}<span className="footer-amp">&</span>{brandText.slice(ampersand + 1)}</>}
-          </span>
+        <Link className="footer-wordmark footer-wordmark-official" href="/" aria-label={`${brandText} home`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="footer-logo-official" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={300} height={118} loading="lazy" />
         </Link>
         <p className="footer-tagline">{design.footerTagline}</p>
         <Link className="footer-cta" href={contactAction}>
@@ -220,6 +214,7 @@ export function SiteFooter() {
         )}
       </div>
     </div>
+    <BrandWatermark tone="dark" position="bottom-left" className="footer-watermark" />
     <WhatsAppButton />
   </footer>;
 }

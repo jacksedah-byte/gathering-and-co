@@ -877,3 +877,8 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-demo-bar select { min-height: 30px; padding: 0 8px; border: 1px solid rgba(17,34,54,.3); border-radius: 7px; background: #fff; font: inherit; }
 .cms-demo-bar a { color: #112236; font-weight: 700; }
 .cms-demo-bar ~ .cms-app .cms-sidebar { top: 0; }
+
+/* Official logos on the sign-in screen and sidebar */
+.cms-login-logo { display: block; width: auto; height: 72px; }
+.cms-auth-mark { display: block; width: 64px; height: 64px; margin-bottom: 18px; }
+.cms-brand-mark img { display: block; width: 30px; height: 30px; }
