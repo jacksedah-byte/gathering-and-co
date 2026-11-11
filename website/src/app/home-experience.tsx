@@ -63,7 +63,7 @@ export default function HomeExperience() {
 
   return <div className="reference-site">
     <SiteHeader />
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="reference-hero" id="hero" aria-labelledby="hero-title">
         <div className="reference-hero-photo" role="img" aria-label="Illustrative image of an audience gathered for a talk" style={heroPhoto ? { backgroundImage: `url("${heroPhoto}")` } : undefined} />
         <div className="reference-hero-shade" />
@@ -136,8 +136,8 @@ export default function HomeExperience() {
       </section>
 
       <section className="reference-sheet insight-section" id="insights">
-        <div className="insight-copy"><p className="reference-kicker">08 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>The journal will feature approved perspectives, reflections and event documentation. There are no published articles yet.</p><Link className="reference-text-link" href="/insights">Visit Insights <span aria-hidden="true">↗</span></Link></div>
-        <div className="film-placeholder" role="img" aria-label="Placeholder for an approved company event film"><span className="film-play" aria-hidden="true">▶</span><span className="film-label">EVENT FILM SLOT</span><small>Add approved company footage here</small></div>
+        <div className="insight-copy"><p className="reference-kicker">08 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>Perspectives, reflections and notes from the gatherings we help create.</p><Link className="reference-text-link" href="/insights">Visit Insights <span aria-hidden="true">↗</span></Link></div>
+        <div className="insight-signup"><p className="reference-kicker">Notes from the room</p><h3>Occasional updates, worth opening.</h3><p>New gatherings, upcoming events and what we&apos;re learning, a few times a year. No spam, and you can leave with one click.</p><a className="reference-text-link" href="#newsletter">Join the list <span aria-hidden="true">↓</span></a></div>
       </section>
 
       <section className="reference-sheet faq-section" id="questions">

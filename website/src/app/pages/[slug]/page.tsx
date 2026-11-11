@@ -24,7 +24,7 @@ function CmsCreatedPageInner() {
 
   return <>
     <SiteHeader />
-    <main className="route-main">
+    <main id="main-content" tabIndex={-1} className="route-main">
       {content?.status === "Published" ? <>
         <section className={`route-hero ${heroImage ? "route-hero-media" : "route-hero-paper"}`}>
           {heroImage && <div className="cms-page-hero-photo" role="img" aria-label={`${content.title} hero image`} style={{ backgroundImage: `linear-gradient(90deg, rgba(20,35,30,.82), rgba(20,35,30,.22)), url("${heroImage}")` }} />}

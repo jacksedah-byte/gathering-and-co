@@ -266,3 +266,38 @@
 .contact-direct dt { color: var(--ref-muted, #6b6b64); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .contact-direct dd { margin: 2px 0 0; overflow-wrap: anywhere; }
 .contact-direct a { color: var(--ref-navy); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Skip link (keyboard users) */
+.skip-link { position: absolute; left: 16px; top: -80px; z-index: 1000; padding: 12px 16px; border-radius: 10px; color: #fff; background: var(--ref-navy, #1f3954); font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 16px; outline: 3px solid var(--ref-green, #33cc7a); outline-offset: 2px; }
+main:focus { outline: none; }
+
+/* Homepage newsletter card (replaces the empty film slot) */
+.insight-signup { display: grid; align-content: center; gap: 14px; min-height: 320px; padding: clamp(28px, 4vw, 48px); border-radius: 25px; color: var(--ref-paper, #faf5f0); background: linear-gradient(140deg, #1f3954, #142638); position: relative; overflow: hidden; }
+.insight-signup::after { content: ""; position: absolute; right: -60px; bottom: -60px; width: 220px; height: 220px; border: 1px solid rgba(51,204,122,.5); border-radius: 50%; }
+.insight-signup .reference-kicker { color: var(--ref-green, #33cc7a); }
+.insight-signup h3 { margin: 0; max-width: 18ch; color: #fff; font-size: clamp(26px, 3vw, 34px); line-height: 1.1; letter-spacing: -.02em; }
+.insight-signup p { margin: 0; max-width: 46ch; color: rgba(250,245,240,.82); }
+.insight-signup .reference-text-link { color: #fff; }
+
+/* Legal pages */
+.legal-content .legal-updated { margin: 0 0 8px; color: var(--ref-muted, #6b6b64); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.legal-content ul { display: grid; gap: 10px; margin: 12px 0 0; padding-left: 20px; color: var(--ref-muted, #5f6159); font-size: 15px; line-height: 1.6; }
+.legal-content li b { color: var(--ref-ink, #1b1411); }
+.legal-content a { color: var(--ref-navy, #1f3954); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Not found and error pages */
+.not-found-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; margin-top: 8px; }
+.not-found-card { display: grid; gap: 6px; padding: 20px; border: 1px solid rgba(31,57,84,.14); border-radius: 18px; background: #fff; color: var(--ref-ink, #1b1411); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+.not-found-card:hover { border-color: var(--ref-green, #33cc7a); transform: translateY(-2px); }
+.not-found-card b { color: var(--ref-navy, #1f3954); font-size: 18px; }
+.not-found-card span { color: var(--ref-muted, #5f6159); font-size: 14.5px; line-height: 1.5; }
+.not-found-home { margin-top: 28px; }
+.not-found-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.not-found-actions button.reference-pill { border: 0; cursor: pointer; font-family: inherit; }
+.not-found-ref { margin-top: 18px; color: var(--ref-muted, #6b6b64); font-size: 13px; }
+
+.form-reassurance { margin: 14px 0 0; color: var(--ref-muted, #6b6b64); font-size: 13.5px; line-height: 1.5; }
+.form-reassurance a { color: var(--ref-navy, #1f3954); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.reference-subpage .not-found-home { margin-top: 32px; }
+.route-footer a { overflow-wrap: anywhere; }
