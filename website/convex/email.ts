@@ -36,11 +36,17 @@ export function textToHtml(value: string) {
     .join("");
 }
 
+/** Absolute URL of the PNG logo used in email headers (emails cannot show SVG). */
+export function emailLogoUrl() {
+  const base = (process.env.SITE_URL || "https://thegatheringandco.online").replace(/\/$/, "");
+  return `${base}/brand/email-logo.png`;
+}
+
 export function emailLayout(body: string, footer = "") {
   return `<!doctype html><html><body style="margin:0;background:#f4f6f8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif;color:#1b2430">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden" cellspacing="0" cellpadding="0">
-<tr><td style="background:#1f3954;padding:20px 28px;color:#ffffff;font-size:18px;font-weight:bold">the gathering<span style="color:#33cc7a">&amp;</span>co.</td></tr>
+<tr><td style="background:#1f3954;padding:18px 28px"><img src="${emailLogoUrl()}" width="160" alt="The Gathering &amp; Co." style="display:block;width:160px;height:auto;border:0;color:#ffffff;font-size:18px;font-weight:bold"></td></tr>
 <tr><td style="padding:28px;font-size:15px;line-height:1.6">${body}</td></tr>
 ${footer ? `<tr><td style="padding:16px 28px 24px;font-size:12px;line-height:1.5;color:#5b6675;border-top:1px solid #e3e8ee">${footer}</td></tr>` : ""}
 </table></td></tr></table></body></html>`;

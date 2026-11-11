@@ -873,3 +873,5 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-login-logo { display: block; width: auto; height: 72px; }
 .cms-auth-mark { display: block; width: 64px; height: 64px; margin-bottom: 18px; }
 .cms-brand-mark img { display: block; width: 30px; height: 30px; }
+.cms-brand-logo { display: block; width: auto; height: 52px; max-width: 150px; object-fit: contain; }
+.cms-brand-label { align-self: flex-end; margin: 0 0 6px -2px; padding: 2px 7px; border-radius: 999px; color: #1f3954; background: #33cc7a; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; }

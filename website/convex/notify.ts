@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
 import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
+import { emailLayout } from "./email";
 
 /**
  * Optional email alert for new website enquiries, sent through Resend.
@@ -70,12 +71,12 @@ export const newEnquiry = internalAction({
           `<tr><td style="padding:4px 12px 4px 0;color:#666">${key}</td><td style="padding:4px 0">${escapeHtml(value!)}</td></tr>`,
       )
       .join("");
-    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#111">
+    const html = emailLayout(`<div>
 <p style="color:#1f3954;letter-spacing:2px;font-size:12px;margin:0 0 8px">NEW ${label.toUpperCase()}</p>
 <table>${details}</table>
 <p style="white-space:pre-wrap;border-left:3px solid #33cc7a;padding-left:12px">${escapeHtml(enquiry.message)}</p>
 <p style="color:#666;font-size:13px">Reply to this email to respond directly. The full enquiry is in the CMS under Enquiries.</p>
-</div>`;
+</div>`);
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",

@@ -132,8 +132,9 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
       <aside className="cms-sidebar" aria-label="CMS navigation">
         <div className="cms-sidebar-head">
           <Link href="/" className="cms-brand" aria-label="The Gathering & Co. website">
-            <span className="cms-brand-mark" aria-hidden="true"><BrandMark /></span>
-            <span><b>The Gathering</b><small>& Co. · CMS</small></span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="cms-brand-logo" src="/brand/logo-horizontal-white-green.svg" alt="The Gathering & Co." width={132} height={52} />
+            <small className="cms-brand-label">CMS</small>
           </Link>
           <button type="button" className="cms-icon-button cms-nav-close" aria-label="Close menu" onClick={() => setNavOpen(false)}>×</button>
         </div>
