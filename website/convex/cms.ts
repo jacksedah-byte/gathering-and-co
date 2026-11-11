@@ -18,7 +18,7 @@ import {
   scheduleRevalidate,
   type CmsRole,
 } from "./lib";
-import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
+import { DEFAULT_CONTACT_EMAIL, DEFAULT_BOOKING_URL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 
 const recordStatus = v.union(
   v.literal("Published"),
@@ -698,7 +698,7 @@ export const getSiteSettings = query({
       email: settings.email || DEFAULT_CONTACT_EMAIL,
       partnershipsEmail: settings.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
       whatsappNumber: settings.whatsappNumber ?? "",
-      bookingUrl: settings.bookingUrl ?? "",
+      bookingUrl: settings.bookingUrl ?? DEFAULT_BOOKING_URL,
       streetAddress: settings.streetAddress ?? "",
       phone: settings.phone,
       location: settings.location,

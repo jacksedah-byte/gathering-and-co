@@ -15,7 +15,7 @@ import {
   saveSettingsRevision,
   scheduleRevalidate,
 } from "./lib";
-import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
+import { DEFAULT_BOOKING_URL, DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BIN_DAYS = 30;
@@ -76,7 +76,7 @@ export const publicConfig = query({
       partnershipsEmail: site?.partnershipsEmail || DEFAULT_PARTNERSHIPS_EMAIL,
       phone: site?.phone ?? null,
       whatsappNumber: site?.whatsappNumber || null,
-      bookingUrl: site?.bookingUrl || null,
+      bookingUrl: site ? site.bookingUrl ?? DEFAULT_BOOKING_URL : DEFAULT_BOOKING_URL,
       streetAddress: site?.streetAddress || null,
       location: site?.location ?? null,
       socials: site?.socials ?? [],

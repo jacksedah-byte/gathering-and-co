@@ -6,6 +6,7 @@ import ThankYouIntro from "./thank-you-intro";
 import { BUILTIN_DOWNLOADS } from "../builtin-downloads";
 import { contactEmails, getSiteConfig } from "../cms-data";
 import { safeBookingUrl, whatsappHref } from "../contact-hrefs";
+import { DEFAULT_BOOKING_URL } from "../../../convex/siteDefaults";
 
 export const metadata: Metadata = { title: "Thank You | The Gathering & Co.", robots: { index: false, follow: true } };
 
@@ -20,7 +21,7 @@ export default async function ThankYouPage() {
   const site = await getSiteConfig();
   const { general } = contactEmails(site);
   const [capability, prospectus] = BUILTIN_DOWNLOADS;
-  const booking = safeBookingUrl(site?.bookingUrl);
+  const booking = safeBookingUrl(site ? site.bookingUrl : DEFAULT_BOOKING_URL);
   const whatsapp = site?.whatsappNumber ? whatsappHref(site.whatsappNumber) : "";
 
   return <PageFrame pageKey="thank-you" section="Conversation started" variant="forest" title={<>Thank you for<br /><em>reaching out.</em></>} description="Your enquiry has been sent. Here is what happens next, and something to read in the meantime." hideVisuals hideActions>
