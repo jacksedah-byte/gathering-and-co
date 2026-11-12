@@ -53,7 +53,7 @@ export default function SpeakingSection({ appearances, team, copy, booking }: { 
           {str(item.data.topic) && <p className="appearance-topic">“{str(item.data.topic)}”</p>}
           {str(item.data.summary) && <p>{str(item.data.summary)}</p>}
           <p className="appearance-meta">{person && <b>{person.title}</b>}{meta && <span>{meta}</span>}</p>
-          {link && <span className="info-more">View <span aria-hidden="true">↗</span></span>}
+          {link && <span className="info-more">View</span>}
         </>;
         return link
           ? <a className="appearance-card" href={link} target="_blank" rel="noopener noreferrer" key={item.id}>{body}</a>
@@ -69,8 +69,8 @@ export default function SpeakingSection({ appearances, team, copy, booking }: { 
         {booking.items.length > 0 && <ul>{booking.items.map((item) => <li key={item.title}><AnimatedIcon name={item.icon ?? "spark"} />{item.title}</li>)}</ul>}
       </div>
       <div className="speaking-actions">
-        {booking.buttonLabel && booking.buttonUrl && <Link className="button button-light" href={booking.buttonUrl}>{booking.buttonLabel} <span aria-hidden="true">↗</span></Link>}
-        <Link className="text-link icon-trigger" href="/what-we-do/moderation-and-speaking"><AnimatedIcon name="mic" /> About this service <span aria-hidden="true">↗</span></Link>
+        {booking.buttonLabel && booking.buttonUrl && <Link className="button button-light" href={booking.buttonUrl}>{booking.buttonLabel}</Link>}
+        <Link className="text-link icon-trigger" href="/what-we-do/moderation-and-speaking"><AnimatedIcon name="mic" /> About this service</Link>
       </div>
     </div>}
   </section>;

@@ -19,7 +19,7 @@ export default async function InsightsPage() {
     {lead ? <>
       <Link className="cms-article-lead" href={`/insights/${lead.slug}`}>
         {lead.data.coverImage ? <CmsImage className="cms-article-lead-image" media={insights.media} reference={lead.data.coverImage} alt="" priority /> : <span className="cms-article-lead-mark" aria-hidden="true">✳</span>}
-        <div><p className="eyebrow">{str(lead.data.category)} · {formatDate(lead.data.publishedOn)}</p><h2>{lead.title}</h2><p>{str(lead.data.excerpt)}</p><span className="text-link">Read the article <span aria-hidden="true">↗</span></span></div>
+        <div><p className="eyebrow">{str(lead.data.category)} · {formatDate(lead.data.publishedOn)}</p><h2>{lead.title}</h2><p>{str(lead.data.excerpt)}</p><span className="text-link">Read the article</span></div>
       </Link>
       {rest.length > 0 && <div className="cms-card-grid">{rest.map((article) => {
         const author = refList(insights, article.data.author)[0];
@@ -31,7 +31,7 @@ export default async function InsightsPage() {
           <p className="cms-muted">{[formatDate(article.data.publishedOn, "short"), `${readingMinutes(str(article.data.body))} min read`, author?.title].filter(Boolean).join(" · ")}</p>
         </Link>;
       })}</div>}
-    </> : <section className="empty-editorial"><span className="editorial-mark" aria-hidden="true">✳</span><p className="eyebrow">The journal is being prepared</p><h2>Good thoughts take<br />time to <em>gather.</em></h2><p>Published articles will appear here when ready.</p><Link className="text-link" href="/contact">Share a thought with us <span aria-hidden="true">↗</span></Link></section>}
+    </> : <section className="empty-editorial"><span className="editorial-mark" aria-hidden="true">✳</span><p className="eyebrow">The journal is being prepared</p><h2>Good thoughts take<br />time to <em>gather.</em></h2><p>Published articles will appear here when ready.</p><Link className="text-link" href="/contact">Share a thought with us</Link></section>}
     <div className="insight-category-list">{INSIGHT_CATEGORIES.map((category, index) => <div key={category}><span>{String(index + 1).padStart(2, "0")}</span><h2>{category}</h2><span aria-label={`${counts.get(category) ?? 0} articles`}>{counts.get(category) ?? 0}</span></div>)}</div>
   </PageFrame>;
 }

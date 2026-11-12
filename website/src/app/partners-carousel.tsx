@@ -49,8 +49,8 @@ function PartnerMark({
         <small>{partner.description || partner.tier}</small>
       </span>
       {href && (
-        <span className="partner-mark-arrow" aria-hidden="true">
-          ↗
+        <span className="partner-mark-arrow row-button" aria-hidden="true">
+          Visit
         </span>
       )}
     </>
@@ -106,7 +106,7 @@ export default function PartnersCarousel() {
         <div className="partner-section-intro">
           <p>{settings.intro}</p>
           <Link className="reference-text-link" href="/contact">
-            Partner with us <span aria-hidden="true">↗</span>
+            Partner with us
           </Link>
         </div>
       </div>

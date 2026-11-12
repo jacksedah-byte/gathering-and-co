@@ -22,7 +22,7 @@ export function InfoGrid({ eyebrow, title, intro, items, tone = "light", columns
     <div className={`info-grid info-grid-${columns}`}>
       {items.map((item, index) => {
         const number = <span className="info-index">{String(index + 1).padStart(2, "0")}</span>;
-        const body = <>{item.icon ? <div className="info-card-top"><IconBadge name={item.icon} tone={tone === "navy" ? "dark" : "light"} />{number}</div> : number}<h3>{item.title}</h3><p>{item.text}</p>{item.href && <span className="info-more">Read more <span aria-hidden="true">↗</span></span>}</>;
+        const body = <>{item.icon ? <div className="info-card-top"><IconBadge name={item.icon} tone={tone === "navy" ? "dark" : "light"} />{number}</div> : number}<h3>{item.title}</h3><p>{item.text}</p>{item.href && <span className="info-more">Read more</span>}</>;
         return item.href ? <Link className="info-card" href={item.href} key={item.title}>{body}</Link> : <article className="info-card" key={item.title}>{body}</article>;
       })}
     </div>

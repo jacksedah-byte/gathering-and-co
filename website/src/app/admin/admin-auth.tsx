@@ -85,7 +85,7 @@ export function CmsSetupScreen() {
             <code>email</code> and <code>email_verified</code>.
           </p>
           <Link className="reference-text-link" href="/">
-            Return to website <span aria-hidden="true">↗</span>
+            Return to website
           </Link>
         </div>
       </section>
@@ -125,7 +125,7 @@ export function CmsSignInScreen() {
             </p>
           )}
           <a className="cms-auth-button" href="/sign-in?returnTo=/admin">
-            Continue with WorkOS <span aria-hidden="true">↗</span>
+            Continue with WorkOS
           </a>
           <div className="cms-auth-divider">
             <span>Need access?</span>

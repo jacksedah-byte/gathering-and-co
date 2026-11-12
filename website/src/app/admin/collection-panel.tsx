@@ -141,7 +141,7 @@ function CollectionList({ def }: { def: CollectionDef }) {
       title={def.label}
       description={def.description}
       actions={<>
-        {def.listPath && <a className="cms-button cms-button-ghost cms-button-md" href={def.listPath} target="_blank" rel="noopener noreferrer">View on website ↗</a>}
+        {def.listPath && <a className="cms-button cms-button-ghost cms-button-md" href={def.listPath} target="_blank" rel="noopener noreferrer">View on website</a>}
         {editable && <Button variant="primary" icon="+" onClick={() => openItem("new")}>New {def.singular.toLowerCase()}</Button>}
       </>}
     />
@@ -197,7 +197,7 @@ function CollectionList({ def }: { def: CollectionDef }) {
               </>}
               <RowMenu label={row.title} items={[
                 { label: "Edit", onSelect: () => openItem(row.id) },
-                ...(def.routeBase && row.status === "Published" ? [{ label: "View on website ↗", href: `${def.routeBase}/${row.slug}` }] : []),
+                ...(def.routeBase && row.status === "Published" ? [{ label: "View on website", href: `${def.routeBase}/${row.slug}` }] : []),
                 ...(editable ? [{ label: "Duplicate", onSelect: async () => { try { const id = await duplicate({ id: row.id as Id<"entries"> }); toast("Copy created as a draft"); openItem(id); } catch (error) { toast(errorMessage(error), "error"); } } }] : []),
                 ...(editable && !needsApproval && row.status === "Published" ? [{ label: "Unpublish", onSelect: async () => { try { await setStatus({ id: row.id as Id<"entries">, status: "Draft" }); toast("Moved back to drafts"); } catch (error) { toast(errorMessage(error), "error"); } } }] : []),
                 ...(editable && !needsApproval && (row.status === "Draft" || row.status === "Review") ? [{ label: "Publish now", onSelect: async () => { try { await setStatus({ id: row.id as Id<"entries">, status: "Published" }); toast("Published"); } catch (error) { toast(errorMessage(error), "error"); } } }] : []),
@@ -427,7 +427,7 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
             <span>{def.routeBase}/</span>
             <input aria-label="Web address" value={draft.slug} disabled={disabled || editingLiveAsEditor} placeholder={slugify(draft.title) || "web-address"}
               onChange={(event) => { setSlugTouched(true); update({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-") }); }} />
-            {publicUrl && entry?.status === "Published" && <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="cms-slug-open">Open ↗</a>}
+            {publicUrl && entry?.status === "Published" && <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="cms-slug-open">Open</a>}
           </div>}
         </div>
 
@@ -459,7 +459,7 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
           {entry.previewToken ? <>
             <div className="cms-copy-row"><input readOnly value={`${window.location.origin}/preview/${entry.previewToken}`} aria-label="Preview link" onFocus={(event) => event.target.select()} /><Button size="sm" onClick={async () => toast(await copyText(`${window.location.origin}/preview/${entry.previewToken}`) ? "Link copied" : "Copy the link from the box", "info")}>Copy</Button></div>
             <div className="cms-inline-actions">
-              <a className="cms-button cms-button-ghost cms-button-sm" href={`/preview/${entry.previewToken}`} target="_blank" rel="noopener noreferrer">Open ↗</a>
+              <a className="cms-button cms-button-ghost cms-button-sm" href={`/preview/${entry.previewToken}`} target="_blank" rel="noopener noreferrer">Open</a>
               <Button size="sm" variant="ghost" onClick={async () => { try { await createPreview({ id: entry.id, regenerate: true }); toast("New link created. The old one no longer works."); } catch (error) { toast(errorMessage(error), "error"); } }}>New link</Button>
               <Button size="sm" variant="ghost" className="cms-danger-text" onClick={async () => { try { await revokePreview({ id: entry.id }); toast("Preview link turned off"); } catch (error) { toast(errorMessage(error), "error"); } }}>Turn off</Button>
             </div>

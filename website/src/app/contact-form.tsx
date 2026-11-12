@@ -150,7 +150,7 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
     <label className="form-consent"><input type="checkbox" name="consent" required /><span>{form.consentText}</span></label>
     <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
     {error && <p className="form-error" role="alert">{error}</p>}
-    <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : form.submitLabel} <span aria-hidden="true">↗</span></button>
+    <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : form.submitLabel}</button>
     <p className="form-reassurance">{kind === "application" ? "We read every application and reply to everyone. " : "We aim to reply within two working days. "}See how we handle your information in our <Link href="/privacy-policy">privacy notice</Link>.</p>
   </form>;
 }

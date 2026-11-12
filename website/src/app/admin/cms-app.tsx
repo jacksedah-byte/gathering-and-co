@@ -189,14 +189,14 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
           </nav>
           <div className="cms-topbar-actions">
             {role === "Viewer" && <span className="cms-pill cms-pill-grey">View only</span>}
-            <a className="cms-button cms-button-ghost cms-button-sm cms-hide-mobile" href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+            <a className="cms-button cms-button-ghost cms-button-sm cms-hide-mobile" href="/" target="_blank" rel="noopener noreferrer">View website</a>
             <div className="cms-menu">
               <button type="button" className="cms-avatar-button" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
                 <span className="cms-avatar" aria-hidden="true">{initials || "?"}</span><span className="cms-visually-hidden">Account menu</span>
               </button>
               {menuOpen && <div className="cms-menu-panel" role="menu" onKeyDown={(event) => { if (event.key === "Escape") setMenuOpen(false); }}>
                 <div className="cms-menu-who"><b>{userName}</b><small>{viewer.email}</small><small>{role} access</small></div>
-                <a role="menuitem" href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+                <a role="menuitem" href="/" target="_blank" rel="noopener noreferrer">View website</a>
                 <button role="menuitem" type="button" onClick={() => void go("access", null)}>Team & access</button>
                 <button role="menuitem" type="button" onClick={() => void signOut()}>Sign out</button>
               </div>}
