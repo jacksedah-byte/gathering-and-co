@@ -35,7 +35,7 @@ async function RoleDocument({ params }: { params: Promise<{ slug: string }> }) {
     </DocSection>
     <DocSection><RichText text={d.description} /></DocSection>
     <DocSection>
-      <div className="doc-card doc-card-navy"><h3>How to apply</h3><p>Go to thegatheringandco.online/work-with-us and tell us about your experience and availability, or email info@thegatheringandco.online with the role title as the subject. Everyone who works with us agrees to our rules of engagement: thegatheringandco.online/rules-of-engagement.</p></div>
+      <div className="doc-card doc-card-navy"><h3>How to apply</h3><p>Apply online at thegatheringandco.online/opportunities/{item.slug}/apply with your CV, or email info@thegatheringandco.online with the role title as the subject. Everyone who works with us agrees to our rules of engagement: thegatheringandco.online/rules-of-engagement.</p></div>
     </DocSection>
   </DocShell>;
 }

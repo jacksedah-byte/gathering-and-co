@@ -17,6 +17,7 @@ export const CMS_AREAS = [
   "partners",
   "media",
   "enquiries",
+  "applications",
   "registrations",
   "newsletter",
   "forms",

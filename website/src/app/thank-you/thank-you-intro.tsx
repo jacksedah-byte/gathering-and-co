@@ -7,6 +7,7 @@ const LABELS: Record<string, string> = {
   project: "project enquiry",
   partnership: "partnership enquiry",
   collaborator: "note about working with us",
+  application: "application",
 };
 
 /** Shows the CMS success message for the form that was just sent, saved by the form before redirecting. */

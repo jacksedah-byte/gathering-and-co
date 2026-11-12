@@ -884,3 +884,21 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-brand-mark img { display: block; width: 30px; height: 30px; }
 .cms-brand-logo { display: block; width: auto; height: 52px; max-width: 150px; object-fit: contain; }
 .cms-brand-label { align-self: flex-end; margin: 0 0 6px -2px; padding: 2px 7px; border-radius: 999px; color: #1f3954; background: #33cc7a; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; }
+
+/* Applications ------------------------------------------------------------ */
+.cms-opportunity-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.cms-opportunity-tile { display: grid; gap: 3px; padding: 14px 16px; border: 1px solid var(--c-line); border-radius: var(--c-radius); background: var(--c-surface); box-shadow: var(--c-shadow); color: var(--c-text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.cms-opportunity-tile:hover { border-color: var(--c-line-strong); }
+.cms-opportunity-tile:focus-visible { outline: none; box-shadow: var(--c-focus); }
+.cms-opportunity-tile b { overflow: hidden; color: var(--c-ink); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.cms-opportunity-tile strong { color: var(--c-navy); font-size: 20px; }
+.cms-opportunity-tile small { color: var(--c-muted); font-size: 12.5px; }
+.cms-opportunity-tile-active { border-color: var(--c-green); box-shadow: 0 0 0 1px var(--c-green); }
+.cms-rating { display: flex; align-items: center; gap: 2px; min-height: 40px; }
+.cms-star { padding: 2px 3px; border: 0; background: none; color: var(--c-line-strong); font-size: 22px; line-height: 1; cursor: pointer; }
+.cms-star-on { color: var(--c-amber); }
+.cms-star:disabled { cursor: default; }
+.cms-star:focus-visible { outline: none; border-radius: 4px; box-shadow: var(--c-focus); }
+.cms-rating small { margin-left: 8px; }
+.cms-stars { color: var(--c-amber); font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
+.cms-stars span { color: var(--c-line-strong); }

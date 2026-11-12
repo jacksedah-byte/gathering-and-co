@@ -17,6 +17,8 @@ export function OverviewPanel() {
   const { viewer, navigate, canEdit, role } = useCms();
   const overview = useQuery(api.content.overview, {});
   const enquiries = useQuery(api.cms.listEnquiries, {});
+  const applications = useQuery(api.cms.listApplications, {});
+  const freshApplications = (applications ?? []).filter((row) => (row.reviewStage ?? "New") === "New");
   const subscribers = useQuery(api.cms.listSubscribers, {});
   const activity = useQuery(api.cms.listActivity, {});
   const analytics = useQuery(api.site.analyticsSummary, { days: 7 });
@@ -64,7 +66,7 @@ export function OverviewPanel() {
 
     <div className="cms-grid-2">
       <Card title="Needs attention" description="Items waiting for review, and follow-ups due today.">
-        {overview === undefined || enquiries === undefined ? <Skeleton rows={4} /> : overview.review.length === 0 && enquiryStats.due.length === 0 && enquiryStats.fresh.length === 0
+        {overview === undefined || enquiries === undefined ? <Skeleton rows={4} /> : overview.review.length === 0 && enquiryStats.due.length === 0 && enquiryStats.fresh.length === 0 && freshApplications.length === 0
           ? <EmptyState icon="✓" title="All caught up">Nothing is waiting on you.</EmptyState>
           : <ul className="cms-task-list">
             {overview.review.map((item) => <li key={`${item.id}-${item.kind}`}>
@@ -85,6 +87,13 @@ export function OverviewPanel() {
               <button type="button" onClick={() => navigate("enquiries", row._id)}>
                 <StatusPill status="New" />
                 <span><b>{row.name}{row.organisation ? ` · ${row.organisation}` : ""}</b><small>{row.kind} enquiry · {relativeTime(row.createdAt)}</small></span>
+                <i aria-hidden="true">→</i>
+              </button>
+            </li>)}
+            {freshApplications.slice(0, 5).map((row) => <li key={`app-${row._id}`}>
+              <button type="button" onClick={() => navigate("applications", row._id)}>
+                <StatusPill status="New" label="Application" />
+                <span><b>{row.name}</b><small>{row.opportunityTitle ?? row.opportunity} · {relativeTime(row.createdAt)}</small></span>
                 <i aria-hidden="true">→</i>
               </button>
             </li>)}

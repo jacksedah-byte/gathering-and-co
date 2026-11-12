@@ -247,7 +247,7 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
 
 type Draft = { title: string; slug: string; status: EntryStatus; publishAt?: number; unpublishAt?: number; data: EntryData };
 type FieldGroup = NonNullable<FieldDef["group"]>;
-const GROUP_ORDER: FieldGroup[] = ["Content", "Details", "Media", "Registration", "SEO"];
+const GROUP_ORDER: FieldGroup[] = ["Content", "Details", "Media", "Registration", "Applications", "SEO"];
 
 function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | null }) {
   const { openItem, canEdit, role, setDirty, isOwner } = useCms();

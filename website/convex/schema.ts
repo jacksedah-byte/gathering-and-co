@@ -136,6 +136,18 @@ export const enquiryStage = v.union(
   v.literal("Not a fit"),
 );
 
+/** Where an application to an opportunity is in the review. */
+export const applicationStage = v.union(
+  v.literal("New"),
+  v.literal("Reviewing"),
+  v.literal("Shortlisted"),
+  v.literal("Interview"),
+  v.literal("Offer made"),
+  v.literal("Hired"),
+  v.literal("Not progressing"),
+  v.literal("Withdrawn"),
+);
+
 export const formFieldType = v.union(
   v.literal("text"),
   v.literal("email"),
@@ -490,7 +502,7 @@ export default defineSchema({
     updatedBy: v.string(),
   }).index("by_key", ["key"]),
   enquiries: defineTable({
-    kind: v.union(v.literal("project"), v.literal("partnership"), v.literal("collaborator")),
+    kind: v.union(v.literal("project"), v.literal("partnership"), v.literal("collaborator"), v.literal("application")),
     name: v.string(),
     organisation: v.optional(v.string()),
     email: v.string(),
@@ -514,6 +526,11 @@ export default defineSchema({
     estimatedValue: v.optional(v.number()),
     answers: v.optional(v.array(v.object({ label: v.string(), value: v.string() }))),
     opportunity: v.optional(v.string()),
+    /** The opportunity's title when the application was sent. */
+    opportunityTitle: v.optional(v.string()),
+    /** Applications only: where the application is in the review, and the reviewers' score out of 5. */
+    reviewStage: v.optional(applicationStage),
+    rating: v.optional(v.number()),
     sourcePath: v.optional(v.string()),
     utmSource: v.optional(v.string()),
     utmMedium: v.optional(v.string()),
@@ -524,7 +541,8 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_created_at", ["createdAt"])
-    .index("by_email", ["email"]),
+    .index("by_email", ["email"])
+    .index("by_kind", ["kind", "createdAt"]),
 
   /** Files uploaded from a public form but not yet attached to an enquiry; removed after a few hours. */
   enquiryUploads: defineTable({

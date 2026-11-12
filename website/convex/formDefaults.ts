@@ -31,13 +31,14 @@ export type FormDef = {
   fields: FormFieldDef[];
 };
 
-export const FORM_KEYS = ["project", "partnership", "collaborator"] as const;
+export const FORM_KEYS = ["project", "partnership", "collaborator", "application"] as const;
 export type FormKey = (typeof FORM_KEYS)[number];
 
 export const FORM_LABELS: Record<FormKey, string> = {
   project: "Project enquiry (Start a Project, Contact)",
   partnership: "Partnership enquiry (Partnerships)",
   collaborator: "Collaborator enquiry (Work With Us)",
+  application: "Application (every opportunity's Apply page)",
 };
 
 /** Fields every form must keep, so an enquiry can always be answered. */
@@ -152,5 +153,42 @@ export const DEFAULT_FORMS: Record<FormKey, FormDef> = {
       { id: "portfolio", builtin: "portfolio", label: "Portfolio or LinkedIn URL", type: "url", required: false, width: "half" },
       { id: "cv", label: "CV or portfolio file (optional)", type: "file", required: false, width: "half", help: "PDF, Word or image, up to 10 MB." },
     ]),
+  },
+  application: {
+    key: "application",
+    title: "Application",
+    intro: "Tell us about yourself and why this opportunity suits you. It takes about ten minutes.",
+    submitLabel: "Send application",
+    successTitle: "Thank you. Your application has been received.",
+    successMessage: "We read every application properly. We'll be in touch about the next steps, usually within two weeks of the closing date.",
+    consentText: "I agree that The Gathering & Co. can use my information to assess this application and contact me about it. I have read the rules of engagement and the privacy notice.",
+    fields: [
+      { id: "name", builtin: "name", label: "Full name", type: "text", required: true, width: "half" },
+      { id: "email", builtin: "email", label: "Email address", type: "email", required: true, width: "half" },
+      { id: "phone", builtin: "phone", label: "Phone number", type: "tel", required: true, width: "half" },
+      { id: "location", builtin: "location", label: "Where are you based?", type: "text", required: true, width: "half", placeholder: "Town or city" },
+      { id: "portfolio", builtin: "portfolio", label: "LinkedIn or portfolio link (optional)", type: "url", required: false, width: "half" },
+      { id: "timeframe", builtin: "timeframe", label: "When could you start?", type: "text", required: false, width: "half", placeholder: "e.g. immediately, or from March 2027" },
+      {
+        id: "events-experience",
+        label: "Have you worked on events before?",
+        type: "select",
+        required: true,
+        width: "half",
+        options: ["Yes, professionally", "Yes, as a volunteer or student", "Not yet, but I'm keen to learn"],
+      },
+      {
+        id: "heard-about",
+        label: "How did you hear about this opportunity?",
+        type: "select",
+        required: false,
+        width: "half",
+        options: ["Our website", "LinkedIn", "Instagram or other social media", "A friend or colleague", "A university or college", "Another event", "Other"],
+      },
+      { id: "summary", builtin: "summary", label: "Your experience in one or two sentences", type: "text", required: true, width: "full" },
+      { id: "message", builtin: "message", label: "Why are you a good fit for this opportunity?", type: "textarea", required: true, width: "full", help: "Tell us what you have done that is relevant, and what you would bring." },
+      { id: "cv", label: "CV", type: "file", required: true, width: "half", help: "PDF or Word, up to 10 MB." },
+      { id: "cover-letter", label: "Cover letter or samples of work (optional)", type: "file", required: false, width: "half", help: "PDF, Word or image, up to 10 MB." },
+    ],
   },
 };

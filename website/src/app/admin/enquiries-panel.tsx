@@ -29,9 +29,13 @@ import {
 
 export const STAGES = ["New", "Contacted", "Meeting booked", "Proposal sent", "Won", "Lost", "Not a fit"] as const;
 type Stage = (typeof STAGES)[number];
-type Enquiry = Omit<Doc<"enquiries">, "attachments"> & { attachments?: (NonNullable<Doc<"enquiries">["attachments"]>[number] & { url?: string | null })[] };
+export type Enquiry = Omit<Doc<"enquiries">, "attachments"> & { attachments?: (NonNullable<Doc<"enquiries">["attachments"]>[number] & { url?: string | null })[] };
 const CLOSED: Stage[] = ["Won", "Lost", "Not a fit"];
-const KIND_LABEL: Record<Enquiry["kind"], string> = { project: "Project", partnership: "Partnership", collaborator: "Collaborator" };
+const KIND_LABEL: Record<Enquiry["kind"], string> = { project: "Project", partnership: "Partnership", collaborator: "Collaborator", application: "Application" };
+
+/** Review stages for applications to opportunities, in order. */
+export const APPLICATION_STAGES = ["New", "Reviewing", "Shortlisted", "Interview", "Offer made", "Hired", "Not progressing", "Withdrawn"] as const;
+export type ApplicationStage = (typeof APPLICATION_STAGES)[number];
 
 export function stageOf(row: Enquiry): Stage {
   return row.stage ?? (row.status === "Closed" ? "Won" : row.status === "In progress" ? "Contacted" : "New");
@@ -153,10 +157,13 @@ export function EnquiriesPanel() {
   </div>;
 }
 
-function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
+export function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
   const { canEdit, isOwner, openItem, viewer } = useCms();
   const { toast, confirm } = useUi();
-  const editable = canEdit("enquiries");
+  const isApplication = enquiry.kind === "application";
+  const role = enquiry.opportunityTitle ?? enquiry.opportunity?.replace(/-/g, " ") ?? "this opportunity";
+  const noun = isApplication ? "application" : "enquiry";
+  const editable = canEdit(isApplication ? "applications" : "enquiries");
   const timeline = useQuery(api.crm.timeline, { id: enquiry._id });
   const members = useQuery(api.cms.listMembers, {});
   const crmStatus = useQuery(api.crm.status, {});
@@ -169,7 +176,7 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
   const deleteEnquiry = useMutation(api.cms.deleteEnquiry);
   const [note, setNote] = useState("");
   const [tab, setTab] = useState<"details" | "reply">("details");
-  const [subject, setSubject] = useState(`Re: your enquiry to The Gathering & Co.`);
+  const [subject, setSubject] = useState(isApplication ? `Your application for ${role}` : `Re: your enquiry to The Gathering & Co.`);
   const [body, setBody] = useState("");
   const [tagDraft, setTagDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -190,9 +197,12 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
     .replaceAll("{name}", enquiry.name.split(" ")[0])
     .replaceAll("{fullName}", enquiry.name)
     .replaceAll("{organisation}", enquiry.organisation ?? "your organisation")
+    .replaceAll("{role}", role)
     .replaceAll("{sender}", viewer.name?.split(" ")[0] ?? "The Gathering & Co.");
 
-  const details: [string, string | undefined][] = [
+  const details: [string, string | undefined][] = isApplication ? [
+    ["Email", enquiry.email], ["Phone", enquiry.phone], ["Based in", enquiry.location], ["Could start", enquiry.timeframe], ["Portfolio", enquiry.portfolio], ["Experience", enquiry.summary],
+  ] : [
     ["Email", enquiry.email], ["Phone", enquiry.phone], ["Organisation", enquiry.organisation], ["Type of work", enquiry.type], ["Location", enquiry.location],
     ["Timeframe", enquiry.timeframe], ["Audience", enquiry.audience], ["Platform", enquiry.platform], ["Area", enquiry.area], ["Portfolio", enquiry.portfolio],
     ["Opportunity", enquiry.opportunity], ["Summary", enquiry.summary],
@@ -201,18 +211,22 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
   return <div className="cms-enquiry">
     <div className="cms-enquiry-head">
       <div>
-        <p className="cms-kicker">{KIND_LABEL[enquiry.kind]} enquiry · {dateTime(enquiry.createdAt)}</p>
+        <p className="cms-kicker">{isApplication ? `Application · ${role}` : `${KIND_LABEL[enquiry.kind]} enquiry`} · {dateTime(enquiry.createdAt)}</p>
         <p className="cms-enquiry-contact"><a href={`mailto:${enquiry.email}`}>{enquiry.email}</a>{enquiry.phone && <> · <a href={`tel:${enquiry.phone.replace(/\s/g, "")}`}>{enquiry.phone}</a></>}</p>
       </div>
-      <StatusPill status={stageOf(enquiry)} />
+      <StatusPill status={isApplication ? enquiry.reviewStage ?? "New" : stageOf(enquiry)} />
     </div>
 
     <div className="cms-form-grid cms-enquiry-controls">
-      <SelectField label="Stage" half value={stageOf(enquiry)} options={[...STAGES]} disabled={!editable} onChange={(event) => void change({ id: enquiry._id, stage: event.target.value as Stage }, `Moved to ${event.target.value}`)} />
+      {isApplication
+        ? <SelectField label="Review stage" half value={enquiry.reviewStage ?? "New"} options={[...APPLICATION_STAGES]} disabled={!editable} onChange={(event) => void change({ id: enquiry._id, reviewStage: event.target.value as ApplicationStage }, `Moved to ${event.target.value}`)} />
+        : <SelectField label="Stage" half value={stageOf(enquiry)} options={[...STAGES]} disabled={!editable} onChange={(event) => void change({ id: enquiry._id, stage: event.target.value as Stage }, `Moved to ${event.target.value}`)} />}
       <SelectField label="Owner" half value={enquiry.ownerEmail ?? ""} placeholder="Unassigned" options={people} disabled={!editable} onChange={(event) => void change({ id: enquiry._id, ownerEmail: event.target.value || null }, "Owner updated")} />
       <TextField label="Follow up on" half type="date" disabled={!editable} value={enquiry.followUpAt ? new Date(enquiry.followUpAt + 3 * 3600_000).toISOString().slice(0, 10) : ""}
         onChange={(event) => void change({ id: enquiry._id, followUpAt: event.target.value ? Date.parse(`${event.target.value}T09:00:00+03:00`) : null }, event.target.value ? "Follow-up set" : "Follow-up cleared")} />
-      <EstimatedValue enquiry={enquiry} disabled={!editable} onSave={(value) => void change({ id: enquiry._id, estimatedValue: value }, "Value saved")} />
+      {isApplication
+        ? <Rating value={enquiry.rating} disabled={!editable} onChange={(value) => void change({ id: enquiry._id, rating: value }, value ? `Rated ${value} out of 5` : "Rating cleared")} />
+        : <EstimatedValue enquiry={enquiry} disabled={!editable} onSave={(value) => void change({ id: enquiry._id, estimatedValue: value }, "Value saved")} />}
       <div className="cms-field">
         <span className="cms-label">Tags</span>
         <div className="cms-taglist">
@@ -223,9 +237,10 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
       </div>
     </div>
 
-    <Tabs label="Enquiry sections" value={tab} onChange={setTab} tabs={[{ value: "details", label: "Message & history" }, { value: "reply", label: "Reply" }]} />
+    <Tabs label={isApplication ? "Application sections" : "Enquiry sections"} value={tab} onChange={setTab} tabs={[{ value: "details", label: isApplication ? "Application & history" : "Message & history" }, { value: "reply", label: "Reply" }]} />
 
     {tab === "details" ? <>
+      {isApplication && <p className="cms-label">Why they are a good fit</p>}
       <blockquote className="cms-enquiry-message">{enquiry.message}</blockquote>
       <dl className="cms-dl">
         {details.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{label === "Portfolio" && /^https:\/\//.test(value!) ? <a href={value} target="_blank" rel="noopener noreferrer">{value}</a> : value}</dd></div>)}
@@ -255,14 +270,14 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
             </small>
           </div>
         </li>)}
-        <li className="cms-timeline-change"><span className="cms-timeline-dot" aria-hidden="true">↘</span><div><p>Enquiry received</p><small>{dateTime(enquiry.createdAt)}</small></div></li>
+        <li className="cms-timeline-change"><span className="cms-timeline-dot" aria-hidden="true">↘</span><div><p>{isApplication ? "Application received" : "Enquiry received"}</p><small>{dateTime(enquiry.createdAt)}</small></div></li>
       </ol>}
     </> : <div className="cms-reply">
       {crmStatus && !crmStatus.emailConfigured && <Notice tone="info" title="Sending from the CMS isn't switched on yet.">Write your reply here, then use “Open in your email app”. To send directly, add a Resend key in the Convex settings (see the setup guide).</Notice>}
       {templates && templates.length > 0 && <SelectField label="Start from a template" value="" placeholder="Choose a template…" options={templates.map((template) => ({ value: template._id, label: template.name }))}
         onChange={(event) => { const template = templates.find((item) => item._id === event.target.value); if (template) { setSubject(fill(template.subject)); setBody(fill(template.body)); } }} />}
       <TextField label="Subject" value={subject} onChange={(event) => setSubject(event.target.value)} />
-      <TextArea label="Message" rows={10} value={body} onChange={(event) => setBody(event.target.value)} placeholder={`Hi ${enquiry.name.split(" ")[0]},\n\nThank you for getting in touch…`} help="Templates can use {name}, {fullName}, {organisation} and {sender}." />
+      <TextArea label="Message" rows={10} value={body} onChange={(event) => setBody(event.target.value)} placeholder={isApplication ? `Hi ${enquiry.name.split(" ")[0]},\n\nThank you for applying for ${role}…` : `Hi ${enquiry.name.split(" ")[0]},\n\nThank you for getting in touch…`} help="Templates can use {name}, {fullName}, {organisation}, {role} and {sender}." />
       <div className="cms-inline-actions">
         {crmStatus?.emailConfigured && editable && <Button variant="primary" busy={busy === "send"} disabled={!body.trim() || !subject.trim()} onClick={async () => {
           setBusy("send");
@@ -285,11 +300,29 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
 
     {isOwner && <div className="cms-danger-zone">
       <Button variant="ghost" size="sm" className="cms-danger-text" onClick={async () => {
-        if (!(await confirm({ title: `Delete the enquiry from ${enquiry.name}?`, body: "This permanently removes the enquiry and its notes. It can't be undone.", confirmLabel: "Delete permanently", tone: "danger" }))) return;
-        try { await deleteEnquiry({ id: enquiry._id }); toast("Enquiry deleted"); openItem(null); } catch (error) { toast(errorMessage(error), "error"); }
-      }}>Delete enquiry</Button>
+        if (!(await confirm({ title: `Delete the ${noun} from ${enquiry.name}?`, body: `This permanently removes the ${noun}, its files and its notes. It can't be undone.`, confirmLabel: "Delete permanently", tone: "danger" }))) return;
+        try { await deleteEnquiry({ id: enquiry._id }); toast(isApplication ? "Application deleted" : "Enquiry deleted"); openItem(null); } catch (error) { toast(errorMessage(error), "error"); }
+      }}>Delete {noun}</Button>
     </div>}
   </div>;
+}
+
+/** A 1–5 score the reviewers give an application. Click the same star again to clear it. */
+export function Rating({ value, disabled, onChange }: { value?: number; disabled: boolean; onChange: (value: number | null) => void }) {
+  return <div className="cms-field cms-field-half">
+    <span className="cms-label">Rating</span>
+    <div className="cms-rating" role="group" aria-label="Rating out of 5">
+      {[1, 2, 3, 4, 5].map((star) => <button key={star} type="button" disabled={disabled} aria-pressed={Boolean(value && star <= value)} aria-label={`${star} out of 5`}
+        className={value && star <= value ? "cms-star cms-star-on" : "cms-star"} onClick={() => onChange(value === star ? null : star)}>★</button>)}
+      <small className="cms-quiet">{value ? `${value} out of 5` : "Not rated"}</small>
+    </div>
+  </div>;
+}
+
+/** Stars shown on cards and in tables. */
+export function Stars({ value }: { value?: number }) {
+  if (!value) return null;
+  return <span className="cms-stars" aria-label={`Rated ${value} out of 5`}>{"★".repeat(value)}<span aria-hidden="true">{"★".repeat(5 - value)}</span></span>;
 }
 
 function EstimatedValue({ enquiry, disabled, onSave }: { enquiry: Enquiry; disabled: boolean; onSave: (value: number | null) => void }) {
@@ -304,7 +337,7 @@ function TemplateManager() {
   const remove = useMutation(api.crm.deleteTemplate);
   const { canEdit } = useCms();
   const { toast, confirm } = useUi();
-  if (!templates?.length || !canEdit("enquiries")) return null;
+  if (!templates?.length || !(canEdit("enquiries") || canEdit("applications"))) return null;
   return <details className="cms-details">
     <summary>Manage templates ({templates.length})</summary>
     <ul className="cms-simple-list">

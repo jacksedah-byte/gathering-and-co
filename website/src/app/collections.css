@@ -664,3 +664,9 @@ a.info-card:hover { transform: translateY(-2px); border-color: rgba(31,57,84,.35
 .clients-wall-head h2 { margin: 8px 0 0; color: var(--ref-navy); font: 700 clamp(26px, 3vw, 38px)/1.1 var(--ref-font); }
 .clients-wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
 .clients-wall-grid .partner-mark { width: auto; min-width: 0; }
+
+/* Apply page */
+.apply-lead { margin: 10px 0 26px; font-size: clamp(30px, 3.4vw, 46px); line-height: 1.05; letter-spacing: -.02em; }
+.apply-lead em { color: #1a8f52; font-style: normal; }
+.apply-facts { padding: 18px 0; border-top: 1px solid rgba(31, 57, 84, .14); border-bottom: 1px solid rgba(31, 57, 84, .14); }
+.apply-note { margin-top: 18px; }

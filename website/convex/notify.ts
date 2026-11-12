@@ -23,6 +23,7 @@ const KIND_LABEL: Record<string, string> = {
   project: "Project enquiry",
   partnership: "Partnership enquiry",
   collaborator: "Collaborator enquiry",
+  application: "Application",
 };
 
 function escapeHtml(value: string) {
@@ -46,10 +47,10 @@ export const newEnquiry = internalAction({
   },
   handler: async (ctx, enquiry) => {
     // A short acknowledgement to the person who wrote, worded in Page sections.
-    const reply = await ctx.runQuery(internal.content.emailWording, { slug: "email-enquiry-reply" });
+    const reply = await ctx.runQuery(internal.content.emailWording, { slug: enquiry.kind === "application" ? "email-application-reply" : "email-enquiry-reply" });
     if (!reply.hidden && reply.body.trim()) {
       const firstName = enquiry.name.split(/\s+/)[0] ?? enquiry.name;
-      const body = reply.body.replace(/\{name\}/g, firstName);
+      const body = reply.body.replace(/\{name\}/g, firstName).replace(/\{role\}/g, enquiry.type ?? "this opportunity");
       const result = await sendEmail({
         to: [enquiry.email],
         subject: reply.heading || "Thank you for getting in touch",
@@ -78,7 +79,7 @@ export const newEnquiry = internalAction({
       ["Email", enquiry.email],
       ["Organisation", enquiry.organisation],
       ["Phone", enquiry.phone],
-      ["Type", enquiry.type],
+      [enquiry.kind === "application" ? "Applying for" : "Type", enquiry.type],
     ];
     const details = rows
       .filter(([, value]) => value)
@@ -92,7 +93,7 @@ export const newEnquiry = internalAction({
 <table>${details}</table>
 <p style="white-space:pre-wrap;border-left:3px solid #33cc7a;padding-left:12px">${escapeHtml(enquiry.message)}</p>
 ${enquiry.files ? `<p style="color:#1f3954;font-size:14px"><strong>${enquiry.files} ${enquiry.files === 1 ? "file" : "files"} attached.</strong> Open the enquiry in the CMS to download ${enquiry.files === 1 ? "it" : "them"}.</p>` : ""}
-<p style="color:#666;font-size:13px">Reply to this email to respond directly. The full enquiry is in the CMS under Enquiries.</p>
+<p style="color:#666;font-size:13px">Reply to this email to respond directly. The full ${enquiry.kind === "application" ? "application is in the CMS under Applications" : "enquiry is in the CMS under Enquiries"}.</p>
 </div>`);
 
     const response = await fetch("https://api.resend.com/emails", {
@@ -102,7 +103,7 @@ ${enquiry.files ? `<p style="color:#1f3954;font-size:14px"><strong>${enquiry.fil
         from,
         to,
         reply_to: enquiry.email,
-        subject: `${label} from ${enquiry.name}${enquiry.organisation ? ` (${enquiry.organisation})` : ""}`,
+        subject: enquiry.kind === "application" ? `Application from ${enquiry.name}: ${enquiry.type ?? "opportunity"}` : `${label} from ${enquiry.name}${enquiry.organisation ? ` (${enquiry.organisation})` : ""}`,
         html,
       }),
     });
