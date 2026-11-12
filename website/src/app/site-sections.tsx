@@ -58,7 +58,7 @@ export function SectionHeading({ s, fallback }: { s: Section; fallback?: ReactNo
 
 export function SectionButton({ s, className = "button button-light" }: { s: Section; className?: string }) {
   if (!s.buttonLabel || !s.buttonUrl) return null;
-  return <Link className={className} href={s.buttonUrl}>{s.buttonLabel} <span aria-hidden="true">↗</span></Link>;
+  return <Link className={className} href={s.buttonUrl}>{s.buttonLabel}</Link>;
 }
 
 export function paragraphs(text: string) {

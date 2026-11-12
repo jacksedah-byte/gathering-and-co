@@ -902,3 +902,7 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-rating small { margin-left: 8px; }
 .cms-stars { color: var(--c-amber); font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
 .cms-stars span { color: var(--c-line-strong); }
+
+/* The Open button on clickable task rows (replaces the old arrow). */
+.cms-task-list i.cms-row-open { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1.5px solid var(--c-line-strong, #c9cfd6); border-radius: 999px; color: var(--c-ink, #1f3954); background: #fff; font-size: 12px; font-weight: 600; line-height: 1; font-style: normal; white-space: nowrap; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.cms-task-list button:hover i.cms-row-open, .cms-task-list a:hover i.cms-row-open { border-color: #1f3954; background: #1f3954; color: #fff; }

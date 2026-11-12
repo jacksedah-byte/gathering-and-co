@@ -906,7 +906,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                         setShowEditor(true);
                       }}
                     >
-                      {section === "Sponsors & partners carousel" ? "Manage partners ↗" : "Open editor ↗"}
+                      {section === "Sponsors & partners carousel" ? "Manage partners" : "Open editor"}
                     </button>
                   </div>
                 ))}
@@ -941,7 +941,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                     <p className="reference-kicker">{design.logoText || "The Gathering & Co."}</p>
                     <h2>Make room for <em>good things.</em></h2>
                     <p>Purposeful gatherings begin with a reason, and grow through people.</p>
-                    <span>Start a conversation <b>↗</b></span>
+                    <span>Start a conversation</span>
                   </div>
                 </section>
                 <section className="admin-box design-panel">
@@ -1261,7 +1261,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                   <button type="button" aria-pressed={previewViewport === "mobile"} onClick={() => setPreviewViewport("mobile")}>Mobile</button>
                 </div>
                 <button type="button" className="builder-import-layout" onClick={importCurrentLayout}>Import current page content</button>
-                <Link href={previewPath(editing)} target="_blank" rel="noreferrer">Open page ↗</Link>
+                <Link href={previewPath(editing)} target="_blank" rel="noreferrer">Open page</Link>
               </div>
               <div className={`builder-preview-canvas builder-preview-canvas-${previewViewport}`}>
                 <iframe

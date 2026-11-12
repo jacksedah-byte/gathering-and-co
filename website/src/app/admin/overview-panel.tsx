@@ -73,28 +73,28 @@ export function OverviewPanel() {
               <button type="button" onClick={() => isCollectionKey(item.collection) && navigate(item.collection, item.id)}>
                 <StatusPill status="Review" label={item.kind === "Changes" ? "Changes" : "Review"} />
                 <span><b>{item.title}</b><small>{isCollectionKey(item.collection) ? COLLECTIONS[item.collection].singular : item.collection} · {item.updatedBy} · {relativeTime(item.updatedAt)}</small></span>
-                <i aria-hidden="true">→</i>
+                <i className="cms-row-open" aria-hidden="true">Open</i>
               </button>
             </li>)}
             {enquiryStats.due.slice(0, 5).map((row) => <li key={`due-${row._id}`}>
               <button type="button" onClick={() => navigate("enquiries", row._id)}>
                 <StatusPill status="Proposal sent" label="Follow up" />
                 <span><b>{row.name}{row.organisation ? ` · ${row.organisation}` : ""}</b><small>Due {relativeTime(row.followUpAt)}</small></span>
-                <i aria-hidden="true">→</i>
+                <i className="cms-row-open" aria-hidden="true">Open</i>
               </button>
             </li>)}
             {enquiryStats.fresh.slice(0, 5).map((row) => <li key={`new-${row._id}`}>
               <button type="button" onClick={() => navigate("enquiries", row._id)}>
                 <StatusPill status="New" />
                 <span><b>{row.name}{row.organisation ? ` · ${row.organisation}` : ""}</b><small>{row.kind} enquiry · {relativeTime(row.createdAt)}</small></span>
-                <i aria-hidden="true">→</i>
+                <i className="cms-row-open" aria-hidden="true">Open</i>
               </button>
             </li>)}
             {freshApplications.slice(0, 5).map((row) => <li key={`app-${row._id}`}>
               <button type="button" onClick={() => navigate("applications", row._id)}>
                 <StatusPill status="New" label="Application" />
                 <span><b>{row.name}</b><small>{row.opportunityTitle ?? row.opportunity} · {relativeTime(row.createdAt)}</small></span>
-                <i aria-hidden="true">→</i>
+                <i className="cms-row-open" aria-hidden="true">Open</i>
               </button>
             </li>)}
           </ul>}
@@ -117,11 +117,11 @@ export function OverviewPanel() {
           : <ul className="cms-task-list">
             {upcomingEvents.map((event) => <li key={event.id}><button type="button" onClick={() => navigate("registrations", event.id)}>
               <span className="cms-date-chip">{event.startsAt ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" }).format(event.startsAt) : ""}</span>
-              <span><b>{event.title}</b><small>{event.confirmed} registered{event.capacity ? ` of ${event.capacity}` : ""}{event.waitlist ? ` · ${event.waitlist} waiting` : ""}</small></span><i aria-hidden="true">→</i>
+              <span><b>{event.title}</b><small>{event.confirmed} registered{event.capacity ? ` of ${event.capacity}` : ""}{event.waitlist ? ` · ${event.waitlist} waiting` : ""}</small></span><i className="cms-row-open" aria-hidden="true">Open</i>
             </button></li>)}
             {overview.upcoming.map((item) => <li key={`${item.id}-${item.kind}`}><button type="button" onClick={() => isCollectionKey(item.collection) && navigate(item.collection, item.id)}>
               <StatusPill status={item.kind === "publish" ? "Scheduled" : "Archived"} label={item.kind === "publish" ? "Publishes" : "Comes down"} />
-              <span><b>{item.title}</b><small>{dateTime(item.at)}</small></span><i aria-hidden="true">→</i>
+              <span><b>{item.title}</b><small>{dateTime(item.at)}</small></span><i className="cms-row-open" aria-hidden="true">Open</i>
             </button></li>)}
           </ul>}
       </Card>

@@ -18,8 +18,9 @@ export default function NotFound() {
   return <PageFrame pageKey="not-found" section="Page not found" variant="paper" hideVisuals title={<>This page has<br /><em>wandered off.</em></>} description="The link may be old, or the page may have moved. These are good places to pick up from.">
     <section className="not-found-links" aria-label="Places to go next">
       {PLACES.map((place) => <Link className="not-found-card" href={place.href} key={place.href}>
-        <b>{place.label} <span aria-hidden="true">→</span></b>
+        <b>{place.label}</b>
         <span>{place.copy}</span>
+        <span className="row-button" aria-hidden="true">Open</span>
       </Link>)}
     </section>
     <p className="not-found-home"><Link className="reference-pill" href="/">Back to the homepage</Link></p>

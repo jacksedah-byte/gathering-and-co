@@ -22,6 +22,6 @@ export default async function FaqsPage() {
       <nav className="cms-faq-nav" aria-label="FAQ topics">{topics.map((topic) => <a key={topic} href={`#${topic.toLowerCase().replace(/[^a-z]+/g, "-")}`}>{topic}</a>)}</nav>
       <div>{topics.map((topic) => <section key={topic} id={topic.toLowerCase().replace(/[^a-z]+/g, "-")} className="cms-faq-group"><h2>{topic}</h2>{faqs.items.filter((item) => str(item.data.topic) === topic).map((item) => <details key={item.id} className="cms-faq"><summary>{item.title}</summary><p>{str(item.data.answer)}</p></details>)}</section>)}</div>
     </div> : <div className="cms-empty"><p>Questions and answers will appear here.</p></div>}
-    <section className="route-banner"><p className="eyebrow">Still wondering?</p><h2>Ask us<br /><em>directly.</em></h2><Link className="button button-light" href="/contact">Contact us <span aria-hidden="true">↗</span></Link></section>
+    <section className="route-banner"><p className="eyebrow">Still wondering?</p><h2>Ask us<br /><em>directly.</em></h2><Link className="button button-light" href="/contact">Contact us</Link></section>
   </PageFrame>;
 }

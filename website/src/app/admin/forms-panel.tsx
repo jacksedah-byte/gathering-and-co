@@ -127,7 +127,7 @@ function FormEditor({ formKey, form, customised, updatedAt, updatedBy }: { formK
             if (!(await confirm({ title: "Go back to the original questions?", body: "Your customised version is kept in history, so you can restore it from Settings.", confirmLabel: "Reset form", tone: "danger" }))) return;
             try { await reset({ key: formKey }); setDirty(false); toast("Form reset"); } catch (error) { toast(errorMessage(error), "error"); }
           }}>Reset to original</Button>}
-          <a className="cms-button cms-button-ghost cms-button-md cms-block" href={PAGES[formKey]} target="_blank" rel="noopener noreferrer">View live form ↗</a>
+          <a className="cms-button cms-button-ghost cms-button-md cms-block" href={PAGES[formKey]} target="_blank" rel="noopener noreferrer">View live form</a>
         </div>
       </Card>
       <Notice tone="info">Answers to custom questions appear on each enquiry under “Message & history” and in the CSV export.</Notice>

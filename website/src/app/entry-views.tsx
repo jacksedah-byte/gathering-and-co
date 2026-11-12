@@ -55,7 +55,7 @@ function GallerySection({ gallery, bundle }: { gallery?: PublicEntry; bundle: Bu
   const photos = galleryPhotos(gallery, bundle);
   if (!gallery || !photos.length) return null;
   return <section className="cms-gallery-section">
-    <div className="cms-section-heading"><p className="eyebrow">Photo gallery</p><h2>{gallery.title}</h2>{gallery.slug && <Link className="text-link" href={`/gallery/${gallery.slug}`}>View the full gallery <span aria-hidden="true">↗</span></Link>}</div>
+    <div className="cms-section-heading"><p className="eyebrow">Photo gallery</p><h2>{gallery.title}</h2>{gallery.slug && <Link className="text-link" href={`/gallery/${gallery.slug}`}>View the full gallery</Link>}</div>
     <GalleryGrid photos={photos.slice(0, 8)} />
   </section>;
 }
@@ -72,7 +72,7 @@ export function ExperienceView({ entry, bundle }: { entry: PublicEntry; bundle: 
     <EntryPhotos entry={entry} bundle={bundle} />
     <Testimonials items={refList(bundle, d.testimonials)} bundle={bundle} />
     <GallerySection gallery={gallery} bundle={bundle} />
-    <div className="case-study-next"><Link className="text-link" href="/experiences">← All work</Link><Link className="button button-dark" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></div>
+    <div className="case-study-next"><Link className="text-link" href="/experiences">All work</Link><Link className="button button-dark" href="/start-a-project">Start a project</Link></div>
   </>;
 }
 
@@ -102,9 +102,9 @@ export function ServiceView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
       {audiences.length > 0 && <><p className="eyebrow">Who it is for</p><ul className="service-audience-list">{audiences.map((item) => <li key={item}>{item}</li>)}</ul><div className="aside-rule"/></>}
       {str(d.formats) && <><p className="eyebrow">Typical formats</p><p>{str(d.formats)}</p><div className="aside-rule"/></>}
       <p className="eyebrow">How we work</p><p>{speaking ? "We read the brief, meet the organisers and speakers beforehand, prepare the questions or talk, then deliver on the day and share a short summary afterwards if you want one." : "We start with the objective and audience, shape the concept and programme, coordinate people and suppliers, deliver on the day and report on what the gathering achieved."}</p>
-      <Link className="button button-dark" href="/start-a-project">{speaking ? "Book a speaker or moderator" : "Discuss this service"} <span aria-hidden="true">↗</span></Link></aside></div>
+      <Link className="button button-dark" href="/start-a-project">{speaking ? "Book a speaker or moderator" : "Discuss this service"}</Link></aside></div>
     <Testimonials items={refList(bundle, d.testimonials)} bundle={bundle} />
-    <div className="service-next"><span className="eyebrow">Related work</span><p>{speaking ? "See the stages our team has spoken on and moderated." : "See the conferences, forums and launches we have delivered."}</p><Link className="text-link" href={speaking ? "/experiences#speaking" : "/experiences"}>{speaking ? "Our team on stage" : "View our work"} <span aria-hidden="true">↗</span></Link></div>
+    <div className="service-next"><span className="eyebrow">Related work</span><p>{speaking ? "See the stages our team has spoken on and moderated." : "See the conferences, forums and launches we have delivered."}</p><Link className="text-link" href={speaking ? "/experiences#speaking" : "/experiences"}>{speaking ? "Our team on stage" : "View our work"}</Link></div>
   </>;
 }
 
@@ -113,8 +113,8 @@ export function ServiceView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
 export function PlatformView({ entry, bundle }: { entry: PublicEntry; bundle: Bundle }) {
   const d = entry.data;
   return <>
-    <div className="service-detail-layout"><section><span className="route-status">{str(d.state)}</span><p className="eyebrow">{str(d.theme)}</p><p className="route-large-copy">{str(d.description)}</p><RichText text={d.overview} className="service-overview" /><div className="detail-capabilities"><h2>Programme themes</h2>{strings(d.themes).map((theme, index) => <div className="detail-capability" key={theme}><span>{String(index + 1).padStart(2, "0")}</span><p>{theme}</p></div>)}</div></section><aside className="service-detail-aside">{d.image ? <CmsImage className="service-detail-image" media={bundle.media} reference={d.image} alt={mediaAlt(bundle, d.image) ?? ""} /> : null}{str(d.nextEdition) && <><p className="eyebrow">Next edition</p><p>{str(d.nextEdition)}</p><div className="aside-rule"/></>}{str(d.note) && <><p className="eyebrow">Status</p><p>{str(d.note)}</p><div className="aside-rule"/></>}<Link className="button button-dark" href="/partnerships">Partner on this platform <span aria-hidden="true">↗</span></Link></aside></div>
-    <div className="service-next"><Link className="text-link" href="/platforms">← All platforms</Link></div>
+    <div className="service-detail-layout"><section><span className="route-status">{str(d.state)}</span><p className="eyebrow">{str(d.theme)}</p><p className="route-large-copy">{str(d.description)}</p><RichText text={d.overview} className="service-overview" /><div className="detail-capabilities"><h2>Programme themes</h2>{strings(d.themes).map((theme, index) => <div className="detail-capability" key={theme}><span>{String(index + 1).padStart(2, "0")}</span><p>{theme}</p></div>)}</div></section><aside className="service-detail-aside">{d.image ? <CmsImage className="service-detail-image" media={bundle.media} reference={d.image} alt={mediaAlt(bundle, d.image) ?? ""} /> : null}{str(d.nextEdition) && <><p className="eyebrow">Next edition</p><p>{str(d.nextEdition)}</p><div className="aside-rule"/></>}{str(d.note) && <><p className="eyebrow">Status</p><p>{str(d.note)}</p><div className="aside-rule"/></>}<Link className="button button-dark" href="/partnerships">Partner on this platform</Link></aside></div>
+    <div className="service-next"><Link className="text-link" href="/platforms">All platforms</Link></div>
   </>;
 }
 
@@ -167,7 +167,7 @@ export function ArticleView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
     <RichText text={d.body} className="cms-article-body" />
     {tags.length > 0 && <p className="cms-tags">{tags.map((tag) => <span key={tag}>#{tag}</span>)}</p>}
     {author && <aside className="cms-author">{author.data.photo ? <CmsImage className="cms-author-photo" media={bundle.media} reference={author.data.photo} alt="" /> : <span className="cms-testimonial-initials" aria-hidden="true">{initials(author.title)}</span>}<div><b>{author.title}</b><span>{str(author.data.role)}</span></div></aside>}
-    <div className="service-next"><Link className="text-link" href="/insights">← All insights</Link><Link className="button button-dark" href="/contact">Share a thought with us <span aria-hidden="true">↗</span></Link></div>
+    <div className="service-next"><Link className="text-link" href="/insights">All insights</Link><Link className="button button-dark" href="/contact">Share a thought with us</Link></div>
   </article>;
 }
 
@@ -219,18 +219,18 @@ export function EventView({ entry, bundle, preview, now }: { entry: PublicEntry;
         <p className="route-large-copy">{str(d.summary)}</p>
         <RichText text={d.description} />
         {programme.length > 0 && <section className="cms-programme"><h2>Programme</h2><ol>{programme.map((row, index) => <li key={index}><span>{row.time}</span><div><b>{row.title}</b>{row.details && <p>{row.details}</p>}</div></li>)}</ol></section>}
-        {speakers.length > 0 && <section className="cms-speakers"><h2>Speakers</h2><div className="cms-speaker-grid">{speakers.map((speaker) => <article key={speaker.id} className="cms-speaker">{speaker.data.photo ? <CmsImage className="cms-speaker-photo" media={bundle.media} reference={speaker.data.photo} alt={`Portrait of ${speaker.title}`} /> : <span className="cms-speaker-initials" aria-hidden="true">{initials(speaker.title)}</span>}<h3>{speaker.title}</h3><p className="cms-speaker-role">{[str(speaker.data.role), str(speaker.data.organisation)].filter(Boolean).join(", ")}</p>{str(speaker.data.bio) && <p>{str(speaker.data.bio)}</p>}{str(speaker.data.linkedin) && <a className="text-link" href={str(speaker.data.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>}</article>)}</div></section>}
+        {speakers.length > 0 && <section className="cms-speakers"><h2>Speakers</h2><div className="cms-speaker-grid">{speakers.map((speaker) => <article key={speaker.id} className="cms-speaker">{speaker.data.photo ? <CmsImage className="cms-speaker-photo" media={bundle.media} reference={speaker.data.photo} alt={`Portrait of ${speaker.title}`} /> : <span className="cms-speaker-initials" aria-hidden="true">{initials(speaker.title)}</span>}<h3>{speaker.title}</h3><p className="cms-speaker-role">{[str(speaker.data.role), str(speaker.data.organisation)].filter(Boolean).join(", ")}</p>{str(speaker.data.bio) && <p>{str(speaker.data.bio)}</p>}{str(speaker.data.linkedin) && <a className="text-link" href={str(speaker.data.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a>}</article>)}</div></section>}
       </article>
       <aside className="cms-event-aside" id="register">
-        {state === "Past" ? <div className="cms-register-card"><p className="eyebrow">This event has taken place</p><p>Thank you to everyone who came.</p>{gallery && <Link className="button button-dark" href={`/gallery/${gallery.slug}`}>See the photos <span aria-hidden="true">↗</span></Link>}</div>
+        {state === "Past" ? <div className="cms-register-card"><p className="eyebrow">This event has taken place</p><p>Thank you to everyone who came.</p>{gallery && <Link className="button button-dark" href={`/gallery/${gallery.slug}`}>See the photos</Link>}</div>
           : registration === "On this site" ? <RegistrationPanel eventId={entry.id} preview={preview} tickets={eventTicketOptions(d.tickets)} paymentInstructions={str(d.paymentInstructions)} paymentLink={/^https:\/\//.test(str(d.paymentLink)) ? str(d.paymentLink) : ""} />
-            : registration === "External link" && str(d.registrationUrl) ? <div className="cms-register-card"><p className="eyebrow">Registration</p><p>Registration is handled on an external site.</p><a className="button button-dark" href={str(d.registrationUrl)} target="_blank" rel="noopener noreferrer">Register <span aria-hidden="true">↗</span></a></div>
-              : <div className="cms-register-card"><p className="eyebrow">Interested?</p><p>Get in touch to find out more about taking part.</p><Link className="button button-dark" href="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>}
+            : registration === "External link" && str(d.registrationUrl) ? <div className="cms-register-card"><p className="eyebrow">Registration</p><p>Registration is handled on an external site.</p><a className="button button-dark" href={str(d.registrationUrl)} target="_blank" rel="noopener noreferrer">Register</a></div>
+              : <div className="cms-register-card"><p className="eyebrow">Interested?</p><p>Get in touch to find out more about taking part.</p><Link className="button button-dark" href="/contact">Contact us</Link></div>}
       </aside>
     </div>
     <EntryPhotos entry={entry} bundle={bundle} />
     <GallerySection gallery={gallery} bundle={bundle} />
-    <div className="service-next"><Link className="text-link" href="/events">← All events</Link></div>
+    <div className="service-next"><Link className="text-link" href="/events">All events</Link></div>
   </>;
 }
 
@@ -242,7 +242,7 @@ export function GalleryView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
     <div className="cms-gallery-intro">{str(entry.data.description) && <p className="route-large-copy">{str(entry.data.description)}</p>}<p className="cms-muted">{[formatDate(entry.data.date), str(entry.data.location), `${photos.length} photos`].filter(Boolean).join(" · ")}</p></div>
     {photos.length ? <GalleryGrid photos={photos} /> : <p className="route-empty">Photos will appear here soon.</p>}
     <p className="cms-muted cms-gallery-note">If you appear in a photo and would like it removed, <Link href="/contact">let us know</Link>.</p>
-    <div className="service-next"><Link className="text-link" href="/gallery">← All galleries</Link></div>
+    <div className="service-next"><Link className="text-link" href="/gallery">All galleries</Link></div>
   </>;
 }
 
@@ -255,8 +255,8 @@ export function PressView({ entry, bundle }: { entry: PublicEntry; bundle: Bundl
     {d.coverImage ? <CmsImage className="cms-article-cover" media={bundle.media} reference={d.coverImage} alt={mediaAlt(bundle, d.coverImage) ?? ""} /> : null}
     <p className="route-large-copy">{str(d.excerpt)}</p>
     <RichText text={d.body} className="cms-article-body" />
-    {str(d.url) && <p><a className="button button-dark" href={str(d.url)} target="_blank" rel="noopener noreferrer">Read the article <span aria-hidden="true">↗</span></a></p>}
-    <div className="service-next"><Link className="text-link" href="/press">← Press</Link><Link className="button button-dark" href="/contact">Media enquiries <span aria-hidden="true">↗</span></Link></div>
+    {str(d.url) && <p><a className="button button-dark" href={str(d.url)} target="_blank" rel="noopener noreferrer">Read the article</a></p>}
+    <div className="service-next"><Link className="text-link" href="/press">Press</Link><Link className="button button-dark" href="/contact">Media enquiries</Link></div>
   </article>;
 }
 
@@ -279,9 +279,9 @@ export function OpportunityView({ entry, bundle, now }: { entry: PublicEntry; bu
           {str(d.commitment) && <div><dt>Commitment</dt><dd>{str(d.commitment)}</dd></div>}
           {deadline && <div><dt>Apply by</dt><dd>{formatDate(deadline)}</dd></div>}
         </dl>
-        <p><Link className="text-link" href={`/opportunities/${entry.slug}/document`}>Role description (save as PDF) <span aria-hidden="true">↓</span></Link></p>
-        {isUploadedFile(d.document) && <p><a className="text-link" href={fileHref(bundle.media, d.document)} target="_blank" rel="noopener noreferrer">Download the attached document <span aria-hidden="true">↓</span></a></p>}
-        {closed ? <p className="cms-muted">Applications for this opportunity have closed.</p> : <Link className="button button-dark" href={`/opportunities/${entry.slug}/apply`}>Apply now <span aria-hidden="true">↗</span></Link>}
+        <p><Link className="text-link" href={`/opportunities/${entry.slug}/document`}>Role description (save as PDF)</Link></p>
+        {isUploadedFile(d.document) && <p><a className="text-link" href={fileHref(bundle.media, d.document)} target="_blank" rel="noopener noreferrer">Download the attached document</a></p>}
+        {closed ? <p className="cms-muted">Applications for this opportunity have closed.</p> : <Link className="button button-dark" href={`/opportunities/${entry.slug}/apply`}>Apply now</Link>}
       </div>
     </aside>
   </div>;

@@ -20,7 +20,7 @@ export default async function GalleryPage() {
       </Link>;
     })}</div> : <div className="cms-empty"><p>Photo albums from our gatherings are being added. Each project page also has its own photos from the day.</p></div>}
     <section className="cms-list-section"><div className="cms-section-heading"><p className="eyebrow">Browse by project</p><h2>Our gatherings</h2></div>
-      <div className="info-grid info-grid-2">{experiences.items.map((item, index) => <Link className="info-card" key={item.id} href={`/experiences/${item.slug}`}><span className="info-index">{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{str(item.data.description)}</p><span className="info-more">View project and photos <span aria-hidden="true">↗</span></span></Link>)}</div>
+      <div className="info-grid info-grid-2">{experiences.items.map((item, index) => <Link className="info-card" key={item.id} href={`/experiences/${item.slug}`}><span className="info-index">{String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{str(item.data.description)}</p><span className="info-more">View project and photos</span></Link>)}</div>
     </section>
   </PageFrame>;
 }

@@ -52,8 +52,8 @@ async function Content({ params }: Params) {
           {str(d.commitment) && <div><dt>Commitment</dt><dd>{str(d.commitment)}</dd></div>}
           {deadline && <div><dt>Apply by</dt><dd>{formatDate(deadline)}</dd></div>}
         </dl>
-        <p><Link className="text-link" href={`/opportunities/${entry.slug}`}>Read the full description <span aria-hidden="true">↗</span></Link></p>
-        <p><Link className="text-link" href={`/opportunities/${entry.slug}/document`}>Save the role description as a PDF <span aria-hidden="true">↓</span></Link></p>
+        <p><Link className="text-link" href={`/opportunities/${entry.slug}`}>Read the full description</Link></p>
+        <p><Link className="text-link" href={`/opportunities/${entry.slug}/document`}>Save the role description as a PDF</Link></p>
         <p className="cms-muted apply-note">Everyone who works with us agrees to our <Link href="/rules-of-engagement">rules of engagement</Link>. Applying does not create an engagement or employment. We engage people project by project, with scope, dates and fees agreed in writing.</p>
       </div>
       {open
@@ -61,7 +61,7 @@ async function Content({ params }: Params) {
         : <div className="form-response" role="status">
           <h2>Applications have closed.</h2>
           <p>Thank you for your interest. See what else is open, or tell us about your work for future projects.</p>
-          <p><Link className="button button-dark" href="/work-with-us">See open opportunities <span aria-hidden="true">↗</span></Link></p>
+          <p><Link className="button button-dark" href="/work-with-us">See open opportunities</Link></p>
         </div>}
     </div>
   </PageFrame>;
