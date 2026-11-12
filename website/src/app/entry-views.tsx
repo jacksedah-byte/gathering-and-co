@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import PageFrame from "./page-frame";
-import { mediaUrl, refList, str, strings, type MediaInfo, type PublicEntry } from "./cms-data";
+import { fileHref, mediaUrl, refList, str, strings, type MediaInfo, type PublicEntry } from "./cms-data";
 import { CmsImage, eventDateParts, formatDate, formatEventWhen, initials, JsonLd, RichText } from "./cms-render";
 import GalleryGrid, { type GalleryPhoto } from "./gallery-grid";
 import RegistrationPanel from "./registration-panel";
@@ -67,11 +67,23 @@ export function ExperienceView({ entry, bundle }: { entry: PublicEntry; bundle: 
   const outcomes = strings(d.verifiedOutcomes);
   const gallery = refList(bundle, d.gallery)[0];
   return <>
-    <div className="case-study-layout"><article><p className="eyebrow">Overview</p><p className="route-large-copy">{str(d.description)}</p><p>This case study records {str(d.attribution).toLowerCase().includes("founder") ? "Jack's previous individual experience. The Gathering & Co. is not represented as the commissioning or delivery organisation." : "the role described below."}</p><div className="case-study-meta"><div><span>Project role</span><b>{str(d.role)}</b></div><div><span>Attribution</span><b>{str(d.attribution)}</b></div>{str(d.place) && <div><span>Location</span><b>{str(d.place)}</b></div>}{str(d.date) && <div><span>Dates</span><b>{str(d.date)}</b></div>}</div>{outcomes.length > 0 && <div className="case-study-outcomes"><h2>Verified figures</h2>{outcomes.map((outcome) => <span key={outcome}>{outcome}</span>)}</div>}</article><aside className="case-study-aside"><p className="eyebrow">Scope of experience</p>{responsibilities.length ? responsibilities.map((responsibility, index) => <div className="detail-capability" key={responsibility}><span>{String(index + 1).padStart(2, "0")}</span><p>{responsibility}</p></div>) : <p>Additional responsibilities have not been supplied and are not inferred.</p>}<p className="case-study-disclaimer">Role and project details are presented only as provided. No unsupported outcomes or client relationships are claimed.</p></aside></div>
+    <div className="case-study-layout"><article><p className="eyebrow">Overview</p><p className="route-large-copy">{str(d.description)}</p><div className="case-study-meta"><div><span>Our role</span><b>{str(d.role)}</b></div>{str(d.place) && <div><span>Location</span><b>{str(d.place)}</b></div>}{str(d.date) && <div><span>Dates</span><b>{str(d.date)}</b></div>}</div>{outcomes.length > 0 && <div className="case-study-outcomes"><h2>In numbers</h2>{outcomes.map((outcome) => <span key={outcome}>{outcome}</span>)}</div>}</article>{responsibilities.length > 0 && <aside className="case-study-aside"><p className="eyebrow">What we did</p>{responsibilities.map((responsibility, index) => <div className="detail-capability" key={responsibility}><span>{String(index + 1).padStart(2, "0")}</span><p>{responsibility}</p></div>)}</aside>}</div>
+    <EntryPhotos entry={entry} bundle={bundle} />
     <Testimonials items={refList(bundle, d.testimonials)} bundle={bundle} />
     <GallerySection gallery={gallery} bundle={bundle} />
-    <div className="case-study-next"><Link className="text-link" href="/experiences">← All experiences</Link><Link className="button button-dark" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></div>
+    <div className="case-study-next"><Link className="text-link" href="/experiences">← All work</Link><Link className="button button-dark" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></div>
   </>;
+}
+
+/** Photos uploaded straight onto an experience or event in the CMS. */
+function EntryPhotos({ entry, bundle }: { entry: PublicEntry; bundle: Bundle }) {
+  const photos = entry.data.photoConsent === true ? galleryPhotos(entry, bundle) : [];
+  if (!photos.length) return null;
+  return <section className="cms-gallery-section">
+    <div className="cms-section-heading"><p className="eyebrow">Photos</p><h2>From the day</h2></div>
+    <GalleryGrid photos={photos} />
+    <p className="cms-muted cms-gallery-note">If you appear in a photo and would like it removed, <Link href="/contact">let us know</Link>.</p>
+  </section>;
 }
 
 /* Services ------------------------------------------------------------- */
@@ -79,9 +91,9 @@ export function ExperienceView({ entry, bundle }: { entry: PublicEntry; bundle: 
 export function ServiceView({ entry, bundle }: { entry: PublicEntry; bundle: Bundle }) {
   const d = entry.data;
   return <>
-    <div className="service-detail-layout"><section><p className="eyebrow">What this involves</p><p className="route-large-copy">Start with the reason. Shape the gathering around the people, context and outcomes that matter.</p><p className="service-qualification">The scope is agreed around each engagement. Specialist production requirements are coordinated with appropriate partners where needed.</p><div className="detail-capabilities"><h2>Capabilities</h2>{strings(d.scope).map((capability, index) => <div className="detail-capability" key={capability}><span>{String(index + 1).padStart(2, "0")}</span><p>{capability}</p></div>)}</div></section><aside className="service-detail-aside">{d.image ? <CmsImage className="service-detail-image" media={bundle.media} reference={d.image} alt={mediaAlt(bundle, d.image) ?? ""} /> : null}{str(d.formats) && <><p className="eyebrow">Relevant formats</p><p>{str(d.formats)}</p><div className="aside-rule"/></>}<p className="eyebrow">The approach</p><p>Discover the objective, conceptualise the format, design the journey, coordinate the moving parts, produce with care and extend what the gathering makes possible.</p><Link className="button button-dark" href="/start-a-project">Discuss this service <span aria-hidden="true">↗</span></Link></aside></div>
+    <div className="service-detail-layout"><section><p className="eyebrow">What this involves</p><p className="route-large-copy">Start with the reason. Shape the gathering around the people, context and outcomes that matter.</p><p className="service-qualification">We agree the scope with you for each project and bring in specialist production partners where needed.</p><div className="detail-capabilities"><h2>Capabilities</h2>{strings(d.scope).map((capability, index) => <div className="detail-capability" key={capability}><span>{String(index + 1).padStart(2, "0")}</span><p>{capability}</p></div>)}</div></section><aside className="service-detail-aside">{d.image ? <CmsImage className="service-detail-image" media={bundle.media} reference={d.image} alt={mediaAlt(bundle, d.image) ?? ""} /> : null}{str(d.formats) && <><p className="eyebrow">Relevant formats</p><p>{str(d.formats)}</p><div className="aside-rule"/></>}<p className="eyebrow">The approach</p><p>Discover the objective, conceptualise the format, design the journey, coordinate the moving parts, produce with care and extend what the gathering makes possible.</p><Link className="button button-dark" href="/start-a-project">Discuss this service <span aria-hidden="true">↗</span></Link></aside></div>
     <Testimonials items={refList(bundle, d.testimonials)} bundle={bundle} />
-    <div className="service-next"><span className="eyebrow">Related work</span><p>Selected experience is attributed to the founder&apos;s previous work and is not presented as company-commissioned delivery.</p><Link className="text-link" href="/experiences">View selected experience <span aria-hidden="true">↗</span></Link></div>
+    <div className="service-next"><span className="eyebrow">Related work</span><p>See the conferences, forums and launches we have delivered.</p><Link className="text-link" href="/experiences">View our work <span aria-hidden="true">↗</span></Link></div>
   </>;
 }
 
@@ -205,6 +217,7 @@ export function EventView({ entry, bundle, preview, now }: { entry: PublicEntry;
               : <div className="cms-register-card"><p className="eyebrow">Interested?</p><p>Get in touch to find out more about taking part.</p><Link className="button button-dark" href="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>}
       </aside>
     </div>
+    <EntryPhotos entry={entry} bundle={bundle} />
     <GallerySection gallery={gallery} bundle={bundle} />
     <div className="service-next"><Link className="text-link" href="/events">← All events</Link></div>
   </>;
@@ -238,7 +251,7 @@ export function PressView({ entry, bundle }: { entry: PublicEntry; bundle: Bundl
 
 /* Opportunities -------------------------------------------------------- */
 
-export function OpportunityView({ entry, now }: { entry: PublicEntry; bundle: Bundle; now: number }) {
+export function OpportunityView({ entry, bundle, now }: { entry: PublicEntry; bundle: Bundle; now: number }) {
   const d = entry.data;
   const deadline = str(d.deadline);
   const closed = deadline && deadline < new Date(now).toISOString().slice(0, 10);
@@ -255,6 +268,7 @@ export function OpportunityView({ entry, now }: { entry: PublicEntry; bundle: Bu
           {str(d.commitment) && <div><dt>Commitment</dt><dd>{str(d.commitment)}</dd></div>}
           {deadline && <div><dt>Apply by</dt><dd>{formatDate(deadline)}</dd></div>}
         </dl>
+        {fileHref(bundle.media, d.document) && <p><a className="text-link" href={fileHref(bundle.media, d.document)} target="_blank" rel="noopener noreferrer">Download the role description <span aria-hidden="true">↓</span></a></p>}
         {closed ? <p className="cms-muted">Applications for this opportunity have closed.</p> : <Link className="button button-dark" href={`/work-with-us?opportunity=${encodeURIComponent(entry.slug)}#apply`}>Apply <span aria-hidden="true">↗</span></Link>}
       </div>
     </aside>

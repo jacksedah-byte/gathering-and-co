@@ -270,7 +270,7 @@ export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
   hours: "Monday–Friday · 09:00–17:00 EAT",
   socials: [],
   announcementEnabled: false,
-  announcementText: "The Gathering Summit — expressions of interest are open.",
+  announcementText: "The Gathering Summit: expressions of interest are open.",
   announcementHref: "/contact",
   announcementLabel: "Read more",
   newsletterEnabled: true,

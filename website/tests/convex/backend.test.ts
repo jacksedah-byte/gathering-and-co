@@ -142,9 +142,10 @@ describe("content collections", () => {
   test("deleted items go to the bin and come back as drafts", async () => {
     const { t, owner } = setup();
     await owner.mutation(api.content.seedCollection, { collection: "team" });
-    const [member] = (await t.query(api.content.publicList, { collection: "team" })).items;
+    const before = (await t.query(api.content.publicList, { collection: "team" })).items;
+    const [member] = before;
     await owner.mutation(api.content.deleteEntry, { id: member.id as Id<"entries"> });
-    expect((await t.query(api.content.publicList, { collection: "team" })).items).toHaveLength(1);
+    expect((await t.query(api.content.publicList, { collection: "team" })).items).toHaveLength(before.length - 1);
     const bin = await owner.query(api.site.listBin, {});
     expect(bin).toHaveLength(1);
     await owner.mutation(api.site.restoreFromBin, { kind: "entry", id: member.id });

@@ -15,7 +15,7 @@ export default async function InsightsPage() {
   for (const article of insights.items) counts.set(str(article.data.category), (counts.get(str(article.data.category)) ?? 0) + 1);
   const [lead, ...rest] = insights.items;
   return <PageFrame pageKey="insights" section="Insights" title={<>Ideas worth<br /><em>carrying forward.</em></>} description="Reflections on the art of gathering, the design of experiences and the value of bringing people together." hideVisuals={insights.items.length > 0}>
-    <section className="insights-intro"><p className="route-large-copy">A gathering should leave something behind. This journal makes room for the ideas, questions and lessons worth carrying forward.</p><p>Only approved, published articles appear here. No sample or invented editorial content is presented as company writing.</p></section>
+    <section className="insights-intro"><p className="route-large-copy">A gathering should leave something behind. This journal makes room for the ideas, questions and lessons worth carrying forward.</p><p>New articles are added as they are published.</p></section>
     {lead ? <>
       <Link className="cms-article-lead" href={`/insights/${lead.slug}`}>
         {lead.data.coverImage ? <CmsImage className="cms-article-lead-image" media={insights.media} reference={lead.data.coverImage} alt="" priority /> : <span className="cms-article-lead-mark" aria-hidden="true">✳</span>}

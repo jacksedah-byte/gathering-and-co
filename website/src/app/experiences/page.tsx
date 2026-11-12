@@ -3,7 +3,7 @@ import ExperienceList, { type ExperienceCard } from "../experience-list";
 import { getCollection, mediaUrl, pageMetadata, str } from "../cms-data";
 
 export function generateMetadata() {
-  return pageMetadata("experiences", { title: "Experiences & Work | The Gathering & Co.", description: "Selected, attributed experience across conferences, institutional convenings, youth events and cultural gatherings." });
+  return pageMetadata("experiences", { title: "Experiences & Work | The Gathering & Co.", description: "Conferences, forums, launches and campus events delivered by The Gathering & Co. in Nairobi and across Kenya." });
 }
 
 export default async function ExperiencesPage() {
@@ -17,15 +17,15 @@ export default async function ExperiencesPage() {
       place: str(item.data.place) || undefined,
       date: str(item.data.date) || undefined,
       role: str(item.data.role),
-      attribution: str(item.data.attribution) || "Founder experience",
+      attribution: str(item.data.attribution) || "The Gathering & Co.",
       description: str(item.data.description),
       imageUrl: mediaUrl(experiences.media, item.data.coverImage),
       imageAlt: cover?.alt,
       focal: cover ? `${cover.focalX ?? 50}% ${cover.focalY ?? 50}%` : undefined,
     };
   });
-  return <PageFrame pageKey="experiences" section="Experiences & Work" title={<>Good ideas deserve<br />to be <em>brought to life.</em></>} description="Selected experience, carefully attributed. Each record describes the founder&apos;s previous individual role, not a company contract.">
-    <section className="experience-intro"><p className="route-large-copy">Experience is useful when it is specific, honest and clear about who did the work.</p><div><span className="eyebrow">Portfolio note</span><p>The experiences below are selected from Jack&apos;s individual event work. The Gathering & Co. has not been represented as the commissioning or delivery organisation.</p></div></section>
+  return <PageFrame pageKey="experiences" section="Experiences & Work" title={<>Good ideas deserve<br />to be <em>brought to life.</em></>} description="Conferences, forums, launches and campus events we have hosted, delivered and supported.">
+    <section className="experience-intro"><p className="route-large-copy">From international conferences to cultural launches, every gathering began with a clear reason to bring people together.</p><div><span className="eyebrow">In numbers</span><p>600+ attendees, 70+ volunteers, 25+ countries and 10+ international organisations across the gatherings below.</p></div></section>
     <ExperienceList items={items} />
   </PageFrame>;
 }
