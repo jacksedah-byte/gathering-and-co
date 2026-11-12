@@ -897,3 +897,13 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 /* The Open button on clickable task rows (replaces the old arrow). */
 .cms-task-list i.cms-row-open { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border: 1.5px solid var(--c-line-strong, #c9cfd6); border-radius: 999px; color: var(--c-ink, #1f3954); background: #fff; font-size: 12px; font-weight: 600; line-height: 1; font-style: normal; white-space: nowrap; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
 .cms-task-list button:hover i.cms-row-open, .cms-task-list a:hover i.cms-row-open { border-color: #1f3954; background: #1f3954; color: #fff; }
+
+/* Photos on the Content tab, so they can't be missed. */
+.cms-photo-strip { margin-bottom: 16px; }
+.cms-photo-strip-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--c-line, #e3e6ea); }
+.cms-photo-strip-more p { margin: 0; font-size: 13px; color: var(--c-muted, #5b6573); }
+.cms-photo-strip-more b { color: var(--c-amber, #9a6200); font-weight: 600; }
+.cms-tab-count { display: inline-flex; min-width: 18px; height: 18px; align-items: center; justify-content: center; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: #33cc7a; color: #10251a; font-size: 11px; font-weight: 700; }
+.cms-multi-upload { display: grid; gap: 8px; margin-top: 14px; padding: 16px; border: 1.5px dashed var(--c-line-strong, #c9cfd6); border-radius: 12px; background: #fafbfc; }
+.cms-multi-upload.cms-media-dragging { border-color: #33cc7a; background: #effaf4; }
+.cms-multi-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

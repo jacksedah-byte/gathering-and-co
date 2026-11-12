@@ -247,7 +247,8 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
 
 type Draft = { title: string; slug: string; status: EntryStatus; publishAt?: number; unpublishAt?: number; data: EntryData };
 type FieldGroup = NonNullable<FieldDef["group"]>;
-const GROUP_ORDER: FieldGroup[] = ["Content", "Details", "Media", "Registration", "Applications", "SEO"];
+const GROUP_ORDER: FieldGroup[] = ["Content", "Media", "Details", "Registration", "Applications", "SEO"];
+const GROUP_LABEL: Partial<Record<FieldGroup, string>> = { Media: "Photos & media" };
 
 function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | null }) {
   const { openItem, canEdit, role, setDirty, isOwner } = useCms();
@@ -391,6 +392,11 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
   const disabled = !editable || Boolean(busy);
   const publicUrl = def.routeBase && entry ? `${def.routeBase}/${entry.slug}` : null;
   const fields = def.fields.filter((field) => (field.group ?? "Content") === group);
+  const mediaFields = def.fields.filter((field) => field.group === "Media" && (field.type === "image" || field.type === "gallery" || field.type === "file"));
+  const galleryCount = def.fields.filter((field) => field.type === "gallery").reduce((total, field) => total + (Array.isArray(draft.data[field.key]) ? (draft.data[field.key] as unknown[]).length : 0), 0);
+  const photoCount = mediaFields.filter((field) => field.type === "image" && draft.data[field.key]).length + galleryCount;
+  const hasConsentField = def.fields.some((field) => field.key === "photoConsent");
+  const consentMissing = hasConsentField && galleryCount > 0 && draft.data.photoConsent !== true;
 
   return <div className="cms-page cms-editor-page">
     <div className="cms-editor-top">
@@ -431,7 +437,19 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
           </div>}
         </div>
 
-        {groups.length > 1 && <Tabs label="Field groups" value={group} onChange={setGroup} tabs={groups.map((name) => ({ value: name, label: <>{name}{groupHasError(name) && <span className="cms-tab-error" aria-label="has problems"> !</span>}</> }))} />}
+        {groups.length > 1 && <Tabs label="Field groups" value={group} onChange={setGroup} tabs={groups.map((name) => ({ value: name, label: <>{GROUP_LABEL[name] ?? name}{name === "Media" && photoCount > 0 && <span className="cms-tab-count"> {photoCount}</span>}{groupHasError(name) && <span className="cms-tab-error" aria-label="has problems"> !</span>}</> }))} />}
+
+        {group === "Content" && mediaFields.length > 0 && <Card className="cms-photo-strip" title="Photos">
+          <div className="cms-form-grid">
+            {mediaFields.filter((field) => field.type === "image").map((field) => <EntryField key={field.key} field={field} value={draft.data[field.key]} disabled={disabled} error={fieldErrors[field.key]} onChange={(value) => setField(field.key, value)} />)}
+          </div>
+          {mediaFields.some((field) => field.type === "gallery" || field.type === "file") && <div className="cms-photo-strip-more">
+            <p>{galleryCount > 0 ? `${galleryCount} ${galleryCount === 1 ? "photo" : "photos"} in the gallery.` : "No gallery photos yet."} {consentMissing && <b>{"They won't show on the website until you confirm consent."}</b>}</p>
+            <Button size="sm" variant="secondary" onClick={() => setGroup("Media")}>{galleryCount > 0 ? "Manage gallery photos" : "Add gallery photos"}</Button>
+          </div>}
+        </Card>}
+
+        {group === "Media" && consentMissing && <Notice tone="warning" title="These photos aren't on the website yet.">Tick “People in these photos agreed to publication” below, then save, and they will appear on the page.</Notice>}
 
         <Card className="cms-fields-card">
           {group === "SEO" && <SearchPreview def={def} draft={draft} />}
