@@ -5,6 +5,7 @@ const crons = cronJobs();
 
 // 02:00 and 02:30 Nairobi time (UTC+3).
 crons.daily("empty the bin after 30 days", { hourUTC: 23, minuteUTC: 0 }, internal.site.purgeExpiredBin, {});
+crons.hourly("remove files uploaded but never sent", { minuteUTC: 15 }, internal.cms.purgeUnsentUploads, {});
 crons.daily("apply data retention rules", { hourUTC: 23, minuteUTC: 30 }, internal.site.applyRetention, {});
 
 export default crons;

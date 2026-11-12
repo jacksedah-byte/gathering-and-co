@@ -314,6 +314,6 @@ export function roleDescription(role: Role) {
     role.kind === "Volunteer"
       ? "Volunteers are confirmed per event, with a briefing that sets out the shift, responsibilities and lead. Volunteering is unpaid and does not create employment."
       : "This is a project-based engagement, not employment. For each project we agree the scope, dates, deliverables and fee in a written engagement letter before work begins.",
-    `Everyone who works with us follows our [rules of engagement](${RULES_OF_ENGAGEMENT_PDF}). This role reports to the ${role.reportsTo}.`,
+    `Everyone who works with us follows our [rules of engagement](/rules-of-engagement). This role reports to the ${role.reportsTo}.`,
   ].join("\n\n");
 }

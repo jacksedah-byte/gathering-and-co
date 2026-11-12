@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { cmsDesign, cmsPageContent } from "./schema";
@@ -46,6 +46,8 @@ const partnerTier = v.union(
   v.literal("Community partner"),
   v.literal("Media partner"),
   v.literal("Sponsor"),
+  v.literal("Client"),
+  v.literal("Collaborator"),
 );
 
 const partnerSettingsInput = v.object({
@@ -1110,6 +1112,7 @@ export const createEnquiry = mutation({
     utmMedium: v.optional(v.string()),
     utmCampaign: v.optional(v.string()),
     website: v.optional(v.string()),
+    attachments: v.optional(v.array(v.object({ label: v.string(), fileName: v.string(), storageId: v.id("_storage") }))),
   },
   handler: async (ctx, args) => {
     const { website, ...submission } = args;
@@ -1165,8 +1168,17 @@ export const createEnquiry = mutation({
       utmMedium: optional(submission.utmMedium, 80),
       utmCampaign: optional(submission.utmCampaign, 120),
     };
+    const attachments = [];
+    for (const file of (submission.attachments ?? []).slice(0, 3)) {
+      const held = await ctx.db.query("enquiryUploads").withIndex("by_storage", (q) => q.eq("storageId", file.storageId)).first();
+      const meta = held ? await ctx.db.system.get(file.storageId) : null;
+      if (!held || !meta) throw new Error("One of your files has expired. Please attach it again.");
+      await ctx.db.delete(held._id);
+      attachments.push({ label: cleanText(file.label, 120) || "File", fileName: cleanText(file.fileName, 160) || "file", storageId: file.storageId, contentType: meta.contentType, size: meta.size });
+    }
     const id = await ctx.db.insert("enquiries", {
       ...enquiry,
+      ...(attachments.length ? { attachments } : {}),
       status: "New",
       stage: "New",
       lastActivityAt: now,
@@ -1180,6 +1192,7 @@ export const createEnquiry = mutation({
       phone: enquiry.phone,
       type: enquiry.type,
       message: enquiry.message,
+      files: attachments.length || undefined,
     });
     return id;
   },
@@ -1189,9 +1202,76 @@ export const listEnquiries = query({
   args: {},
   handler: async (ctx) => {
     await adminIdentity(ctx);
-    return await ctx.db.query("enquiries").withIndex("by_created_at").order("desc").collect();
+    const rows = await ctx.db.query("enquiries").withIndex("by_created_at").order("desc").collect();
+    return await Promise.all(rows.map(async (row) => row.attachments?.length
+      ? { ...row, attachments: await Promise.all(row.attachments.map(async (file) => ({ ...file, url: await ctx.storage.getUrl(file.storageId) }))) }
+      : row));
   },
 });
+
+/* Files sent with public forms ---------------------------------------- */
+
+const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+const ATTACHMENT_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "image/jpeg",
+  "image/png",
+];
+
+/** A one-time upload address for a file sent with a public form. */
+export const generateEnquiryUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const recent = await ctx.db
+      .query("enquiryUploads")
+      .withIndex("by_created_at", (q) => q.gte("createdAt", Date.now() - 10 * 60_000))
+      .take(61);
+    if (recent.length > 60) throw new Error("We're receiving a lot of files right now. Please try again in a few minutes.");
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+/** Checks an uploaded file and holds it until the form is sent. */
+export const registerEnquiryUpload = mutation({
+  args: { storageId: v.id("_storage") },
+  handler: async (ctx, { storageId }) => {
+    const meta = await ctx.db.system.get(storageId);
+    if (!meta) throw new Error("The file didn't upload. Please try again.");
+    const type = (meta.contentType ?? "").split(";")[0].trim().toLowerCase();
+    if (meta.size > ATTACHMENT_MAX_BYTES || !ATTACHMENT_TYPES.includes(type)) {
+      await ctx.storage.delete(storageId);
+      throw new Error("Files must be a PDF, Word, PowerPoint, Excel, JPG or PNG file of 10 MB or less.");
+    }
+    const existing = await ctx.db.query("enquiryUploads").withIndex("by_storage", (q) => q.eq("storageId", storageId)).first();
+    if (!existing) await ctx.db.insert("enquiryUploads", { storageId, createdAt: Date.now() });
+    return storageId;
+  },
+});
+
+/** Deletes files that were uploaded but never sent with a form. */
+export const purgeUnsentUploads = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const old = await ctx.db
+      .query("enquiryUploads")
+      .withIndex("by_created_at", (q) => q.lt("createdAt", Date.now() - 6 * 60 * 60_000))
+      .take(200);
+    for (const row of old) {
+      await ctx.storage.delete(row.storageId).catch(() => undefined);
+      await ctx.db.delete(row._id);
+    }
+  },
+});
+
+async function deleteEnquiryFiles(ctx: MutationCtx, enquiry: Doc<"enquiries">) {
+  for (const file of enquiry.attachments ?? []) await ctx.storage.delete(file.storageId).catch(() => undefined);
+}
 
 export const updateEnquiryStatus = mutation({
   args: {
@@ -1211,6 +1291,8 @@ export const deleteEnquiry = mutation({
     const identity = await adminIdentity(ctx, "Owner");
     const notes = await ctx.db.query("enquiryNotes").withIndex("by_enquiry", (q) => q.eq("enquiryId", id)).collect();
     for (const note of notes) await ctx.db.delete(note._id);
+    const enquiry = await ctx.db.get(id);
+    if (enquiry) await deleteEnquiryFiles(ctx, enquiry);
     await ctx.db.delete(id);
     await logActivity(ctx, identity.email, "Deleted", "Enquiry", "Enquiry record");
   },

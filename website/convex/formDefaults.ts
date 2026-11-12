@@ -4,7 +4,7 @@
  * Shared by Convex and Next.js, so keep it free of imports.
  */
 
-export type FormFieldType = "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "number";
+export type FormFieldType = "text" | "email" | "tel" | "url" | "textarea" | "select" | "date" | "number" | "file";
 
 export type FormFieldDef = {
   id: string;
@@ -109,6 +109,7 @@ export const DEFAULT_FORMS: Record<FormKey, FormDef> = {
           "Not sure yet",
         ],
       },
+      { id: "brief", label: "Brief or supporting document (optional)", type: "file", required: false, width: "half", help: "PDF, Word, PowerPoint or Excel, up to 10 MB." },
     ]),
   },
   partnership: {
@@ -149,6 +150,7 @@ export const DEFAULT_FORMS: Record<FormKey, FormDef> = {
         options: ["Event production", "Programme development", "Communications", "Photography and videography", "Design and creative direction", "Partnerships", "Guest experience", "Facilitation and moderation", "Operations", "Volunteer", "Other"],
       },
       { id: "portfolio", builtin: "portfolio", label: "Portfolio or LinkedIn URL", type: "url", required: false, width: "half" },
+      { id: "cv", label: "CV or portfolio file (optional)", type: "file", required: false, width: "half", help: "PDF, Word or image, up to 10 MB." },
     ]),
   },
 };

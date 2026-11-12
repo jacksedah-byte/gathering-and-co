@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconBadge, type IconName } from "./animated-icons";
+import { RichText } from "./cms-render";
+import { SectionButton, SectionHeading, type Section } from "./site-sections";
 
 /** A headed section with a short introduction and a grid of numbered cards. */
 export function InfoGrid({ eyebrow, title, intro, items, tone = "light", columns = 3 }: {
@@ -42,6 +44,28 @@ export function TextBlock({ eyebrow, title, children }: { eyebrow: string; title
     <div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div>
     <div className="text-block-body">{children}</div>
   </section>;
+}
+
+/* Section-driven versions: the wording comes from Page sections in the CMS. */
+
+export function SectionGrid({ s, tone = "light", columns = 3 }: { s: Section; tone?: "light" | "navy"; columns?: 2 | 3 | 4 }) {
+  if (s.hidden || !s.items.length) return null;
+  return <InfoGrid eyebrow={s.eyebrow} title={<SectionHeading s={s} />} intro={s.intro || undefined} tone={tone} columns={columns} items={s.items.map((item) => ({ title: item.title, text: item.text ?? "", icon: item.icon }))} />;
+}
+
+export function SectionStats({ s, note }: { s: Section; note?: ReactNode }) {
+  if (s.hidden || !s.items.length) return null;
+  return <StatsBand eyebrow={s.eyebrow} title={<SectionHeading s={s} />} stats={s.items.map((item) => [item.label ?? "", item.title, item.icon] as [string, string, IconName?])} note={note ?? (s.intro || undefined)} />;
+}
+
+export function SectionText({ s }: { s: Section }) {
+  if (s.hidden) return null;
+  return <TextBlock eyebrow={s.eyebrow} title={<SectionHeading s={s} />}>{s.intro && <p>{s.intro}</p>}<RichText text={s.body} /></TextBlock>;
+}
+
+export function SectionBanner({ s }: { s: Section }) {
+  if (s.hidden) return null;
+  return <section className="route-banner"><p className="eyebrow">{s.eyebrow}</p><h2><SectionHeading s={s} /></h2>{s.intro && <p>{s.intro}</p>}<SectionButton s={s} /></section>;
 }
 
 export const TRACK_RECORD: [string, string, IconName][] = [

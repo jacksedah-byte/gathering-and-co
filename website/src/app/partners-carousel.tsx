@@ -71,12 +71,25 @@ function PartnerMark({
   );
 }
 
+export const CLIENT_TIERS: string[] = ["Client", "Collaborator"];
+
+/** Logos of clients and collaborators (Partners in the CMS, type Client or Collaborator). */
+export function ClientsWall({ eyebrow = "Who we work with", heading = "Organisations we have worked with." }: { eyebrow?: string; heading?: string }) {
+  const { partners, loading } = useCmsPartners();
+  const clients = partners.filter((partner) => CLIENT_TIERS.includes(partner.tier)).sort((a, b) => a.order - b.order);
+  if (loading || clients.length === 0) return null;
+  return <section className="clients-wall" aria-labelledby="clients-title">
+    <div className="clients-wall-head"><p className="reference-kicker">{eyebrow}</p><h2 id="clients-title">{heading}</h2></div>
+    <div className="clients-wall-grid">{clients.map((client) => <PartnerMark key={client.id} partner={client} copyIndex={0} showTier={false} />)}</div>
+  </section>;
+}
+
 export default function PartnersCarousel() {
   const { partners, settings, loading } = useCmsPartners();
 
-  if (!settings.enabled || loading || partners.length === 0) return null;
+  const ordered = partners.filter((partner) => !CLIENT_TIERS.includes(partner.tier)).sort((a, b) => a.order - b.order);
+  if (!settings.enabled || loading || ordered.length === 0) return null;
 
-  const ordered = [...partners].sort((a, b) => a.order - b.order);
   const tiers = [...new Set(ordered.map((partner) => partner.tier))];
 
   return (
@@ -137,7 +150,7 @@ export default function PartnersCarousel() {
             <i key={tier}>{tier}</i>
           ))}
         </span>
-        <span>Managed in the CMS</span>
+        <span>Good things happen together</span>
       </div>
     </section>
   );

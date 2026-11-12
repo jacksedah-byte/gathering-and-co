@@ -51,6 +51,7 @@ export const NAV: NavGroup[] = [
       { id: "experiences", label: "Experiences", icon: "◌", area: "experiences" },
       { id: "platforms", label: "Platforms", icon: "⌑", area: "platforms" },
       { id: "insights", label: "Insights", icon: "≡", area: "insights" },
+      { id: "sections", label: "Page sections", icon: "▥", area: "sections" },
     ],
   },
   {

@@ -1,0 +1,48 @@
+/* Printable documents (capability statement, prospectus, role descriptions, rules). */
+.doc-page { --doc-font: var(--ref-font, "Host Grotesk", system-ui, sans-serif); min-height: 100vh; padding: 0 16px 48px; background: #e9e3da; font-family: var(--ref-font, "Host Grotesk", system-ui, sans-serif); color: #1b1411; }
+.doc-toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; max-width: 210mm; margin: 0 auto; padding: 14px 0; background: #e9e3da; }
+.doc-toolbar-note { flex: 1; color: #6b625b; font-size: 13px; }
+.doc-button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid rgba(31,57,84,.25); border-radius: 99px; background: #fff; color: #1f3954; font: 700 13px/1 var(--doc-font); text-decoration: none; cursor: pointer; }
+.doc-button-primary { border-color: #33cc7a; background: #33cc7a; color: #10251a; }
+.doc-paper { max-width: 210mm; margin: 0 auto; background: #faf6f0; box-shadow: 0 20px 60px rgba(31,57,84,.18); overflow: hidden; }
+.doc-hero { position: relative; padding: 14mm 16mm 12mm; background: linear-gradient(150deg, #1f3954, #172c42); color: #fff; overflow: hidden; }
+.doc-mark { position: absolute; right: -18mm; top: -16mm; width: 80mm; opacity: .1; }
+.doc-logo { height: 17mm; width: auto; display: block; margin-bottom: 9mm; }
+.doc-kicker, .doc-section-kicker { margin: 0 0 2mm; color: #33cc7a; font: 800 8.4pt/1.2 var(--doc-font); letter-spacing: .12em; text-transform: uppercase; }
+.doc-section-kicker { color: #1a8f52; }
+.doc-hero h1 { margin: 0; font: 700 27pt/1.05 var(--doc-font); letter-spacing: -.01em; }
+.doc-hero h1 em { color: #33cc7a; font-style: normal; }
+.doc-lead { max-width: 150mm; margin: 4mm 0 0; color: rgba(255,255,255,.85); font: 400 11pt/1.55 var(--doc-font); }
+.doc-body { padding: 9mm 16mm 6mm; }
+.doc-section { margin-bottom: 8mm; break-inside: avoid-page; }
+.doc-section h2 { margin: 0 0 3mm; color: #1f3954; font: 700 15pt/1.2 var(--doc-font); }
+.doc-section h3 { margin: 0 0 1mm; color: #1f3954; font: 700 10.5pt/1.25 var(--doc-font); }
+.doc-section p, .doc-section li { margin: 0 0 2mm; color: #3f3732; font: 400 9.8pt/1.55 var(--doc-font); }
+.doc-section ul { margin: 0 0 2mm; padding-left: 5mm; }
+.doc-section .cms-richtext h2 { margin-top: 6mm; font-size: 12.5pt; }
+.doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+.doc-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doc-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.doc-card { padding: 3.6mm 4mm; border: .3mm solid rgba(31,57,84,.13); border-radius: 3.5mm; background: #fff; break-inside: avoid; }
+.doc-card .doc-num { display: block; margin-bottom: 1.4mm; color: #1a8f52; font: 800 7.6pt/1 var(--doc-font); letter-spacing: .08em; }
+.doc-card p { font-size: 8.8pt; }
+.doc-card-navy { border-color: #1f3954; background: #1f3954; }
+.doc-card-navy h3 { color: #fff; } .doc-card-navy p, .doc-card-navy li { color: rgba(255,255,255,.85); }
+.doc-stat b { display: block; color: #1a8f52; font: 800 20pt/1 var(--doc-font); }
+.doc-stat span { color: #3f3732; font-size: 8.6pt; }
+.doc-facts { display: grid; grid-template-columns: 34mm 1fr; gap: 1.6mm 4mm; margin: 0; font-size: 9.6pt; }
+.doc-facts dt { color: #1f3954; font-weight: 700; } .doc-facts dd { margin: 0; color: #3f3732; }
+.doc-price { color: #1a8f52 !important; font-weight: 800 !important; }
+.doc-footer { display: flex; justify-content: space-between; padding: 4mm 16mm 6mm; border-top: .3mm solid rgba(31,57,84,.15); color: #6b625b; font-size: 8pt; }
+@media (max-width: 700px) {
+  .doc-toolbar { flex-wrap: wrap; } .doc-toolbar-note { flex-basis: 100%; order: 3; }
+  .doc-grid, .doc-grid-3, .doc-grid-4 { grid-template-columns: 1fr; }
+  .doc-hero, .doc-body { padding-left: 6mm; padding-right: 6mm; }
+}
+@page { size: A4; margin: 0; }
+@media print {
+  .doc-page { padding: 0; background: #fff; }
+  .doc-toolbar, .whatsapp-float, .cms-cookie-notice { display: none !important; }
+  .doc-paper { max-width: none; box-shadow: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

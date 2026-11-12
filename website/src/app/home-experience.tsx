@@ -6,62 +6,47 @@ import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
 import { useCmsPage } from "./use-cms-page";
 import CmsPageBuilder from "./cms-page-builder";
-import PartnersCarousel from "./partners-carousel";
+import PartnersCarousel, { ClientsWall } from "./partners-carousel";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
 import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
 
-const services = [
-  { title: "Event Strategy & Concept Development", short: "Find the purpose. Shape the idea.", description: "Turn an objective or early idea into a clear concept, format and audience journey.", capabilities: ["Concept development", "Event positioning and objectives", "Audience and format planning", "Programme architecture", "Creative direction"], href: "/what-we-do/event-strategy", photo: "https://images.unsplash.com/photo-1787767296743-b59cbed3809d?auto=format&fit=crop&w=960&q=80" },
-  { title: "Conferences & Convenings", short: "Bring the right people together.", description: "Develop and coordinate gatherings around important subjects, shared priorities and collaboration.", capabilities: ["Conferences and summits", "Policy dialogues", "Stakeholder consultations", "Roundtables", "Workshops and forums"], href: "/what-we-do/conferences-and-convenings", photo: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=960&q=80" },
-  { title: "Event Management & Production", short: "Make the moving parts work.", description: "Coordinate planning, people, supplier relationships and operational requirements for delivery.", capabilities: ["Project planning", "Venue and supplier coordination", "Speaker and guest coordination", "Production schedules", "Event-day operations"], href: "/what-we-do/event-management-and-production", photo: "https://images.unsplash.com/photo-1719492172750-4ca0809345b8?auto=format&fit=crop&w=960&q=80" },
-  { title: "Brand Experiences & Activations", short: "Create a connection that stays.", description: "Create purposeful ways for organisations and brands to connect with people in the real world.", capabilities: ["Product launches", "Brand activations", "Corporate experiences", "Creative showcases", "Public engagement"], href: "/what-we-do/brand-experiences", photo: "https://images.unsplash.com/photo-1627662166825-a860471632e4?auto=format&fit=crop&w=960&q=80" },
-  { title: "Partnerships & Community Engagement", short: "Build the relationships around it.", description: "Develop relationships and shared opportunities that strengthen gatherings and communities.", capabilities: ["Partnership strategy", "Sponsorship development", "Institutional engagement", "Community engagement", "Partner coordination"], href: "/what-we-do/partnerships-and-community", photo: "https://images.unsplash.com/photo-1786772444593-63542e7d0618?auto=format&fit=crop&w=960&q=80" },
-  { title: "Event Communications & Content", short: "Carry the story beyond the day.", description: "Plan communications and documentation before, during and after a gathering.", capabilities: ["Communications planning", "Campaign coordination", "Content and copy", "Live event communications", "Documentation and reporting"], href: "/what-we-do/event-communications", photo: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=960&q=80" },
-  { title: "Moderation, Speaking & Panels", short: "Bring a steady voice to your stage.", description: "Book our leadership team to moderate a panel, host your programme, speak or join a panel.", capabilities: ["Panel moderation", "MC and programme hosting", "Keynotes and talks", "Panel participation", "Facilitation"], href: "/what-we-do/moderation-and-speaking", photo: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=960&q=80" },
-];
 
-const experiences = [
-  { slug: "generation-mental-health-conference", title: "Generation Mental Health Conference", role: "Hosted and delivered by The Gathering & Co.", detail: "300+ participants · 25+ countries · 10+ international organisations", category: "The Gathering & Co.", image: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=1500&q=85", alt: "An audience in a bright event hall" },
-  { slug: "africa-childcare-forum-2026", title: "Africa Childcare Forum 2026", role: "Social media and live communications", detail: "Mombasa, Kenya · 13–15 October 2026", category: "The Gathering & Co.", image: "https://images.unsplash.com/photo-1787767296743-b59cbed3809d?auto=format&fit=crop&w=1500&q=85", alt: "People speaking together at a forum" },
-  { slug: "tedx-riara-university", title: "TEDxRiaraUniversity", role: "With our founder, Jack Sedah Jr., and Riara University", detail: "105 attendees · speaker coordination · programme planning", category: "In collaboration", image: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=1500&q=85", alt: "An audience listening to a talk" },
-  { slug: "gor-mahia-book-launch", title: "Gor Mahia Book Launch", role: "Event management by The Gathering & Co.", detail: "Cultural book launch · 200+ guests", category: "The Gathering & Co.", image: "https://images.unsplash.com/photo-1786772444593-63542e7d0618?auto=format&fit=crop&w=1500&q=85", alt: "Guests at a book launch" },
-];
 
-const leaders = [
-  { initials: "JS", name: "Jack Sedah Jr.", role: "Founder & Chief Executive Officer", copy: "Leads the company's vision, strategy, client relationships and original platforms." },
-  { initials: "MO", name: "Marvin Dennis Omondi Oyoo", role: "Director of Operations & Event Production", copy: "Runs operations and production, from suppliers and logistics to the event day." },
-  { initials: "LS", name: "Loraine (LoLo) Sagini", role: "Head of Partnerships & Sponsorships", copy: "Builds and looks after the partnerships and sponsorships behind our gatherings." },
-];
 
-const platforms = [
-  { name: "FuckUp Nights Nairobi", state: "In development", href: "/platforms/fuckup-nights-nairobi" },
-  { name: "TEDx Countdown", state: "Proposed", href: "/platforms/tedx-countdown" },
-  { name: "The Gathering Summit", state: "In development", href: "/platforms/the-gathering-summit" },
-];
 
-const faq = [
-  ["What can The Gathering & Co. help us with?", "We work across event strategy, conferences and convenings, management and production, brand experiences, partnerships, community engagement and event communications."],
-  ["How do we begin?", "Tell us about the purpose, audience, format and timing through Start a project, or book a call. We reply within two working days."],
-  ["Do you work outside Nairobi?", "Yes. We are based in Nairobi and work across Kenya and the region. Recent work includes the Africa Childcare Forum in Mombasa."],
-  ["Can you help with sponsorship?", "Yes. We build partnership and sponsorship plans for events and look after partners from proposal to final report. Write to partnerships@thegatheringandco.online."],
-  ["Are your platforms running yet?", "Not yet. The Gathering Summit, FuckUp Nights Nairobi and TEDx Countdown are in development. We will announce dates once licences and venues are confirmed."],
-  ["Can I work with you?", "Yes. See the open roles on Work With Us. We bring collaborators in project by project."],
-];
 
-const principles = [
-  ["Purpose before production", "Start by understanding what the gathering should achieve."],
-  ["People make the experience", "The people in the room give the gathering its meaning."],
-  ["The details matter", "Careful coordination shapes what guests notice and what they do not."],
-  ["Different perspectives make better conversations", "Make space for varied experiences, ideas and viewpoints."],
-  ["A gathering should leave something behind", "Carry forward relationships, learning and opportunities beyond the day."],
-];
 
-export default function HomeExperience() {
+export type HomeService = { title: string; short: string; description: string; capabilities: string[]; href: string; photo: string };
+export type HomeProject = { slug: string; title: string; role: string; detail: string; category: string; image: string; alt: string };
+export type HomeLeader = { initials: string; name: string; role: string; copy: string; photo?: string };
+export type HomePlatform = { name: string; state: string; href: string };
+export type HomeItem = { label?: string; title: string; text?: string };
+export type HomeBlock = { hidden: boolean; eyebrow: string; heading: string; headingAccent: string; intro: string; body: string; items: HomeItem[]; buttonLabel: string; buttonUrl: string };
+export type HomeData = {
+  services: HomeService[];
+  projects: HomeProject[];
+  leaders: HomeLeader[];
+  platforms: HomePlatform[];
+  faqs: [string, string][];
+  principles: HomeItem[];
+  purpose: HomeBlock;
+  approach: HomeBlock;
+  cta: HomeBlock;
+};
+
+function Heading({ block }: { block: HomeBlock }) {
+  return <>{block.heading}{block.headingAccent && <>{block.heading && <br />}<em>{block.headingAccent}</em></>}</>;
+}
+
+const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+export default function HomeExperience({ data }: { data: HomeData }) {
+  const { services, projects: experiences, leaders, platforms, faqs: faq, principles, purpose, approach, cta } = data;
   const [activeService, setActiveService] = useState(0);
-  const service = services[activeService];
+  const service = services[Math.min(activeService, services.length - 1)];
   const cmsHome = useCmsPage("home");
   const publishedHome = cmsHome?.status === "Published" ? cmsHome : undefined;
   const heroPhoto = useCmsMediaUrl(publishedHome?.image);
@@ -92,24 +77,24 @@ export default function HomeExperience() {
       </section>
 
       {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>
-      <section className="reference-sheet purpose-section has-watermark" id="purpose"><BrandWatermark position="top-right" />
-        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">01 / A reason to gather</p><h2>Every gathering<br />begins with a <em>reason.</em></h2><p className="reference-section-lead">Some gatherings create opportunities. Others exchange ideas, celebrate progress or address challenges that matter.</p></div>
+      {!purpose.hidden && <section className="reference-sheet purpose-section has-watermark" id="purpose"><BrandWatermark position="top-right" />
+        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">{purpose.eyebrow}</p><h2><Heading block={purpose} /></h2>{purpose.intro && <p className="reference-section-lead">{purpose.intro}</p>}</div>
         <div className="purpose-stage">
           <div className="purpose-stage-label"><span>THE QUESTION</span><span>THE EXPERIENCE</span></div>
           <div className="purpose-rows">
-            {[["What needs to happen?", "A gathering with a clear objective."], ["Who needs to be in the room?", "The right people and perspectives."], ["What should stay with them?", "Learning, relationships and possibility."]].map(([question, answer], index) => <div className="purpose-row" key={question} data-motion="rise"><span className="purpose-index">0{index + 1}</span><p>{question}</p><span className="purpose-arrow" aria-hidden="true">→</span><p>{answer}</p></div>)}
+            {purpose.items.map((item, index) => <div className="purpose-row" key={item.title} data-motion="rise"><span className="purpose-index">{item.label ?? String(index + 1).padStart(2, "0")}</span><p>{item.title}</p><span className="purpose-arrow" aria-hidden="true">→</span><p>{item.text}</p></div>)}
           </div>
           <div className="purpose-wave" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <i key={index} style={{ "--bar": `${10 + ((index * 17) % 42)}px` } as React.CSSProperties} />)}</div>
         </div>
-        <p className="purpose-footnote">We begin with the reason, then shape the room around it.</p>
-      </section>
+        {purpose.body && <p className="purpose-footnote">{purpose.body}</p>}
+      </section>}
 
       <section className="reference-sheet service-section" id="what-we-do">
-        <div className="reference-section-head service-section-head" data-motion="rise"><p className="reference-kicker">02 / What we do</p><h2>From the first idea<br /><em>to the event day.</em></h2><p className="reference-section-lead">Seven ways we help. Choose one to see more.</p></div>
+        <div className="reference-section-head service-section-head" data-motion="rise"><p className="reference-kicker">02 / What we do</p><h2>From the first idea<br /><em>to the event day.</em></h2><p className="reference-section-lead">{NUMBER_WORDS[services.length] ?? services.length} ways we help. Choose one to see more.</p></div>
         <div className="service-explorer">
-          <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>0{index + 1}</span><span>{item.title}</span><b aria-hidden="true">↗</b></button>)}</div>
+          <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>{String(index + 1).padStart(2, "0")}</span><span>{item.title}</span><b aria-hidden="true">↗</b></button>)}</div>
           <article className="service-detail" id="service-detail" role="tabpanel" aria-labelledby={`service-tab-${activeService}`}>
-            <div className="service-detail-photo" role="img" aria-label="People at a gathering" style={{ backgroundImage: `url("${service.photo}")` }} />
+            <div className="service-detail-photo" role="img" aria-label={`Photograph for ${service.title}`} style={{ backgroundImage: `url("${service.photo}")` }} />
             <p className="reference-kicker">{service.short}</p><h3>{service.title}</h3><p className="service-detail-copy">{service.description}</p>
             <ul>{service.capabilities.map((capability) => <li key={capability}>{capability}</li>)}</ul>
             <Link className="reference-text-link" href={service.href}>Explore this service <span aria-hidden="true">↗</span></Link>
@@ -120,31 +105,32 @@ export default function HomeExperience() {
       <section className="reference-sheet experience-section" id="experiences">
         <div className="reference-section-head experience-head" data-motion="rise"><p className="reference-kicker">03 / Our work</p><h2>Ideas are important.<br /><em>So is bringing them to life.</em></h2><p className="reference-section-lead">Conferences, forums and launches we have hosted, delivered and supported.</p></div>
         <div className="experience-hold"><div className="experience-track">{experiences.map((item, index) => <article className="experience-card" key={item.slug}>
-          <div className="experience-photo" role="img" aria-label={item.alt} style={{ backgroundImage: `linear-gradient(180deg, transparent 50%, rgba(27,20,17,.76)), url("${item.image}")` }}><span className="experience-card-number">0{index + 1}</span><span className="experience-card-place">{item.category.toUpperCase()}</span></div>
+          <div className="experience-photo" role="img" aria-label={item.alt} style={{ backgroundImage: `linear-gradient(180deg, transparent 50%, rgba(27,20,17,.76)), url("${item.image}")` }}><span className="experience-card-number">{String(index + 1).padStart(2, "0")}</span><span className="experience-card-place">{item.category.toUpperCase()}</span></div>
           <div className="experience-card-copy"><span className="experience-tag"><i/> {item.category}</span><h3>{item.title}</h3><p>{item.role}</p><p className="experience-card-detail">{item.detail}</p><Link className="reference-text-link" href={`/experiences/${item.slug}`}>Read more <span aria-hidden="true">↗</span></Link></div>
         </article>)}</div></div>
-        <div className="experience-controls"><span>SCROLL TO EXPLORE</span><span className="experience-progress"><i /></span><span>0{experiences.length} PROJECTS</span></div>
+        <div className="experience-controls"><span>SCROLL TO EXPLORE</span><span className="experience-progress"><i /></span><span>{String(experiences.length).padStart(2, "0")} PROJECTS</span></div>
       </section>
 
       <section className="reference-sheet team-experience-section" id="people">
-        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">04 / The people behind it</p><h2>A focused team.<br /><em>Shared responsibility.</em></h2><p className="reference-section-lead">A leadership team of three, with trusted specialists brought in for each project.</p></div>
+        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">04 / The people behind it</p><h2>A focused team.<br /><em>Shared responsibility.</em></h2><p className="reference-section-lead">A leadership team of {NUMBER_WORDS[leaders.length]?.toLowerCase() ?? leaders.length}, with trusted specialists brought in for each project.</p></div>
         <div className="leadership-editorial">
-          <div className="leader-list">{leaders.map((leader) => <article className="leader-row" key={leader.name}><span className="leader-initials" aria-hidden="true">{leader.initials}</span><div><p className="reference-kicker">{leader.role}</p><h3>{leader.name}</h3><p>{leader.copy}</p></div></article>)}</div>
-          <article className="leadership-facts"><p className="reference-kicker">What guides the work</p><div className="principle-list">{principles.map(([title, copy], index) => <div className="principle-line" key={title}><span>0{index + 1}</span><div><h4>{title}</h4><p>{copy}</p></div></div>)}</div><Link className="reference-text-link" href="/our-team">Meet the team <span aria-hidden="true">↗</span></Link></article>
+          <div className="leader-list">{leaders.map((leader) => <article className="leader-row" key={leader.name}>{leader.photo ? <span className="leader-initials leader-photo-small" aria-hidden="true" style={{ backgroundImage: `url("${leader.photo}")` }} /> : <span className="leader-initials" aria-hidden="true">{leader.initials}</span>}<div><p className="reference-kicker">{leader.role}</p><h3>{leader.name}</h3><p>{leader.copy}</p></div></article>)}</div>
+          <article className="leadership-facts"><p className="reference-kicker">What guides the work</p><div className="principle-list">{principles.map((item, index) => <div className="principle-line" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><div><h4>{item.title}</h4><p>{item.text}</p></div></div>)}</div><Link className="reference-text-link" href="/our-team">Meet the team <span aria-hidden="true">↗</span></Link></article>
         </div>
       </section>
 
       <section className="reference-sheet platform-section has-watermark" id="platforms"><BrandWatermark position="left" />
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">05 / Our platforms</p><h2>Gatherings that<br /><em>become something more.</em></h2><p className="reference-section-lead">Original platform concepts, shown with their current development status.</p></div>
-        <div className="platform-shelf">{platforms.map((platform, index) => <Link className={`platform-chip platform-chip-${index + 1}`} href={platform.href} key={platform.name}><span className="platform-chip-index">0{index + 1}</span><span className="platform-chip-title">{platform.name}</span><span className="platform-chip-status">{platform.state}</span><span className="platform-chip-arrow" aria-hidden="true">↗</span></Link>)}</div>
+        <div className="platform-shelf">{platforms.map((platform, index) => <Link className={`platform-chip platform-chip-${index + 1}`} href={platform.href} key={platform.name}><span className="platform-chip-index">{String(index + 1).padStart(2, "0")}</span><span className="platform-chip-title">{platform.name}</span><span className="platform-chip-status">{platform.state}</span><span className="platform-chip-arrow" aria-hidden="true">↗</span></Link>)}</div>
       </section>
 
+      <ClientsWall />
       <PartnersCarousel />
 
-      <section className="reference-sheet process-section" id="approach">
-        <div className="reference-section-head process-head" data-motion="rise"><p className="reference-kicker">07 / Our approach</p><h2>From the first idea<br />to the <em>final experience.</em></h2><p className="reference-section-lead">Six stages in three parts.</p></div>
-        <div className="process-stack">{[["01–02", "Discover & conceptualise", "Understand the objective and audience. Shape the concept, format and programme."], ["03–04", "Design & coordinate", "Create the environment and journey. Align people, partners, suppliers and operations."], ["05–06", "Produce & extend", "Deliver with care. Capture learning, maintain relationships and explore what comes next."]].map(([num, title, copy], index) => <article className={`process-card process-card-${index + 1}`} key={num}><span className="process-card-number">{num}</span><div><p className="reference-kicker">PART 0{index + 1}</p><h3>{title}</h3><p>{copy}</p></div><span className="process-card-mark" aria-hidden="true">{["◌", "⌁", "✳"][index]}</span></article>)}</div>
-      </section>
+      {!approach.hidden && <section className="reference-sheet process-section" id="approach">
+        <div className="reference-section-head process-head" data-motion="rise"><p className="reference-kicker">{approach.eyebrow}</p><h2><Heading block={approach} /></h2>{approach.intro && <p className="reference-section-lead">{approach.intro}</p>}</div>
+        <div className="process-stack">{approach.items.map((item, index) => <article className={`process-card process-card-${(index % 3) + 1}`} key={item.title}><span className="process-card-number">{item.label ?? String(index + 1).padStart(2, "0")}</span><div><p className="reference-kicker">PART {String(index + 1).padStart(2, "0")}</p><h3>{item.title}</h3><p>{item.text}</p></div><span className="process-card-mark" aria-hidden="true">{["◌", "⌁", "✳"][index % 3]}</span></article>)}</div>
+      </section>}
 
       <section className="reference-sheet insight-section" id="insights">
         <div className="insight-copy"><p className="reference-kicker">08 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>Perspectives, reflections and notes from the gatherings we help create.</p><Link className="reference-text-link" href="/insights">Visit Insights <span aria-hidden="true">↗</span></Link></div>
@@ -159,7 +145,7 @@ export default function HomeExperience() {
       <section className="reference-cta has-watermark" id="start"><BrandWatermark tone="dark" position="right" />
         <div className="reference-cta-photo" role="img" aria-label="A gathering in a bright hall" />
         <div className="reference-cta-shade" />
-        <div className="reference-cta-copy"><p className="reference-kicker">Every gathering begins with a reason</p><h2>What are you bringing people together for?</h2><p>Tell us what you are planning, what you want to bring to life or what kind of collaboration you have in mind.</p><div className="reference-actions"><Link className="reference-pill" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link><BookCallLink /></div></div>
+        <div className="reference-cta-copy"><p className="reference-kicker">{cta.eyebrow}</p><h2><Heading block={cta} /></h2>{cta.intro && <p>{cta.intro}</p>}<div className="reference-actions"><Link className="reference-pill" href={cta.buttonUrl || "/start-a-project"}>{cta.buttonLabel || "Start a project"} <span aria-hidden="true">↗</span></Link><BookCallLink /></div></div>
       </section>
       </>}
     </main>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { InfoGrid, TextBlock } from "../content-blocks";
+import { SectionGrid, SectionText } from "../content-blocks";
+import { getSections, section } from "../site-sections";
 import PageFrame from "../page-frame";
 import ContactForm from "../contact-form";
 import { contactEmails, getCollection, getForm, getSiteConfig, pageMetadata, refList, str, strings } from "../cms-data";
@@ -10,7 +11,8 @@ export function generateMetadata() {
 }
 
 export default async function PartnershipsPage() {
-  const [form, packages, testimonials, site] = await Promise.all([getForm("partnership"), getCollection("packages"), getCollection("testimonials"), getSiteConfig()]);
+  const [form, packages, testimonials, site, sections] = await Promise.all([getForm("partnership"), getCollection("packages"), getCollection("testimonials"), getSiteConfig(), getSections()]);
+  const types = section(sections, "partnerships-types");
   const { partnerships } = contactEmails(site);
   return <PageFrame pageKey="partnerships" section="Partnerships" variant="forest" title={<>Better together,<br />by <em>design.</em></>} description="We welcome conversations with people and organisations who see value in bringing the right communities together.">
     {packages.items.length > 0 && <section className="cms-list-section">
@@ -27,18 +29,9 @@ export default async function PartnershipsPage() {
         </article>;
       })}</div>
     </section>}
-    <TextBlock eyebrow="Why partner with us" title={<>Partnerships built<br />around <em>your goals.</em></>}>
-      <p>Our gatherings bring together leaders, institutions, innovators and communities in Nairobi and across the region. Partnering with us puts your organisation in the room with the people who matter to you, in a way that adds to their experience rather than interrupting it.</p>
-      <p>We shape every partnership individually. Before anything is announced, we agree in writing what you will receive, from visibility and a role in the programme to hosted moments, content and a report on what your support made possible.</p>
-      <p>Partnerships are led by Loraine (LoLo) Sagini, our Head of Partnerships &amp; Sponsorships, so you have one point of contact from the first conversation to the final report.</p>
-    </TextBlock>
-    <InfoGrid tone="navy" eyebrow="How it works" title={<>From first conversation<br />to <em>final report.</em></>} columns={4} items={[
-      { icon: "chat", title: "Conversation", text: "We learn what you want to achieve and who you want to reach." },
-      { icon: "clipboard", title: "Proposal", text: "We suggest the gathering, role and recognition that fit, with clear costs." },
-      { icon: "handshake", title: "Agreement", text: "Everything included is set out in writing before it is announced." },
-      { icon: "spark", title: "Delivery and report", text: "We deliver together, then share content and an account of the results." },
-    ]} />
-    <div className="contact-page-grid" id="partnership-form"><div><p className="route-large-copy">Partnerships can strengthen an experience, extend its reach and make more possible for the people in the room.</p><div className="partnership-types">{["Strategic partnership", "Sponsorship", "Institutional collaboration", "Media partnership", "Community partnership", "Venue or production partnership"].map((item, index) => <div key={item}><span>0{index + 1}</span>{item}</div>)}</div><p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}>{partnerships}</a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
+    <SectionText s={section(sections, "partnerships-why")} />
+    <SectionGrid s={section(sections, "partnerships-steps")} tone="navy" columns={4} />
+    <div className="contact-page-grid" id="partnership-form"><div>{types.intro && <p className="route-large-copy">{types.intro}</p>}{!types.hidden && types.items.length > 0 && <div className="partnership-types">{types.items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span>{item.title}</div>)}</div>}<p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}>{partnerships}</a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
     <Testimonials items={testimonials.items.slice(0, 6)} bundle={testimonials} heading="What partners say" />
   </PageFrame>;
 }

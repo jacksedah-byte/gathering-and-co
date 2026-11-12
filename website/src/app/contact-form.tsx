@@ -5,9 +5,13 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import { isConvexConfigured } from "./cms-runtime-provider";
 import { DEFAULT_FORMS, type FormDef, type FormFieldDef } from "../../convex/formDefaults";
 import { readAttribution } from "./analytics-tracker";
+
+const FILE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png";
+const FILE_MAX_BYTES = 10 * 1024 * 1024;
 
 type ContactFormProps = { kind: "project" | "partnership" | "collaborator"; form?: FormDef };
 
@@ -23,6 +27,7 @@ function Field({ field }: { field: FormFieldDef }) {
   let control;
   if (field.type === "textarea") control = <textarea {...common} rows={5} maxLength={10000} />;
   else if (field.type === "select") control = <select {...common} defaultValue=""><option value="" disabled>Select an option</option>{(field.options ?? []).map((option) => <option key={option}>{option}</option>)}</select>;
+  else if (field.type === "file") control = <input {...common} name={`file:${field.id}`} type="file" accept={FILE_ACCEPT} className="route-form-file" />;
   else control = <input {...common} type={field.type} autoComplete={autoComplete} maxLength={field.type === "url" ? 500 : 300} />;
   return <label className={field.width === "half" ? "route-form-half" : "route-form-full"}>
     {field.label}
@@ -38,6 +43,8 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
   const [error, setError] = useState("");
   const [opportunity, setOpportunity] = useState("");
   const createEnquiry = useMutation(api.cms.createEnquiry);
+  const uploadUrl = useMutation(api.cms.generateEnquiryUploadUrl);
+  const registerUpload = useMutation(api.cms.registerEnquiryUpload);
   const router = useRouter();
 
   useEffect(() => {
@@ -59,13 +66,30 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
     const data = new FormData(event.currentTarget);
     const value = (key: string) => String(data.get(key) ?? "").trim();
     const optional = (key: string) => value(key) || undefined;
+    const fileFields = fields.filter((field) => field.type === "file");
+    const files = fileFields
+      .map((field) => ({ field, file: data.get(`file:${field.id}`) }))
+      .filter((entry): entry is { field: FormFieldDef; file: File } => entry.file instanceof File && entry.file.size > 0);
+    const tooBig = files.find(({ file }) => file.size > FILE_MAX_BYTES);
+    if (tooBig) {
+      setError(`${tooBig.file.name} is larger than 10 MB. Please attach a smaller file or send a link instead.`);
+      return;
+    }
     const answers = fields
-      .filter((field) => !field.builtin)
+      .filter((field) => !field.builtin && field.type !== "file")
       .map((field) => ({ label: field.label, value: value(`custom:${field.id}`) }))
       .filter((answer) => answer.value);
     const attribution = readAttribution();
     setSubmitting(true);
     try {
+      const attachments = [];
+      for (const { field, file } of files) {
+        const response = await fetch(await uploadUrl({}), { method: "POST", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
+        if (!response.ok) throw new Error(`We couldn't upload ${file.name}. Please try again.`);
+        const { storageId } = await response.json() as { storageId: Id<"_storage"> };
+        await registerUpload({ storageId });
+        attachments.push({ label: field.label.replace(/\s*\(optional\)$/i, ""), fileName: file.name.slice(0, 160), storageId });
+      }
       await createEnquiry({
         kind,
         name: value("name"),
@@ -90,6 +114,7 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
         utmMedium: attribution.utmMedium,
         utmCampaign: attribution.utmCampaign,
         website: optional("website"),
+        attachments: attachments.length ? attachments : undefined,
       });
       try {
         sessionStorage.setItem("enquiry-success", JSON.stringify({ title: form.successTitle, message: form.successMessage }));

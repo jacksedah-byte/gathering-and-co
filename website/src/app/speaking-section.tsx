@@ -2,26 +2,26 @@ import Link from "next/link";
 import { AnimatedIcon, IconBadge } from "./animated-icons";
 import { mediaUrl, refList, str, type ContentBundle } from "./cms-data";
 import { CmsImage, formatDate, initials } from "./cms-render";
+import { paragraphs, SectionHeading, type Section } from "./site-sections";
 
-const OFFER = ["Panel moderation", "MC and hosting", "Keynotes and talks", "Panel participation", "Facilitation"];
 
 /**
  * "On stage": the leadership team as moderators, speakers and panellists, with
  * appearances from the CMS (Speaking & moderation).
  */
-export default function SpeakingSection({ appearances, team }: { appearances: ContentBundle; team: ContentBundle }) {
+export default function SpeakingSection({ appearances, team, copy, booking }: { appearances: ContentBundle; team: ContentBundle; copy: Section; booking: Section }) {
+  if (copy.hidden) return null;
   const leaders = team.items.filter((member) => str(member.data.group) === "Leadership");
   const countFor = (id: string) => appearances.items.filter((item) => item.data.person === id).length;
 
   return <section className="speaking-section" id="speaking" aria-labelledby="speaking-title">
     <div className="speaking-head">
       <div>
-        <p className="eyebrow"><AnimatedIcon name="mic" /> On stage</p>
-        <h2 id="speaking-title">Our team on stage,<br /><em>not just behind it.</em></h2>
+        <p className="eyebrow"><AnimatedIcon name="mic" /> {copy.eyebrow}</p>
+        <h2 id="speaking-title"><SectionHeading s={copy} /></h2>
       </div>
       <div className="speaking-lead">
-        <p>We design programmes for a living, and we also step up to the microphone. Our leadership team moderates panels, hosts programmes and speaks at conferences, campus events and forums organised by others.</p>
-        <p>That experience shapes the events we run for you: we know what a speaker needs before they walk on stage, and what keeps an audience listening once they do.</p>
+        {paragraphs(copy.body).map((text) => <p key={text}>{text}</p>)}
       </div>
     </div>
 
@@ -59,19 +59,19 @@ export default function SpeakingSection({ appearances, team }: { appearances: Co
           ? <a className="appearance-card" href={link} target="_blank" rel="noopener noreferrer" key={item.id}>{body}</a>
           : <article className="appearance-card" key={item.id}>{body}</article>;
       })}
-    </div> : <p className="appearance-empty">Recent talks, panels and moderated sessions are being added here.</p>}
+    </div> : (copy.intro ? <p className="appearance-empty">{copy.intro}</p> : null)}
 
-    <div className="speaking-offer">
+    {!booking.hidden && <div className="speaking-offer">
       <div>
-        <p className="eyebrow">Book us for your stage</p>
-        <h3>Need a moderator, MC or speaker?</h3>
-        <p>We prepare like it is our own event: we read the brief, speak with your panellists beforehand and keep the session sharp and on time.</p>
-        <ul>{OFFER.map((item) => <li key={item}><AnimatedIcon name="spark" />{item}</li>)}</ul>
+        <p className="eyebrow">{booking.eyebrow}</p>
+        <h3><SectionHeading s={booking} /></h3>
+        {booking.intro && <p>{booking.intro}</p>}
+        {booking.items.length > 0 && <ul>{booking.items.map((item) => <li key={item.title}><AnimatedIcon name={item.icon ?? "spark"} />{item.title}</li>)}</ul>}
       </div>
       <div className="speaking-actions">
-        <Link className="button button-light" href="/start-a-project">Book a speaker or moderator <span aria-hidden="true">↗</span></Link>
+        {booking.buttonLabel && booking.buttonUrl && <Link className="button button-light" href={booking.buttonUrl}>{booking.buttonLabel} <span aria-hidden="true">↗</span></Link>}
         <Link className="text-link icon-trigger" href="/what-we-do/moderation-and-speaking"><AnimatedIcon name="mic" /> About this service <span aria-hidden="true">↗</span></Link>
       </div>
-    </div>
+    </div>}
   </section>;
 }

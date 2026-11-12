@@ -21,6 +21,8 @@ export const partnerTier = v.union(
   v.literal("Community partner"),
   v.literal("Media partner"),
   v.literal("Sponsor"),
+  v.literal("Client"),
+  v.literal("Collaborator"),
 );
 
 const pageBlockItem = v.object({
@@ -143,6 +145,7 @@ export const formFieldType = v.union(
   v.literal("select"),
   v.literal("date"),
   v.literal("number"),
+  v.literal("file"),
 );
 
 export const formField = v.object({
@@ -307,6 +310,10 @@ export default defineSchema({
     organisation: v.optional(v.string()),
     status: v.union(v.literal("Confirmed"), v.literal("Waitlist"), v.literal("Cancelled")),
     code: v.string(),
+    /** Ticket type chosen, with its price at the time of registering. */
+    ticket: v.optional(v.string()),
+    ticketPrice: v.optional(v.string()),
+    paymentStatus: v.optional(v.union(v.literal("Free"), v.literal("Unpaid"), v.literal("Paid"))),
     checkedInAt: v.optional(v.number()),
     consentAt: v.number(),
     consentText: v.string(),
@@ -511,9 +518,19 @@ export default defineSchema({
     utmSource: v.optional(v.string()),
     utmMedium: v.optional(v.string()),
     utmCampaign: v.optional(v.string()),
+    /** Files sent with the form, such as a CV or a brief. */
+    attachments: v.optional(v.array(v.object({ label: v.string(), fileName: v.string(), storageId: v.id("_storage"), contentType: v.optional(v.string()), size: v.optional(v.number()) }))),
     lastActivityAt: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_created_at", ["createdAt"])
     .index("by_email", ["email"]),
+
+  /** Files uploaded from a public form but not yet attached to an enquiry; removed after a few hours. */
+  enquiryUploads: defineTable({
+    storageId: v.id("_storage"),
+    createdAt: v.number(),
+  })
+    .index("by_storage", ["storageId"])
+    .index("by_created_at", ["createdAt"]),
 });

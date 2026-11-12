@@ -222,7 +222,7 @@ export function EventView({ entry, bundle, preview, now }: { entry: PublicEntry;
       </article>
       <aside className="cms-event-aside" id="register">
         {state === "Past" ? <div className="cms-register-card"><p className="eyebrow">This event has taken place</p><p>Thank you to everyone who came.</p>{gallery && <Link className="button button-dark" href={`/gallery/${gallery.slug}`}>See the photos <span aria-hidden="true">↗</span></Link>}</div>
-          : registration === "On this site" ? <RegistrationPanel eventId={entry.id} preview={preview} />
+          : registration === "On this site" ? <RegistrationPanel eventId={entry.id} preview={preview} tickets={eventTicketOptions(d.tickets)} paymentInstructions={str(d.paymentInstructions)} paymentLink={/^https:\/\//.test(str(d.paymentLink)) ? str(d.paymentLink) : ""} />
             : registration === "External link" && str(d.registrationUrl) ? <div className="cms-register-card"><p className="eyebrow">Registration</p><p>Registration is handled on an external site.</p><a className="button button-dark" href={str(d.registrationUrl)} target="_blank" rel="noopener noreferrer">Register <span aria-hidden="true">↗</span></a></div>
               : <div className="cms-register-card"><p className="eyebrow">Interested?</p><p>Get in touch to find out more about taking part.</p><Link className="button button-dark" href="/contact">Contact us <span aria-hidden="true">↗</span></Link></div>}
       </aside>
@@ -278,11 +278,25 @@ export function OpportunityView({ entry, bundle, now }: { entry: PublicEntry; bu
           {str(d.commitment) && <div><dt>Commitment</dt><dd>{str(d.commitment)}</dd></div>}
           {deadline && <div><dt>Apply by</dt><dd>{formatDate(deadline)}</dd></div>}
         </dl>
-        {fileHref(bundle.media, d.document) && <p><a className="text-link" href={fileHref(bundle.media, d.document)} target="_blank" rel="noopener noreferrer">Download the role description <span aria-hidden="true">↓</span></a></p>}
+        <p><Link className="text-link" href={`/opportunities/${entry.slug}/document`}>Role description (save as PDF) <span aria-hidden="true">↓</span></Link></p>
+        {isUploadedFile(d.document) && <p><a className="text-link" href={fileHref(bundle.media, d.document)} target="_blank" rel="noopener noreferrer">Download the attached document <span aria-hidden="true">↓</span></a></p>}
         {closed ? <p className="cms-muted">Applications for this opportunity have closed.</p> : <Link className="button button-dark" href={`/work-with-us?opportunity=${encodeURIComponent(entry.slug)}#apply`}>Apply <span aria-hidden="true">↗</span></Link>}
       </div>
     </aside>
   </div>;
+}
+
+function eventTicketOptions(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+    .map((row) => ({ title: str(row.title).trim(), price: str(row.price).trim(), details: str(row.details).trim() }))
+    .filter((row) => row.title);
+}
+
+/** True for a file uploaded in the CMS, as opposed to the built-in PDFs. */
+function isUploadedFile(value: unknown) {
+  return typeof value === "string" && value.startsWith("convex-media:");
 }
 
 /* Preview and shared page shell ---------------------------------------- */

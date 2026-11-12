@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
+import { getSections, section } from "../site-sections";
 import { contactEmails, getCollection, getSiteConfig, pageMetadata, str } from "../cms-data";
 import { CmsImage, initials } from "../cms-render";
 import type { MediaInfo } from "../cms-data";
@@ -11,8 +12,6 @@ export function generateMetadata() {
   });
 }
 
-const SHORT = "The Gathering & Co. is an event strategy and experiences company based in Nairobi, Kenya. It creates and delivers conferences, convenings, brand experiences and community gatherings that bring people, ideas and opportunities into the same room.";
-const LONG = "The Gathering & Co. works with institutions, companies and communities from the first idea to the day itself and what follows. Its services cover event strategy and concept development, conferences and convenings, event management and production, brand experiences and activations, partnerships and community engagement, and event communications and content. The company starts every project with the reason people are gathering, then designs the programme, experience and operations around it. Founded and led from Nairobi, it works across Kenya and the wider region.";
 
 const LOGOS = [
   { file: "logo-horizontal-navy", label: "Horizontal · navy and green", note: "For light backgrounds", dark: false },
@@ -28,7 +27,8 @@ function photoUrl(media: Record<string, MediaInfo>, reference: unknown) {
 }
 
 export default async function MediaKitPage() {
-  const [team, site] = await Promise.all([getCollection("team"), getSiteConfig()]);
+  const [team, site, sections] = await Promise.all([getCollection("team"), getSiteConfig(), getSections()]);
+  const about = section(sections, "company-description");
   const { general, partnerships } = contactEmails(site);
   const leaders = team.items.filter((person) => str(person.data.group) === "Leadership");
 
@@ -38,9 +38,9 @@ export default async function MediaKitPage() {
         <p className="eyebrow">01 · About the company</p>
         <h2 id="mk-about">Company description</h2>
         <h3>Short (one paragraph)</h3>
-        <blockquote className="media-kit-quote">{SHORT}</blockquote>
+        <blockquote className="media-kit-quote">{about.intro}</blockquote>
         <h3>Longer</h3>
-        <blockquote className="media-kit-quote">{LONG}</blockquote>
+        <blockquote className="media-kit-quote">{about.body}</blockquote>
         <dl className="media-kit-facts">
           <div><dt>Name</dt><dd>The Gathering &amp; Co.</dd></div>
           <div><dt>Based in</dt><dd>{site?.location || "Nairobi, Kenya"}</dd></div>

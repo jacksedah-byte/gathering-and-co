@@ -224,6 +224,22 @@ describe("events and registrations", () => {
     return saved.id;
   }
 
+  test("ticket types are required and paid tickets start unpaid", async () => {
+    const { t, owner } = setup();
+    const eventId = await publishEvent(owner, { capacity: 10, tickets: [{ title: "Standard", price: "KES 2,500" }, { title: "Student", price: "Free" }] });
+    const consent = { consent: true as const, consentText: "I agree." };
+    await expect(t.mutation(api.events.register, { eventId, name: "Amina", email: "amina@example.com", ...consent })).rejects.toThrow(/ticket/);
+    await t.mutation(api.events.register, { eventId, name: "Amina", email: "amina@example.com", ticket: "Standard", ...consent });
+    await t.mutation(api.events.register, { eventId, name: "Brian", email: "brian@example.com", ticket: "Student", ...consent });
+    const rows = await owner.query(api.events.listRegistrations, { eventId: eventId as Id<"entries"> });
+    const amina = rows.find((row) => row.name === "Amina")!;
+    expect(amina.paymentStatus).toBe("Unpaid");
+    expect(rows.find((row) => row.name === "Brian")!.paymentStatus).toBe("Free");
+    await owner.mutation(api.events.setPaymentStatus, { id: amina._id, paymentStatus: "Paid" });
+    const after = await owner.query(api.events.listRegistrations, { eventId: eventId as Id<"entries"> });
+    expect(after.find((row) => row.name === "Amina")!.paymentStatus).toBe("Paid");
+  });
+
   test("capacity, waitlist and cancellation promote the next guest", async () => {
     const { t, owner } = setup();
     const eventId = await publishEvent(owner);
@@ -262,6 +278,20 @@ describe("events and registrations", () => {
 
 describe("enquiries", () => {
   const enquiry = { kind: "project" as const, name: "Wanjiru", email: "wanjiru@example.com", message: "We are planning a summit.", consent: true as const, sourcePath: "/start-a-project", utmSource: "linkedin" };
+
+  test("files sent with a form are checked, attached and listed", async () => {
+    const { t, owner } = setup();
+    const storageId = await t.run((ctx) => ctx.storage.store(new Blob(["%PDF-1.4 test"], { type: "application/pdf" })));
+    await t.mutation(api.cms.registerEnquiryUpload, { storageId });
+    await t.mutation(api.cms.createEnquiry, { ...enquiry, attachments: [{ label: "Brief", fileName: "brief.pdf", storageId }] });
+    const [saved] = await owner.query(api.cms.listEnquiries, {});
+    expect(saved.attachments?.[0]).toMatchObject({ label: "Brief", fileName: "brief.pdf" });
+    expect((saved.attachments?.[0] as { url?: string | null } | undefined)?.url).toBeTruthy();
+    // The same file can't be attached twice, and other file types are refused.
+    await expect(t.mutation(api.cms.createEnquiry, { ...enquiry, email: "other@example.com", attachments: [{ label: "Brief", fileName: "brief.pdf", storageId }] })).rejects.toThrow(/expired/);
+    const script = await t.run((ctx) => ctx.storage.store(new Blob(["alert(1)"], { type: "text/javascript" })));
+    await expect(t.mutation(api.cms.registerEnquiryUpload, { storageId: script })).rejects.toThrow(/PDF, Word/);
+  });
 
   test("pipeline stages, owners and notes are tracked on a timeline", async () => {
     const { t, owner } = setup();
