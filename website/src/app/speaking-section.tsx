@@ -48,8 +48,8 @@ export default function SpeakingSection({ appearances, team }: { appearances: Co
         const meta = [str(item.data.organiser), str(item.data.place), formatDate(item.data.date)].filter(Boolean).join(" · ");
         const body = <>
           <div className="appearance-top"><IconBadge name={str(item.data.role) === "MC / Host" ? "megaphone" : "mic"} /><span className="appearance-role">{str(item.data.role)}</span></div>
-          {item.data.photo ? <CmsImage className="appearance-photo" media={appearances.media} reference={item.data.photo} alt={`${person?.title ?? "Our team"} at ${str(item.data.event)}`} /> : null}
-          <h3>{str(item.data.event) || item.title}</h3>
+          {item.data.photo ? <CmsImage className="appearance-photo" media={appearances.media} reference={item.data.photo} alt={`${person?.title ?? "Our team"} at ${item.title}`} /> : null}
+          <h3>{item.title}</h3>
           {str(item.data.topic) && <p className="appearance-topic">“{str(item.data.topic)}”</p>}
           {str(item.data.summary) && <p>{str(item.data.summary)}</p>}
           <p className="appearance-meta">{person && <b>{person.title}</b>}{meta && <span>{meta}</span>}</p>

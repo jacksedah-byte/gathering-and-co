@@ -421,7 +421,7 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
       <div className="cms-editor-main">
         <div className="cms-title-field">
           <label htmlFor="entry-title" className="cms-visually-hidden">{def.singular} title</label>
-          <input id="entry-title" value={draft.title} disabled={disabled} placeholder={`${def.singular} title`} maxLength={200} autoFocus={!entryId}
+          <input id="entry-title" value={draft.title} disabled={disabled} placeholder={def.titlePlaceholder ?? `${def.singular} title`} maxLength={200} autoFocus={!entryId}
             onChange={(event) => update({ title: event.target.value, ...(slugTouched ? {} : { slug: slugify(event.target.value) }) })} />
           {def.routeBase && <div className="cms-slug">
             <span>{def.routeBase}/</span>
@@ -550,7 +550,7 @@ function SearchPreview({ def, draft }: { def: CollectionDef; draft: Draft }) {
   return <div className="cms-seo-preview">
     <p className="cms-kicker">How it may look in Google</p>
     <div className="cms-serp">
-      <small>thegatheringandco.com{def.routeBase ? ` › ${def.routeBase.slice(1)} › ${draft.slug || slugify(draft.title)}` : ""}</small>
+      <small>thegatheringandco.online{def.routeBase ? ` › ${def.routeBase.slice(1)} › ${draft.slug || slugify(draft.title)}` : ""}</small>
       <b>{title.length > 60 ? `${title.slice(0, 58)}…` : title} | The Gathering & Co.</b>
       <p>{description.length > 160 ? `${description.slice(0, 157)}…` : description}</p>
     </div>

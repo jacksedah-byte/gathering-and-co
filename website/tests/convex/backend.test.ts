@@ -140,6 +140,23 @@ describe("content collections", () => {
     expect(await saved()).toHaveLength(1);
   });
 
+  test("speaking appearances link to a team member and show on the site", async () => {
+    const { t, owner } = setup();
+    await owner.mutation(api.content.seedCollection, { collection: "team" });
+    const jack = (await t.query(api.content.publicList, { collection: "team" })).items.find((item) => item.slug === "jack-sedah-jr")!;
+    await owner.mutation(api.content.saveEntry, {
+      collection: "appearances",
+      title: "Nairobi Youth Leadership Summit",
+      slug: "",
+      status: "Published",
+      data: { person: jack.id, role: "Moderator", date: "2026-09-20", topic: "Youth and the future of work" },
+    });
+    const list = await t.query(api.content.publicList, { collection: "appearances" });
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0].title).toBe("Nairobi Youth Leadership Summit");
+    expect(list.refs[jack.id]?.title).toBe("Jack Sedah Jr.");
+  });
+
   test("built-in items added later reach an already imported collection once", async () => {
     const { t, owner } = setup();
     await owner.mutation(api.content.saveEntry, { collection: "faqs", title: "Our own question?", slug: "", status: "Published", data: { topic: "General", answer: "Yes." } });
