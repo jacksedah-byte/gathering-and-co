@@ -6,6 +6,7 @@
  * Next.js app (CMS editor, public pages), so it must only import other dependency-free files (such as roles.ts).
  */
 import { ROLES, SITE_ORIGIN, roleDescription, rolePdf } from "./roles";
+import { EXPERIENCE_DETAILS, FAQ_SEEDS, INSIGHT_SEEDS, PACKAGE_SEEDS, PLATFORM_DETAILS, SERVICE_DETAILS } from "./siteContent";
 
 export type FieldType =
   | "text"
@@ -198,6 +199,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "role", label: "Role on the project", type: "text", required: true, max: 160 },
       { key: "place", label: "Location", type: "text", half: true, group: "Details" },
       { key: "date", label: "Dates", type: "text", half: true, group: "Details", placeholder: "13–15 October 2026" },
+      { key: "story", label: "The story", type: "richtext", group: "Details", help: "Two or three paragraphs about the event and our part in it." },
       { key: "responsibilities", label: "What we did", type: "list", group: "Details", help: "One item per line." },
       { key: "verifiedOutcomes", label: "Verified figures", type: "list", group: "Details", help: "Only figures you can verify, e.g. “300+ participants”." },
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
@@ -276,6 +278,9 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "lead", label: "Introduction", type: "textarea", required: true, max: 400, help: "Opens the service's own page." },
       { key: "work", label: "Typical work (short)", type: "text", max: 200, help: "A short line of examples, separated by ·" },
       { key: "scope", label: "Capabilities", type: "list", required: true, group: "Details", help: "One capability per line." },
+      { key: "overview", label: "Full description", type: "richtext", group: "Details", help: "Main text on the service page. Blank line between paragraphs." },
+      { key: "audiences", label: "Who it is for", type: "list", group: "Details", help: "One line each." },
+      { key: "deliverables", label: "What you receive", type: "list", group: "Details", help: "One line each." },
       { key: "formats", label: "Relevant formats", type: "textarea", max: 300, group: "Details" },
       { key: "image", label: "Image", type: "image", group: "Media" },
       { key: "testimonials", label: "Testimonials", type: "references", collection: "testimonials", group: "Details" },
@@ -368,6 +373,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "nextEdition", label: "Next edition", type: "text", half: true, help: "Leave blank until a date is confirmed." },
       { key: "description", label: "Short description", type: "textarea", required: true, max: 400 },
       { key: "lead", label: "Page introduction", type: "textarea", required: true, max: 400 },
+      { key: "overview", label: "Full description", type: "richtext", group: "Details", help: "Main text on the platform page. Use ## for headings and - for bullets." },
       { key: "themes", label: "Programme themes", type: "list", group: "Details" },
       { key: "note", label: "Status note", type: "textarea", max: 400, group: "Details", help: "Optional line about status, licensing or dates." },
       { key: "image", label: "Image", type: "image", group: "Media" },
@@ -434,7 +440,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
       ...seo,
     ],
-    seeds: [],
+    seeds: INSIGHT_SEEDS,
   },
 
   events: {
@@ -565,7 +571,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "ctaLabel", label: "Button label", type: "text", placeholder: "Discuss this package", half: true },
       { key: "prospectus", label: "Prospectus download", type: "reference", collection: "downloads", half: true },
     ],
-    seeds: [],
+    seeds: PACKAGE_SEEDS,
   },
 
   downloads: {
@@ -666,9 +672,13 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "topic", label: "Topic", type: "select", options: FAQ_TOPICS, required: true },
       { key: "answer", label: "Answer", type: "textarea", required: true, max: 1500 },
     ],
-    seeds: [],
+    seeds: FAQ_SEEDS,
   },
 };
+
+for (const seed of COLLECTIONS.services.seeds) Object.assign(seed.data, SERVICE_DETAILS[seed.slug] ?? {});
+for (const seed of COLLECTIONS.platforms.seeds) Object.assign(seed.data, PLATFORM_DETAILS[seed.slug] ?? {});
+for (const seed of COLLECTIONS.experiences.seeds) Object.assign(seed.data, EXPERIENCE_DETAILS[seed.slug] ?? {});
 
 export const COLLECTION_LIST: CollectionDef[] = COLLECTION_KEYS.map((key) => COLLECTIONS[key]);
 
