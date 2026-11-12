@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InfoGrid, StatsBand, TRACK_RECORD } from "../content-blocks";
 import PageFrame from "../page-frame";
 import { cachedNow, getCollection, pageMetadata, str, type ContentBundle, type PublicEntry } from "../cms-data";
 import { CmsImage, eventDateParts, formatEventWhen } from "../cms-render";
@@ -32,12 +33,21 @@ export default async function EventsPage() {
   return <PageFrame pageKey="events" section="Events" title={<>Rooms worth<br /><em>walking into.</em></>} description="Upcoming gatherings, convenings and experiences from The Gathering & Co., and a record of those already held." hideVisuals>
     <section className="cms-list-section">
       <div className="cms-section-heading"><p className="eyebrow">Upcoming</p><h2>What&apos;s next</h2></div>
-      {upcoming.length ? <div className="cms-event-list">{upcoming.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div> : <div className="cms-empty"><p>New gatherings will be announced here.</p><Link className="text-link" href="/#newsletter">Join the newsletter to hear first <span aria-hidden="true">↗</span></Link></div>}
+      {upcoming.length ? <div className="cms-event-list">{upcoming.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div> : <div className="cms-empty"><p>Our next public gatherings are being planned, including the first edition of The Gathering Summit. Join the newsletter to hear about dates and registration first.</p><Link className="text-link" href="#newsletter">Join the newsletter <span aria-hidden="true">↓</span></Link></div>}
     </section>
     {past.length > 0 && <section className="cms-list-section">
       <div className="cms-section-heading"><p className="eyebrow">Past</p><h2>Already gathered</h2></div>
       <div className="cms-event-list cms-event-list-past">{past.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div>
     </section>}
-    <section className="route-banner"><p className="eyebrow">Host with us</p><h2>Have a gathering<br />in <em>mind?</em></h2><p>Tell us what needs to happen because people came together.</p><Link className="button button-light" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></section>
+    <InfoGrid eyebrow="What we create" title={<>Gatherings for every<br /><em>kind of purpose.</em></>} intro="Public events of our own and private events for our clients. Whatever the format, each one starts with a clear reason to gather." items={[
+      { title: "Conferences and summits", text: "Multi-session programmes that bring institutions, experts and audiences together around important subjects." },
+      { title: "Policy dialogues and forums", text: "Focused conversations between decision-makers, practitioners and the communities affected." },
+      { title: "Launches and activations", text: "Product, brand and book launches that make an entrance and get people talking." },
+      { title: "Ideas events", text: "Talks and storytelling nights, like TEDx and FuckUp Nights formats, that spark new thinking." },
+      { title: "Corporate experiences", text: "Client evenings, retreats and staff events that strengthen relationships and culture." },
+      { title: "Community gatherings", text: "Youth, cultural and community events that give people a platform and a place to connect." },
+    ]} />
+    <StatsBand eyebrow="Already gathered" title="Recent gatherings we have hosted and supported." stats={TRACK_RECORD} note={<>Read about the <Link href="/experiences">Generation Mental Health Conference, TEDxRiaraUniversity, the Gor Mahia Book Launch and the Africa Childcare Forum 2026</Link>.</>} />
+    <section className="route-banner"><p className="eyebrow">Host with us</p><h2>Have a gathering<br />in <em>mind?</em></h2><p>Planning a conference, launch, forum or celebration? Tell us what needs to happen because people came together, and we will help you make it happen.</p><Link className="button button-light" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></section>
   </PageFrame>;
 }
