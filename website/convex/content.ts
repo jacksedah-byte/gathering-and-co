@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -979,3 +979,22 @@ export const releaseLock = mutation({
   },
 });
 
+
+/** Email wording kept in Page sections, with the built-in wording as a fallback. */
+export const emailWording = internalQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const entry = await ctx.db
+      .query("entries")
+      .withIndex("by_collection_slug", (q) => q.eq("collection", "sections").eq("slug", slug))
+      .first();
+    const live = entry && isLive(entry) ? (entry.data as Record<string, unknown>) : null;
+    const seed = COLLECTIONS.sections.seeds.find((item) => item.slug === slug)?.data ?? {};
+    const data = live ?? seed;
+    return {
+      hidden: data.hidden === true,
+      heading: typeof data.heading === "string" ? data.heading : "",
+      body: typeof data.body === "string" ? data.body : "",
+    };
+  },
+});

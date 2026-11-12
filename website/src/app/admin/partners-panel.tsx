@@ -177,8 +177,9 @@ export default function PartnersPanel() {
       <div className="preview-notice">
         <span>i</span>
         <p>
-          <b>Published partners scroll automatically</b> on the homepage. Logos, names,
-          tiers, links and carousel speed are all stored in Convex and editable here.
+          <b>Published partners scroll automatically</b> on the homepage. Set the type to
+          <b> Client</b> or <b>Collaborator</b> to show a logo under “Organisations we have worked
+          with” on the homepage and Experiences page instead.
         </p>
       </div>
 

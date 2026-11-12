@@ -29,7 +29,7 @@ import {
 
 export const STAGES = ["New", "Contacted", "Meeting booked", "Proposal sent", "Won", "Lost", "Not a fit"] as const;
 type Stage = (typeof STAGES)[number];
-type Enquiry = Doc<"enquiries">;
+type Enquiry = Omit<Doc<"enquiries">, "attachments"> & { attachments?: (NonNullable<Doc<"enquiries">["attachments"]>[number] & { url?: string | null })[] };
 const CLOSED: Stage[] = ["Won", "Lost", "Not a fit"];
 const KIND_LABEL: Record<Enquiry["kind"], string> = { project: "Project", partnership: "Partnership", collaborator: "Collaborator" };
 
@@ -230,6 +230,7 @@ function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
       <dl className="cms-dl">
         {details.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{label === "Portfolio" && /^https:\/\//.test(value!) ? <a href={value} target="_blank" rel="noopener noreferrer">{value}</a> : value}</dd></div>)}
         {(enquiry.answers ?? []).map((answer) => <div key={answer.label}><dt>{answer.label}</dt><dd>{answer.value}</dd></div>)}
+        {(enquiry.attachments ?? []).map((file) => <div key={file.storageId}><dt>{file.label}</dt><dd>{file.url ? <a href={file.url} target="_blank" rel="noopener noreferrer" download={file.fileName}>{file.fileName} <span aria-hidden="true">↓</span></a> : file.fileName}{file.size ? <span className="cms-quiet"> · {Math.max(1, Math.round(file.size / 1024))} KB</span> : null}</dd></div>)}
         {(enquiry.sourcePath || enquiry.utmSource) && <div><dt>Came from</dt><dd>{enquiry.sourcePath ?? "—"}{enquiry.utmSource ? ` · ${enquiry.utmSource}${enquiry.utmMedium ? ` / ${enquiry.utmMedium}` : ""}${enquiry.utmCampaign ? ` · ${enquiry.utmCampaign}` : ""}` : ""}</dd></div>}
         {enquiry.consentText && <div><dt>Consent given</dt><dd>{enquiry.consentText}</dd></div>}
       </dl>

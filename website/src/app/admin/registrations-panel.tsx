@@ -73,6 +73,7 @@ function GuestList({ event }: { event: EventSummary }) {
   const { toast, confirm } = useUi();
   const rows = useQuery(api.events.listRegistrations, { eventId: event.id }) as Registration[] | undefined;
   const checkIn = useMutation(api.events.checkIn);
+  const setPayment = useMutation(api.events.setPaymentStatus);
   const updateStatus = useMutation(api.events.updateRegistration);
   const remove = useMutation(api.events.deleteRegistration);
   const [tab, setTab] = useState<"all" | "Confirmed" | "Waitlist" | "Cancelled">("all");
@@ -91,8 +92,8 @@ function GuestList({ event }: { event: EventSummary }) {
   };
 
   const exportCsv = () => {
-    const data = [["Name", "Email", "Phone", "Organisation", "Status", "Checked in", "Registered", "Code"]];
-    for (const row of rows ?? []) data.push([row.name, row.email, row.phone ?? "", row.organisation ?? "", row.status, row.checkedInAt ? dateTime(row.checkedInAt) : "", dateTime(row.createdAt), row.code]);
+    const data = [["Name", "Email", "Phone", "Organisation", "Status", "Ticket", "Price", "Payment", "Checked in", "Registered", "Code"]];
+    for (const row of rows ?? []) data.push([row.name, row.email, row.phone ?? "", row.organisation ?? "", row.status, row.ticket ?? "", row.ticketPrice ?? "", row.paymentStatus ?? "", row.checkedInAt ? dateTime(row.checkedInAt) : "", dateTime(row.createdAt), row.code]);
     downloadFile(`${event.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-guests.csv`, toCsv(data));
   };
 
@@ -138,12 +139,15 @@ function GuestList({ event }: { event: EventSummary }) {
         {!visible.length && <li className="cms-quiet">No confirmed guest matches “{query}”.</li>}
       </ul>
       : <Card padded={false}><div className="cms-table-wrap"><table className="cms-table">
-        <thead><tr><th>Guest</th><th>Status</th><th>Checked in</th><th>Registered</th><th><span className="cms-visually-hidden">Actions</span></th></tr></thead>
+        <thead><tr><th>Guest</th><th>Status</th><th>Ticket</th><th>Checked in</th><th>Registered</th><th><span className="cms-visually-hidden">Actions</span></th></tr></thead>
         <tbody>
           {visible.map((row) => <tr key={row._id}>
             <td><b>{row.name}</b><small className="cms-cell-sub">{row.email}{row.organisation ? ` · ${row.organisation}` : ""}{row.phone ? ` · ${row.phone}` : ""}</small></td>
             <td>{editable ? <select aria-label={`Status for ${row.name}`} value={row.status} onChange={async (change) => { try { await updateStatus({ id: row._id, status: change.target.value as Registration["status"] }); toast("Status updated"); } catch (error) { toast(errorMessage(error), "error"); } }}>
               <option>Confirmed</option><option>Waitlist</option><option>Cancelled</option></select> : <StatusPill status={row.status} />}</td>
+            <td>{row.ticket ? <><b>{row.ticket}</b><small className="cms-cell-sub">{row.ticketPrice ?? "Free"}</small>{row.paymentStatus && row.paymentStatus !== "Free" && (editable
+              ? <select aria-label={`Payment for ${row.name}`} value={row.paymentStatus} onChange={async (change) => { try { await setPayment({ id: row._id, paymentStatus: change.target.value as "Unpaid" | "Paid" }); toast("Payment updated"); } catch (error) { toast(errorMessage(error), "error"); } }}><option>Unpaid</option><option>Paid</option></select>
+              : <small className="cms-cell-sub">{row.paymentStatus}</small>)}</> : "—"}</td>
             <td>{row.status === "Confirmed" && editable ? <Button size="sm" variant={row.checkedInAt ? "success" : "secondary"} onClick={() => void toggleCheckIn(row)}>{row.checkedInAt ? "✓ In" : "Check in"}</Button> : row.checkedInAt ? "✓" : "—"}</td>
             <td title={dateTime(row.createdAt)}>{relativeTime(row.createdAt)}</td>
             <td className="cms-num">{editable && <Button size="sm" variant="ghost" className="cms-danger-text" onClick={async () => {

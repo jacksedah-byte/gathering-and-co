@@ -189,11 +189,27 @@ export function mediaUrl(media: Record<string, MediaInfo>, reference: unknown): 
   return /^https:\/\//.test(reference) ? reference : undefined;
 }
 
+/** The built-in PDFs now have always-current pages built from the CMS. */
+const LIVE_DOCUMENTS: Record<string, string> = {
+  "/downloads/the-gathering-and-co-capability-statement.pdf": "/capability-statement",
+  "/downloads/the-gathering-and-co-sponsorship-prospectus.pdf": "/sponsorship-prospectus",
+  "/downloads/roles/rules-of-engagement.pdf": "/rules-of-engagement",
+};
+
+/** The live page that replaces a built-in PDF, if there is one. */
+export function liveDocumentFor(url: string): string | undefined {
+  const path = url.replace(/^https:\/\/(www\.)?thegatheringandco\.online(?=\/)/, "");
+  if (LIVE_DOCUMENTS[path]) return LIVE_DOCUMENTS[path];
+  const role = path.match(/^\/downloads\/roles\/([a-z0-9-]+)\.pdf$/);
+  return role ? `/opportunities/${role[1]}/document` : undefined;
+}
+
 /** A link to an uploaded file or a file URL; links to this website become site-relative. */
 export function fileHref(media: Record<string, MediaInfo>, reference: unknown): string | undefined {
   const url = mediaUrl(media, reference);
   if (!url) return undefined;
-  return url.replace(/^https:\/\/(www\.)?thegatheringandco\.online(?=\/)/, "");
+  const relative = url.replace(/^https:\/\/(www\.)?thegatheringandco\.online(?=\/)/, "");
+  return liveDocumentFor(relative) ?? relative;
 }
 
 export function str(value: unknown): string {

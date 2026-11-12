@@ -128,6 +128,8 @@ export const PARTNER_TIERS = [
   "Community partner",
   "Media partner",
   "Sponsor",
+  "Client",
+  "Collaborator",
 ] as const;
 
 export type PartnerTier = (typeof PARTNER_TIERS)[number];

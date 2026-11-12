@@ -679,7 +679,10 @@ export const erasePersonalData = mutation({
     if (confirm.trim().toLowerCase() !== found.email) throw new Error("Type the email address again to confirm.");
     if (found.members.length) throw new Error("This address has CMS access. Remove it under Team & Access first.");
     for (const row of found.notes) await ctx.db.delete(row._id);
-    for (const row of found.enquiries) await ctx.db.delete(row._id);
+    for (const row of found.enquiries) {
+      for (const file of row.attachments ?? []) await ctx.storage.delete(file.storageId).catch(() => undefined);
+      await ctx.db.delete(row._id);
+    }
     for (const row of found.subscribers) await ctx.db.delete(row._id);
     for (const row of found.registrations) await ctx.db.delete(row._id);
     const [name, domain] = found.email.split("@");
@@ -701,6 +704,7 @@ export const applyRetention = internalMutation({
         if ((enquiry.lastActivityAt ?? enquiry.createdAt) >= cutoff) continue;
         const notes = await ctx.db.query("enquiryNotes").withIndex("by_enquiry", (q) => q.eq("enquiryId", enquiry._id)).collect();
         for (const note of notes) await ctx.db.delete(note._id);
+        for (const file of enquiry.attachments ?? []) await ctx.storage.delete(file.storageId).catch(() => undefined);
         await ctx.db.delete(enquiry._id);
         removed += 1;
       }

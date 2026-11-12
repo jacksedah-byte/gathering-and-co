@@ -5,7 +5,8 @@
  * This file is shared by the Convex backend (validation, seeding) and the
  * Next.js app (CMS editor, public pages), so it must only import other dependency-free files (such as roles.ts).
  */
-import { ROLES, SITE_ORIGIN, roleDescription, rolePdf } from "./roles";
+import { ROLES, SITE_ORIGIN, roleDescription } from "./roles";
+import { SECTION_SEEDS } from "./sectionSeeds";
 import { EXPERIENCE_DETAILS, FAQ_SEEDS, INSIGHT_SEEDS, LATE_FAQ_SEEDS, PACKAGE_SEEDS, PLATFORM_DETAILS, SERVICE_DETAILS } from "./siteContent";
 
 export type FieldType =
@@ -90,6 +91,7 @@ export const COLLECTION_KEYS = [
   "opportunities",
   "appearances",
   "faqs",
+  "sections",
 ] as const;
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number];
@@ -120,6 +122,9 @@ export const INSIGHT_CATEGORIES = [
   "Ideas & Perspectives",
   "Company News",
 ] as const;
+
+/** Animated icons a section card can show (see src/app/animated-icons.tsx). */
+export const ICON_NAMES = ["calendar", "chat", "mic", "users", "globe", "heart", "building", "spark", "compass", "megaphone", "mail", "target", "bulb", "handshake", "ticket", "clipboard"] as const;
 
 export const APPEARANCE_ROLES = ["Moderator", "Speaker", "Keynote speaker", "Panellist", "MC / Host", "Facilitator"] as const;
 
@@ -503,6 +508,20 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "waitlist", label: "Offer a waitlist when full", type: "boolean", half: true, group: "Registration" },
       { key: "registrationClosesAt", label: "Registration closes", type: "datetime", half: true, group: "Registration" },
       { key: "confirmationMessage", label: "Confirmation message", type: "textarea", max: 600, group: "Registration", help: "Shown after registering and included in the confirmation email." },
+      {
+        key: "tickets",
+        label: "Ticket types",
+        type: "repeater",
+        group: "Registration",
+        help: "Optional. Leave empty for a free event. With ticket types, people choose one when they register.",
+        fields: [
+          { key: "title", label: "Ticket name", type: "text", max: 80, half: true, placeholder: "Early bird" },
+          { key: "price", label: "Price", type: "text", max: 40, half: true, placeholder: "KES 2,500 or Free" },
+          { key: "details", label: "What's included", type: "textarea", max: 300 },
+        ],
+      },
+      { key: "paymentInstructions", label: "How to pay", type: "textarea", max: 800, group: "Registration", help: "Shown after registering and in the confirmation email for paid tickets, e.g. M-Pesa Paybill and account number." },
+      { key: "paymentLink", label: "Online payment link", type: "url", group: "Registration", help: "Optional. A payment page from your provider (for example Paystack, Flutterwave or M-Pesa), shown with the instructions." },
       ...seo,
     ],
     seeds: [],
@@ -610,10 +629,10 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
     ],
     seeds: [
-      { slug: "capability-statement", title: "Capability statement", data: { category: "Capability statement", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-capability-statement.pdf`, description: "Who we are, our seven services, how we work, our track record and leadership team. Two pages." } },
-      { slug: "partnership-sponsorship-prospectus", title: "Partnership & sponsorship prospectus", data: { category: "Sponsorship", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-sponsorship-prospectus.pdf`, description: "Why partner with us, our platforms in development, six ways to partner and how a partnership comes together. Four pages." } },
+      { slug: "capability-statement", title: "Capability statement", data: { category: "Capability statement", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-capability-statement.pdf`, description: "Who we are, our seven services, how we work, our track record and leadership team. Always up to date; save it as a PDF." } },
+      { slug: "partnership-sponsorship-prospectus", title: "Partnership & sponsorship prospectus", data: { category: "Sponsorship", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-sponsorship-prospectus.pdf`, description: "Why partner with us, our platforms in development, ways to partner and how a partnership comes together. Always up to date; save it as a PDF." } },
       { slug: "logo-pack", title: "Logo pack", data: { category: "Media kit", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-logos.zip`, description: "Our logos in SVG and PNG, for light and dark backgrounds, with usage notes." } },
-      { slug: "rules-of-engagement", title: "Rules of engagement", data: { category: "Careers", file: `${SITE_ORIGIN}${"/downloads/roles/rules-of-engagement.pdf"}`, description: "How we work with collaborators and volunteers. Three pages." } },
+      { slug: "rules-of-engagement", title: "Rules of engagement", data: { category: "Careers", file: `${SITE_ORIGIN}${"/downloads/roles/rules-of-engagement.pdf"}`, description: "How we work with collaborators and volunteers. Always up to date; save it as a PDF." } },
     ],
   },
 
@@ -659,7 +678,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "commitment", label: "Commitment", type: "text", half: true, placeholder: "Project-based, 3 months" },
       { key: "summary", label: "Summary", type: "textarea", required: true, max: 400 },
       { key: "description", label: "Full description", type: "richtext", required: true },
-      { key: "document", label: "Role description document", type: "file", group: "Details", help: "The PDF that “Read the role description” opens. Upload a new version to replace it." },
+      { key: "document", label: "Role description document", type: "file", group: "Details", help: "Optional. A PDF offered alongside the role description, which visitors can always save as a PDF from the role page." },
       ...seo,
     ],
     seeds: ROLES.map((role) => ({
@@ -671,7 +690,6 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         commitment: role.kind === "Volunteer" ? "Per event" : "Project-based",
         summary: role.summary,
         description: roleDescription(role),
-        document: `${SITE_ORIGIN}${rolePdf(role.slug)}`,
       },
     })),
   },
@@ -701,6 +719,41 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     seeds: [],
   },
 
+  sections: {
+    key: "sections",
+    label: "Page sections",
+    singular: "Section",
+    description: "The wording of built-in sections across the website: headings, paragraphs, cards and figures. Each section has a fixed place, shown under “Where it appears”. Keep the web address as it is.",
+    group: "Website",
+    icon: "▥",
+    subtitleField: "location",
+    sortBy: "order",
+    fields: [
+      { key: "location", label: "Where it appears", type: "text", max: 200, help: "For reference only." },
+      { key: "hidden", label: "Hide this section on the website", type: "boolean" },
+      { key: "eyebrow", label: "Small label above the heading", type: "text", max: 120, half: true },
+      { key: "heading", label: "Heading", type: "text", max: 200, half: true },
+      { key: "headingAccent", label: "Heading, second line (in green)", type: "text", max: 200, help: "Optional. Shown on a new line in the brand green." },
+      { key: "intro", label: "Introduction", type: "textarea", max: 1200 },
+      { key: "body", label: "Main text", type: "richtext", help: "Leave a blank line between paragraphs. Use ## for a heading, - for a bullet, **bold** and [link text](https://…)." },
+      {
+        key: "items",
+        label: "Cards or list items",
+        type: "repeater",
+        help: "Cards, figures or list points, in order.",
+        fields: [
+          { key: "label", label: "Number or figure", type: "text", max: 20, half: true, help: "e.g. 600+ or 01–02. Optional." },
+          { key: "icon", label: "Animated icon", type: "select", options: ICON_NAMES, half: true },
+          { key: "title", label: "Title", type: "text", max: 160 },
+          { key: "text", label: "Text", type: "textarea", max: 600 },
+        ],
+      },
+      { key: "buttonLabel", label: "Button text", type: "text", max: 60, half: true },
+      { key: "buttonUrl", label: "Button link", type: "url", half: true },
+    ],
+    seeds: SECTION_SEEDS,
+  },
+
   faqs: {
     key: "faqs",
     label: "FAQs",
@@ -714,6 +767,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     fields: [
       { key: "topic", label: "Topic", type: "select", options: FAQ_TOPICS, required: true },
       { key: "answer", label: "Answer", type: "textarea", required: true, max: 1500 },
+      { key: "showOnHomepage", label: "Show on the homepage", type: "boolean", help: "Up to six questions. If none are ticked, the first six are shown." },
     ],
     seeds: [...FAQ_SEEDS, ...LATE_FAQ_SEEDS],
   },

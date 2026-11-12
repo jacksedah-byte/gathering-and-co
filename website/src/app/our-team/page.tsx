@@ -1,7 +1,8 @@
-import Link from "next/link";
 import PageFrame from "../page-frame";
 import { getCollection, pageMetadata, str, type ContentBundle, type PublicEntry } from "../cms-data";
 import { CmsImage, initials } from "../cms-render";
+import { SectionBanner } from "../content-blocks";
+import { getSections, paragraphs, section, SectionHeading } from "../site-sections";
 
 export function generateMetadata() {
   return pageMetadata("our-team", { title: "Our Team | The Gathering & Co.", description: "Meet the people leading The Gathering & Co. and the wider network of collaborators who help make each experience possible." });
@@ -28,27 +29,19 @@ function Profile({ person, bundle, index }: { person: PublicEntry; bundle: Conte
   </article>;
 }
 
-const functions = [
-  ["01", "Leadership & Strategy", "Company direction, strategy, growth and executive oversight."],
-  ["02", "Programmes & Experiences", "Event concepts, programme development, speaker coordination and experience design."],
-  ["03", "Operations & Production", "Planning, operational coordination, production requirements and delivery."],
-  ["04", "Partnerships & Business Development", "Client relationships, institutional engagement, partnerships and sponsorship development."],
-  ["05", "Communications & Brand", "Positioning, marketing, digital communications, campaigns and content."],
-  ["06", "Community & Guest Experience", "Audience engagement, guest relations, volunteer coordination and participant experience."],
-  ["07", "Finance & Administration", "Financial planning, budgeting, administration and organisational support."],
-];
-const collaborators = ["Event coordinators and project managers", "Photographers and videographers", "Designers and creative directors", "Writers and editors", "Stage managers and technical production crews", "Moderators, facilitators and hospitality professionals", "Project volunteers"];
-
 export default async function OurTeamPage() {
-  const team = await getCollection("team");
+  const [team, sections] = await Promise.all([getCollection("team"), getSections()]);
+  const intro = section(sections, "team-intro");
+  const areas = section(sections, "team-areas");
+  const collaborators = section(sections, "team-collaborators");
   return <PageFrame pageKey="our-team" section="Our Team" variant="terracotta" title={<>Good gatherings<br />take <em>good people.</em></>} description="Meet the people leading The Gathering & Co. and the wider network of collaborators who help make each experience possible.">
-    <section className="team-intro"><p className="route-large-copy">One company. Different expertise. Shared responsibility.</p><p>Three leaders, supported by specialists we bring in for each project. Every team is shaped around the scale and format of the gathering.</p></section>
+    {!intro.hidden && <section className="team-intro"><p className="route-large-copy">{intro.intro}</p>{paragraphs(intro.body).map((text) => <p key={text}>{text}</p>)}</section>}
     {GROUPS.map((group) => {
       const people = team.items.filter((person) => (str(person.data.group) || "Leadership") === group.key);
       return people.length ? <section className="leadership-list" key={group.key}><p className="eyebrow">{group.label}</p>{people.map((person, index) => <Profile key={person.id} person={person} bundle={team} index={index} />)}</section> : null;
     })}
-    <section className="principle-section"><div className="route-section-heading"><p className="eyebrow">How we organise our work</p><h2>Seven areas,<br />shared <em>responsibility.</em></h2></div><div className="principle-list">{functions.map(([number, title, copy]) => <article className="principle-row" key={number}><span>{number}</span><h3>{title}</h3><p>{copy}</p></article>)}</div></section>
-    <section className="collaborator-section"><div><p className="eyebrow">Project-specific collaborators</p><h2>The right people<br />for the right <em>gathering.</em></h2><p>For each project we bring in trusted specialists to work alongside the leadership team.</p></div><ul>{collaborators.map((item) => <li key={item}>{item}</li>)}</ul></section>
-    <section className="route-banner"><p className="eyebrow">Open roles</p><h2>Interested in working<br />with <em>us?</em></h2><p>See the roles open now and read the full descriptions.</p><Link className="button button-light" href="/work-with-us">Work with us <span aria-hidden="true">↗</span></Link></section>
+    {!areas.hidden && <section className="principle-section"><div className="route-section-heading"><p className="eyebrow">{areas.eyebrow}</p><h2><SectionHeading s={areas} /></h2></div><div className="principle-list">{areas.items.map((item, index) => <article className="principle-row" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div></section>}
+    {!collaborators.hidden && <section className="collaborator-section"><div><p className="eyebrow">{collaborators.eyebrow}</p><h2><SectionHeading s={collaborators} /></h2>{collaborators.intro && <p>{collaborators.intro}</p>}</div><ul>{collaborators.items.map((item) => <li key={item.title}>{item.title}</li>)}</ul></section>}
+    <SectionBanner s={{ hidden: false, eyebrow: "Open roles", heading: "Interested in working", headingAccent: "with us?", intro: "See the roles open now and read the full descriptions.", body: "", items: [], buttonLabel: "Work with us", buttonUrl: "/work-with-us" }} />
   </PageFrame>;
 }

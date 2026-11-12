@@ -27,11 +27,12 @@ export default async function ResourcesPage() {
         const media = typeof item.data.file === "string" ? downloads.media[item.data.file] : undefined;
         const external = media ? undefined : fileHref(downloads.media, item.data.file);
         const href = media ? `/resources/download/${item.id}` : external;
-        const label = media ? fileLabel(media.mimeType) : external?.toLowerCase().endsWith(".zip") ? "ZIP" : "PDF";
+        const live = Boolean(external && external.startsWith("/") && !/\.(pdf|zip)$/i.test(external));
+        const label = media ? fileLabel(media.mimeType) : live ? "Always up to date · save as PDF" : external?.toLowerCase().endsWith(".zip") ? "ZIP" : "PDF";
         return <article className="cms-download" key={item.id}>
           {item.data.coverImage ? <CmsImage className="cms-download-image" media={downloads.media} reference={item.data.coverImage} alt="" /> : <span className="cms-download-icon" aria-hidden="true">⇩</span>}
           <div><h3>{item.title}</h3>{str(item.data.description) && <p>{str(item.data.description)}</p>}<p className="cms-muted">{[label, formatBytes(media?.size)].filter(Boolean).join(" · ")}</p></div>
-          {href ? <a className="button button-dark" href={href} download={!href.endsWith(".pdf") || undefined} target={href.endsWith(".pdf") ? "_blank" : undefined} rel="noopener noreferrer">{href.endsWith(".pdf") ? "Open" : "Download"} <span aria-hidden="true">{href.endsWith(".pdf") ? "↗" : "↓"}</span></a> : <span className="cms-muted">File coming soon</span>}
+          {href && live ? <Link className="button button-dark" href={href}>Open <span aria-hidden="true">↗</span></Link> : null}{href && !live ? <a className="button button-dark" href={href} download={!href.endsWith(".pdf") || undefined} target={href.endsWith(".pdf") ? "_blank" : undefined} rel="noopener noreferrer">{href.endsWith(".pdf") ? "Open" : "Download"} <span aria-hidden="true">{href.endsWith(".pdf") ? "↗" : "↓"}</span></a> : null}{!href && <span className="cms-muted">File coming soon</span>}
         </article>;
       })}</div>
     </section>)}

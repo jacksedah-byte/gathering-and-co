@@ -18,6 +18,8 @@ type EventData = {
   waitlist?: boolean;
   registrationClosesAt?: number;
   confirmationMessage?: string;
+  paymentInstructions?: string;
+  paymentLink?: string;
 };
 
 function eventData(event: Doc<"entries">) {
@@ -77,6 +79,21 @@ export const registrationStatus = query({
   },
 });
 
+type Ticket = { title: string; price: string; details: string };
+
+function eventTickets(data: unknown): Ticket[] {
+  const list = (data as { tickets?: unknown })?.tickets;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+    .map((row) => ({ title: String(row.title ?? "").trim(), price: String(row.price ?? "").trim(), details: String(row.details ?? "").trim() }))
+    .filter((row) => row.title);
+}
+
+function isFreePrice(price: string) {
+  return !price || /^(free|0|kes\s*0|ksh\s*0)$/i.test(price.trim());
+}
+
 export const register = mutation({
   args: {
     eventId: v.string(),
@@ -87,6 +104,7 @@ export const register = mutation({
     consent: v.literal(true),
     consentText: v.string(),
     website: v.optional(v.string()),
+    ticket: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     if (args.website?.trim()) return { status: "Confirmed" as const, code: "" };
@@ -106,6 +124,9 @@ export const register = mutation({
     const recent = await ctx.db.query("registrations").withIndex("by_created_at", (q) => q.gte("createdAt", Date.now() - 10 * 60_000)).take(121);
     if (recent.length > 120) throw new Error("We're receiving a lot of registrations right now. Please try again in a few minutes.");
 
+    const tickets = eventTickets(event.data);
+    const ticket = tickets.length ? tickets.find((item) => item.title === args.ticket) : undefined;
+    if (tickets.length && !ticket) throw new Error("Choose a ticket type.");
     const status: Doc<"registrations">["status"] = state.waitlistOnly ? "Waitlist" : "Confirmed";
     const now = Date.now();
     const code = existing?.code ?? (await uniqueCode(ctx));
@@ -117,6 +138,9 @@ export const register = mutation({
       organisation: cleanText(args.organisation, 160) || undefined,
       status,
       code,
+      ticket: ticket?.title,
+      ticketPrice: ticket?.price || undefined,
+      paymentStatus: ticket ? (isFreePrice(ticket.price) ? "Free" as const : "Unpaid" as const) : undefined,
       consentAt: now,
       consentText: cleanText(args.consentText, 400),
       createdAt: now,
@@ -178,11 +202,15 @@ export const sendConfirmation = internalAction({
       : "";
     const where = [event.data.venue, event.data.city].filter(Boolean).join(", ") || event.data.format || "";
     const site = siteUrl();
-    const heading = registration.status === "Waitlist" ? "You're on the waitlist" : promoted ? "A place has opened up for you" : "You're registered";
+    const wording = await ctx.runQuery(internal.content.emailWording, { slug: "email-registration" });
+    const heading = registration.status === "Waitlist" ? "You're on the waitlist" : promoted ? "A place has opened up for you" : wording.heading || "You're registered";
     const body = `<h1 style="font-size:22px;margin:0 0 12px">${heading}</h1>
 <p style="margin:0 0 16px">Hello ${escapeHtml(registration.name)}, ${registration.status === "Waitlist" ? "we'll email you if a place becomes available for" : "your place is confirmed for"} <strong>${escapeHtml(event.title)}</strong>.</p>
 <table role="presentation" style="margin:0 0 16px;font-size:14px">${when ? `<tr><td style="color:#5b6675;padding:2px 12px 2px 0">When</td><td>${escapeHtml(when)} (Nairobi time)</td></tr>` : ""}${where ? `<tr><td style="color:#5b6675;padding:2px 12px 2px 0">Where</td><td>${escapeHtml(where)}</td></tr>` : ""}<tr><td style="color:#5b6675;padding:2px 12px 2px 0">Your code</td><td style="font-weight:bold;letter-spacing:2px">${registration.code}</td></tr></table>
+${registration.ticket ? `<p style="margin:0 0 16px"><strong>Ticket:</strong> ${escapeHtml(registration.ticket)}${registration.ticketPrice ? ` · ${escapeHtml(registration.ticketPrice)}` : ""}</p>` : ""}
+${registration.paymentStatus === "Unpaid" && registration.status === "Confirmed" && event.data.paymentInstructions ? `<div style="margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#eef8f2"><strong>How to pay</strong>${textToHtml(event.data.paymentInstructions)}<p style="margin:4px 0 0">Use your code <strong>${registration.code}</strong> as the reference.</p>${typeof event.data.paymentLink === "string" && /^https:\/\//.test(event.data.paymentLink) ? `<p style="margin:8px 0 0"><a href="${escapeHtml(event.data.paymentLink)}" style="color:#1f3954">Pay online</a></p>` : ""}</div>` : ""}
 ${event.data.confirmationMessage ? textToHtml(event.data.confirmationMessage) : ""}
+${!wording.hidden && wording.body ? textToHtml(wording.body) : ""}
 ${site ? `<p style="margin:0 0 8px"><a href="${site}/events/${event.slug}" style="color:#1f3954">View the event</a></p>` : ""}`;
     const footer = site
       ? `Can't come? <a href="${site}/events/cancel?code=${registration.code}" style="color:#1f3954">Cancel your registration</a> so someone else can have your place.`
@@ -224,6 +252,17 @@ export const listRegistrations = query({
   handler: async (ctx, { eventId }) => {
     await adminIdentity(ctx);
     return await ctx.db.query("registrations").withIndex("by_event", (q) => q.eq("eventId", eventId)).collect();
+  },
+});
+
+export const setPaymentStatus = mutation({
+  args: { id: v.id("registrations"), paymentStatus: v.union(v.literal("Free"), v.literal("Unpaid"), v.literal("Paid")) },
+  handler: async (ctx, { id, paymentStatus }) => {
+    const identity = await adminIdentity(ctx, "Editor", "registrations");
+    const registration = await ctx.db.get(id);
+    if (!registration) throw new Error("This registration no longer exists.");
+    await ctx.db.patch(id, { paymentStatus, updatedAt: Date.now() });
+    await logActivity(ctx, identity.email, "Updated", "Registration", registration.name, `Payment: ${paymentStatus}`);
   },
 });
 

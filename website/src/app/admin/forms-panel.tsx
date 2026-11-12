@@ -16,6 +16,7 @@ const TYPES: { value: FormFieldType; label: string }[] = [
   { value: "url", label: "Link" },
   { value: "date", label: "Date" },
   { value: "number", label: "Number" },
+  { value: "file", label: "File upload (PDF, Word, PowerPoint, Excel or image, up to 10 MB)" },
 ];
 
 const PAGES: Record<FormKey, string> = { project: "/start-a-project", partnership: "/partnerships", collaborator: "/work-with-us" };
