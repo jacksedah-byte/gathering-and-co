@@ -3,7 +3,7 @@ export const BUILTIN_DOWNLOADS = [
   {
     id: "capability-statement",
     title: "Capability statement",
-    description: "Who we are, the six services we offer, how we work and the team behind The Gathering & Co. Two pages, for procurement and partner files.",
+    description: "Who we are, the seven services we offer, how we work and the team behind The Gathering & Co. Two pages, for procurement and partner files.",
     href: "/downloads/the-gathering-and-co-capability-statement.pdf",
     format: "PDF",
     size: 97495,

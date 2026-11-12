@@ -9,6 +9,7 @@ import CmsPageBuilder from "./cms-page-builder";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
+import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
 
 export type PageFrameProps = {
@@ -81,7 +82,7 @@ export default function PageFrame({ section, title, description, children, pageK
                 {!hideActions && <div className="reference-actions">
                   <Link className="reference-pill" href={primaryActionUrl}>{publishedPage?.primaryActionLabel || "Start a project"} <span aria-hidden="true">↗</span></Link>
                   <BookCallLink />
-                  <Link className="reference-text-link" href={secondaryActionUrl}>{publishedPage?.secondaryActionLabel || "Ask us a question"} <span aria-hidden="true">↗</span></Link>
+                  <Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label">{publishedPage?.secondaryActionLabel || "Ask us a question"}</span> <span aria-hidden="true">↗</span></Link>
                 </div>}
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
         </div>

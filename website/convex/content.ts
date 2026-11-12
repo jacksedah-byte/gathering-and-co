@@ -315,6 +315,39 @@ async function isSeeded(ctx: QueryCtx, collection: string) {
   return Boolean(any);
 }
 
+/** Seeds marked addedLater that a seeded collection has not received yet. */
+async function pendingLateSeeds(ctx: QueryCtx, def: CollectionDef) {
+  const late = def.seeds.filter((seed) => seed.addedLater);
+  if (!late.length) return [];
+  const state = await ctx.db
+    .query("collectionState")
+    .withIndex("by_collection", (q) => q.eq("collection", def.key))
+    .first();
+  const applied = new Set(state?.lateSeeds ?? []);
+  const pending = [];
+  for (const seed of late) {
+    if (applied.has(seed.slug)) continue;
+    const existing = await ctx.db
+      .query("entries")
+      .withIndex("by_collection_slug", (q) => q.eq("collection", def.key).eq("slug", seed.slug))
+      .first();
+    if (!existing) pending.push(seed);
+  }
+  return pending;
+}
+
+function seedToPublic(def: CollectionDef, seed: CollectionDef["seeds"][number]): PublicEntry {
+  return {
+    id: `seed:${def.key}:${seed.slug}`,
+    collection: def.key,
+    slug: seed.slug,
+    title: seed.title,
+    order: def.seeds.indexOf(seed) + 1,
+    updatedAt: 0,
+    data: seed.data,
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* Public queries                                                      */
 /* ------------------------------------------------------------------ */
@@ -329,6 +362,8 @@ export const publicList = query({
       .withIndex("by_collection_status", (q) => q.eq("collection", collection).eq("status", "Published"))
       .collect();
     const items = sortEntries(def, entries.filter(isLive)).map((entry) => toPublic(entry));
+    // New built-in items show on the site until the CMS imports them.
+    if (seeded) for (const seed of await pendingLateSeeds(ctx, def)) items.push(seedToPublic(def, seed));
     return { seeded, items, ...(await bundle(ctx, items)) };
   },
 });
@@ -336,12 +371,16 @@ export const publicList = query({
 export const publicGet = query({
   args: { collection: v.string(), slug: v.string() },
   handler: async (ctx, { collection, slug }) => {
-    collectionDef(collection);
+    const def = collectionDef(collection);
     const seeded = await isSeeded(ctx, collection);
     const entry = await ctx.db
       .query("entries")
       .withIndex("by_collection_slug", (q) => q.eq("collection", collection).eq("slug", slug))
       .first();
+    if (!entry && seeded) {
+      const late = (await pendingLateSeeds(ctx, def)).find((seed) => seed.slug === slug);
+      if (late) return { seeded, item: seedToPublic(def, late), refs: {}, media: {} };
+    }
     if (!entry || !isLive(entry)) return { seeded, item: null, refs: {}, media: {} };
     const item = toPublic(entry);
     return { seeded, item, ...(await bundle(ctx, [item])) };
@@ -521,7 +560,38 @@ export const seedCollection = mutation({
   handler: async (ctx, { collection }) => {
     const identity = await adminIdentity(ctx, "Editor");
     const def = collectionDef(collection);
-    if (await isSeeded(ctx, collection)) return { seeded: 0 };
+    if (await isSeeded(ctx, collection)) {
+      // Already imported: add only built-in items written since then, once each.
+      const late = await pendingLateSeeds(ctx, def);
+      if (!late.length) return { seeded: 0 };
+      const now = Date.now();
+      let order = await nextOrder(ctx, collection);
+      for (const seed of late) {
+        await ctx.db.insert("entries", {
+          collection,
+          slug: seed.slug,
+          title: seed.title,
+          status: "Published",
+          order: order++,
+          data: normaliseFields(def.fields, { ...seed.data }),
+          publishedAt: now,
+          createdAt: now,
+          createdBy: identity.email,
+          updatedAt: now,
+          updatedBy: identity.email,
+        });
+      }
+      const state = await ctx.db
+        .query("collectionState")
+        .withIndex("by_collection", (q) => q.eq("collection", collection))
+        .first();
+      const lateSeeds = [...(state?.lateSeeds ?? []), ...late.map((seed) => seed.slug)];
+      if (state) await ctx.db.patch(state._id, { lateSeeds });
+      else await ctx.db.insert("collectionState", { collection, seededAt: now, seededBy: identity.email, lateSeeds });
+      await logActivity(ctx, identity.email, "Imported", def.label, `${late.length} new built-in ${late.length === 1 ? "item" : "items"}`);
+      await scheduleRevalidate(ctx, [`collection:${collection}`]);
+      return { seeded: late.length };
+    }
     const now = Date.now();
     let order = 1;
     for (const seed of def.seeds) {
@@ -555,7 +625,7 @@ export const seedCollection = mutation({
         updatedBy: identity.email,
       });
     }
-    await ctx.db.insert("collectionState", { collection, seededAt: now, seededBy: identity.email });
+    await ctx.db.insert("collectionState", { collection, seededAt: now, seededBy: identity.email, lateSeeds: def.seeds.filter((seed) => seed.addedLater).map((seed) => seed.slug) });
     if (def.seeds.length) {
       await logActivity(ctx, identity.email, "Imported", def.label, `${def.seeds.length} existing ${def.seeds.length === 1 ? "item" : "items"}`);
     }

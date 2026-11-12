@@ -6,7 +6,7 @@
  * Next.js app (CMS editor, public pages), so it must only import other dependency-free files (such as roles.ts).
  */
 import { ROLES, SITE_ORIGIN, roleDescription, rolePdf } from "./roles";
-import { EXPERIENCE_DETAILS, FAQ_SEEDS, INSIGHT_SEEDS, PACKAGE_SEEDS, PLATFORM_DETAILS, SERVICE_DETAILS } from "./siteContent";
+import { EXPERIENCE_DETAILS, FAQ_SEEDS, INSIGHT_SEEDS, LATE_FAQ_SEEDS, PACKAGE_SEEDS, PLATFORM_DETAILS, SERVICE_DETAILS } from "./siteContent";
 
 export type FieldType =
   | "text"
@@ -69,7 +69,8 @@ export type CollectionDef = {
   seeds: SeedEntry[];
 };
 
-export type SeedEntry = { slug: string; title: string; data: Record<string, unknown> };
+/** `addedLater` marks a seed written after sites may already have imported the collection; it is added to those once. */
+export type SeedEntry = { slug: string; title: string; data: Record<string, unknown>; addedLater?: boolean };
 
 export const COLLECTION_KEYS = [
   "team",
@@ -85,6 +86,7 @@ export const COLLECTION_KEYS = [
   "downloads",
   "press",
   "opportunities",
+  "appearances",
   "faqs",
 ] as const;
 
@@ -116,6 +118,8 @@ export const INSIGHT_CATEGORIES = [
   "Ideas & Perspectives",
   "Company News",
 ] as const;
+
+export const APPEARANCE_ROLES = ["Moderator", "Speaker", "Keynote speaker", "Panellist", "MC / Host", "Facilitator"] as const;
 
 export const FAQ_TOPICS = ["General", "Events", "Registrations", "Partnerships", "Working with us"] as const;
 
@@ -351,6 +355,18 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
           work: "Communications planning · campaigns · content coordination · documentation · reporting",
           scope: ["Event communications planning", "Event branding coordination", "Social media and campaign coordination", "Event copywriting", "Digital content coordination", "Live event communications", "Event documentation", "Post-event communications and reporting"],
           formats: "Conference communications · Campaigns · Live coverage · Event documentation · Post-event reports",
+        },
+      },
+      {
+        slug: "moderation-and-speaking",
+        title: "Moderation, Speaking & Panels",
+        addedLater: true,
+        data: {
+          promise: "Bring a steady voice to your stage.",
+          lead: "Book a member of our leadership team to moderate a panel, host your programme, speak or join a panel at your event.",
+          work: "Panel moderation · MC and programme hosting · keynotes and talks · panel participation · facilitation",
+          scope: ["Panel and fireside-chat moderation", "MC and programme hosting", "Keynotes and talks", "Panel participation", "Workshop and roundtable facilitation", "Speaker briefing and preparation", "Audience Q&A management"],
+          formats: "Conferences · Summits · Policy dialogues · Launches · Campus and youth events · Webinars",
         },
       },
     ],
@@ -592,7 +608,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
     ],
     seeds: [
-      { slug: "capability-statement", title: "Capability statement", data: { category: "Capability statement", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-capability-statement.pdf`, description: "Who we are, our six services, how we work, our track record and leadership team. Two pages." } },
+      { slug: "capability-statement", title: "Capability statement", data: { category: "Capability statement", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-capability-statement.pdf`, description: "Who we are, our seven services, how we work, our track record and leadership team. Two pages." } },
       { slug: "partnership-sponsorship-prospectus", title: "Partnership & sponsorship prospectus", data: { category: "Sponsorship", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-sponsorship-prospectus.pdf`, description: "Why partner with us, our platforms in development, six ways to partner and how a partnership comes together. Four pages." } },
       { slug: "logo-pack", title: "Logo pack", data: { category: "Media kit", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-logos.zip`, description: "Our logos in SVG and PNG, for light and dark backgrounds, with usage notes." } },
       { slug: "rules-of-engagement", title: "Rules of engagement", data: { category: "Careers", file: `${SITE_ORIGIN}${"/downloads/roles/rules-of-engagement.pdf"}`, description: "How we work with collaborators and volunteers. Three pages." } },
@@ -658,6 +674,31 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     })),
   },
 
+  appearances: {
+    key: "appearances",
+    label: "Speaking & moderation",
+    singular: "Appearance",
+    description: "Events where our team spoke, moderated, hosted or sat on a panel. Shown on Experiences & Work.",
+    group: "Company",
+    icon: "◉",
+    listPath: "/experiences",
+    subtitleField: "event",
+    sortBy: { field: "date", direction: "desc" },
+    fields: [
+      { key: "person", label: "Team member", type: "reference", collection: "team", required: true, half: true },
+      { key: "role", label: "Role", type: "select", options: APPEARANCE_ROLES, required: true, half: true },
+      { key: "event", label: "Event", type: "text", required: true, max: 160 },
+      { key: "organiser", label: "Organised by", type: "text", max: 160, half: true },
+      { key: "date", label: "Date", type: "date", required: true, half: true },
+      { key: "place", label: "Location", type: "text", max: 120, half: true, placeholder: "Nairobi, Kenya" },
+      { key: "topic", label: "Session or topic", type: "text", max: 200 },
+      { key: "summary", label: "Short description", type: "textarea", max: 400, help: "One or two sentences about the session." },
+      { key: "link", label: "Link", type: "url", help: "Event page, recording or article. Optional." },
+      { key: "photo", label: "Photo", type: "image", group: "Media", help: "A photo from the session. Optional." },
+    ],
+    seeds: [],
+  },
+
   faqs: {
     key: "faqs",
     label: "FAQs",
@@ -672,7 +713,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "topic", label: "Topic", type: "select", options: FAQ_TOPICS, required: true },
       { key: "answer", label: "Answer", type: "textarea", required: true, max: 1500 },
     ],
-    seeds: FAQ_SEEDS,
+    seeds: [...FAQ_SEEDS, ...LATE_FAQ_SEEDS],
   },
 };
 

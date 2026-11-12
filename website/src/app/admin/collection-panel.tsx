@@ -89,7 +89,9 @@ function CollectionList({ def }: { def: CollectionDef }) {
   // The first time a collection is opened, bring the website's current items into the CMS.
   useEffect(() => {
     if (seededRef.current || !overview || !editable || !def.seeds.length) return;
-    if (overview.seeded.includes(def.key) || (rows && rows.length)) return;
+    const alreadyImported = overview.seeded.includes(def.key) || Boolean(rows && rows.length);
+    // Already imported: still check once for built-in items added to the website since.
+    if (alreadyImported && !def.seeds.some((item) => item.addedLater)) return;
     seededRef.current = true;
     void seed({ collection: def.key }).then((result) => {
       if (result.seeded) toast(`Imported ${result.seeded} ${result.seeded === 1 ? def.singular.toLowerCase() : def.label.toLowerCase()} from the current website.`, "info");

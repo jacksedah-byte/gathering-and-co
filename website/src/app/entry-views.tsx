@@ -92,6 +92,7 @@ export function ServiceView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
   const d = entry.data;
   const audiences = strings(d.audiences);
   const deliverables = strings(d.deliverables);
+  const speaking = entry.slug === "moderation-and-speaking";
   return <>
     <div className="service-detail-layout"><section><p className="eyebrow">Overview</p><p className="route-large-copy">{str(d.lead)}</p><RichText text={d.overview} className="service-overview" />
       {deliverables.length > 0 && <div className="detail-capabilities"><h2>What you receive</h2>{deliverables.map((item, index) => <div className="detail-capability" key={item}><span>{String(index + 1).padStart(2, "0")}</span><p>{item}</p></div>)}</div>}
@@ -99,10 +100,10 @@ export function ServiceView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
     </section><aside className="service-detail-aside">{d.image ? <CmsImage className="service-detail-image" media={bundle.media} reference={d.image} alt={mediaAlt(bundle, d.image) ?? ""} /> : null}
       {audiences.length > 0 && <><p className="eyebrow">Who it is for</p><ul className="service-audience-list">{audiences.map((item) => <li key={item}>{item}</li>)}</ul><div className="aside-rule"/></>}
       {str(d.formats) && <><p className="eyebrow">Typical formats</p><p>{str(d.formats)}</p><div className="aside-rule"/></>}
-      <p className="eyebrow">How we work</p><p>We start with the objective and audience, shape the concept and programme, coordinate people and suppliers, deliver on the day and report on what the gathering achieved.</p>
-      <Link className="button button-dark" href="/start-a-project">Discuss this service <span aria-hidden="true">↗</span></Link></aside></div>
+      <p className="eyebrow">How we work</p><p>{speaking ? "We read the brief, meet the organisers and speakers beforehand, prepare the questions or talk, then deliver on the day and share a short summary afterwards if you want one." : "We start with the objective and audience, shape the concept and programme, coordinate people and suppliers, deliver on the day and report on what the gathering achieved."}</p>
+      <Link className="button button-dark" href="/start-a-project">{speaking ? "Book a speaker or moderator" : "Discuss this service"} <span aria-hidden="true">↗</span></Link></aside></div>
     <Testimonials items={refList(bundle, d.testimonials)} bundle={bundle} />
-    <div className="service-next"><span className="eyebrow">Related work</span><p>See the conferences, forums and launches we have delivered.</p><Link className="text-link" href="/experiences">View our work <span aria-hidden="true">↗</span></Link></div>
+    <div className="service-next"><span className="eyebrow">Related work</span><p>{speaking ? "See the stages our team has spoken on and moderated." : "See the conferences, forums and launches we have delivered."}</p><Link className="text-link" href={speaking ? "/experiences#speaking" : "/experiences"}>{speaking ? "Our team on stage" : "View our work"} <span aria-hidden="true">↗</span></Link></div>
   </>;
 }
 

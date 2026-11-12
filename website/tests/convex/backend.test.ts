@@ -133,10 +133,28 @@ describe("content collections", () => {
       publishAt,
       data: { topic: "Registrations", answer: "Soon." },
     });
-    expect((await t.query(api.content.publicList, { collection: "faqs" })).items).toHaveLength(0);
+    const saved = async () => (await t.query(api.content.publicList, { collection: "faqs" })).items.filter((item) => !item.id.startsWith("seed:"));
+    expect(await saved()).toHaveLength(0);
     vi.advanceTimersByTime(60 * 60 * 1000 + 1000);
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    expect((await t.query(api.content.publicList, { collection: "faqs" })).items).toHaveLength(1);
+    expect(await saved()).toHaveLength(1);
+  });
+
+  test("built-in items added later reach an already imported collection once", async () => {
+    const { t, owner } = setup();
+    await owner.mutation(api.content.saveEntry, { collection: "faqs", title: "Our own question?", slug: "", status: "Published", data: { topic: "General", answer: "Yes." } });
+    const late = "book-a-moderator-or-speaker";
+    const list = async () => (await t.query(api.content.publicList, { collection: "faqs" })).items;
+    // Shown on the site before anyone opens FAQs in the CMS.
+    expect((await list()).some((item) => item.slug === late)).toBe(true);
+    expect((await owner.mutation(api.content.seedCollection, { collection: "faqs" })).seeded).toBe(1);
+    const added = (await list()).find((item) => item.slug === late)!;
+    expect(added.id.startsWith("seed:")).toBe(false);
+    expect((await owner.mutation(api.content.seedCollection, { collection: "faqs" })).seeded).toBe(0);
+    // Once removed by an editor it stays removed.
+    await owner.mutation(api.content.deleteEntry, { id: added.id as never });
+    expect((await owner.mutation(api.content.seedCollection, { collection: "faqs" })).seeded).toBe(0);
+    expect((await list()).some((item) => item.slug === late)).toBe(false);
   });
 
   test("deleted items go to the bin and come back as drafts", async () => {

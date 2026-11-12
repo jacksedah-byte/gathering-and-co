@@ -40,12 +40,12 @@ export default async function EventsPage() {
       <div className="cms-event-list cms-event-list-past">{past.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div>
     </section>}
     <InfoGrid eyebrow="What we create" title={<>Gatherings for every<br /><em>kind of purpose.</em></>} intro="Public events of our own and private events for our clients. Whatever the format, each one starts with a clear reason to gather." items={[
-      { title: "Conferences and summits", text: "Multi-session programmes that bring institutions, experts and audiences together around important subjects." },
-      { title: "Policy dialogues and forums", text: "Focused conversations between decision-makers, practitioners and the communities affected." },
-      { title: "Launches and activations", text: "Product, brand and book launches that make an entrance and get people talking." },
-      { title: "Ideas events", text: "Talks and storytelling nights, like TEDx and FuckUp Nights formats, that spark new thinking." },
-      { title: "Corporate experiences", text: "Client evenings, retreats and staff events that strengthen relationships and culture." },
-      { title: "Community gatherings", text: "Youth, cultural and community events that give people a platform and a place to connect." },
+      { icon: "users", title: "Conferences and summits", text: "Multi-session programmes that bring institutions, experts and audiences together around important subjects." },
+      { icon: "building", title: "Policy dialogues and forums", text: "Focused conversations between decision-makers, practitioners and the communities affected." },
+      { icon: "megaphone", title: "Launches and activations", text: "Product, brand and book launches that make an entrance and get people talking." },
+      { icon: "bulb", title: "Ideas events", text: "Talks and storytelling nights, like TEDx and FuckUp Nights formats, that spark new thinking." },
+      { icon: "ticket", title: "Corporate experiences", text: "Client evenings, retreats and staff events that strengthen relationships and culture." },
+      { icon: "heart", title: "Community gatherings", text: "Youth, cultural and community events that give people a platform and a place to connect." },
     ]} />
     <StatsBand eyebrow="Already gathered" title="Recent gatherings we have hosted and supported." stats={TRACK_RECORD} note={<>Read about the <Link href="/experiences">Generation Mental Health Conference, TEDxRiaraUniversity, the Gor Mahia Book Launch and the Africa Childcare Forum 2026</Link>.</>} />
     <section className="route-banner"><p className="eyebrow">Host with us</p><h2>Have a gathering<br />in <em>mind?</em></h2><p>Planning a conference, launch, forum or celebration? Tell us what needs to happen because people came together, and we will help you make it happen.</p><Link className="button button-light" href="/start-a-project">Start a project <span aria-hidden="true">↗</span></Link></section>

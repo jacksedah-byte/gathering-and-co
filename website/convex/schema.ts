@@ -221,6 +221,8 @@ export default defineSchema({
     collection: v.string(),
     seededAt: v.number(),
     seededBy: v.string(),
+    /** Seeds added to the code after the first import that have since been added too. */
+    lateSeeds: v.optional(v.array(v.string())),
   }).index("by_collection", ["collection"]),
 
   /** Short-lived "someone is editing this" markers. */

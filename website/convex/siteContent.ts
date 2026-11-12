@@ -117,6 +117,23 @@ export const SERVICE_DETAILS: Record<string, Data> = {
       "Post-event report and content pack",
     ],
   },
+  "moderation-and-speaking": {
+    overview:
+      "A strong moderator can make an ordinary panel memorable, and a weak one can lose the room. Our leadership team spends its working life designing programmes, briefing speakers and running sessions, so we know what a good session needs from the person holding the microphone.\n\nYou can book Jack, Marvin or Loraine to moderate a panel or fireside chat, host your programme as MC, give a talk or join a panel as a speaker. We prepare properly: we read the brief, speak with the panellists beforehand, plan the questions and keep time on the day, so your speakers shine and the audience stays with them.\n\nThis service can be booked on its own or as part of an event we deliver.",
+    audiences: [
+      "Conference and summit organisers looking for a moderator or MC",
+      "Institutions hosting policy dialogues and roundtables",
+      "Universities and youth programmes looking for speakers",
+      "Companies hosting launches, panels and client events",
+    ],
+    deliverables: [
+      "A pre-event call to understand the session and audience",
+      "Briefings with panellists or co-speakers",
+      "A prepared question plan or talk outline",
+      "Confident hosting, timekeeping and audience Q&A on the day",
+      "A short summary of key points after the session, on request",
+    ],
+  },
 };
 
 export const PLATFORM_DETAILS: Record<string, Data> = {
@@ -276,3 +293,16 @@ export const EXPERIENCE_DETAILS: Record<string, Data> = {
       "The Gor Mahia Book Launch was a cultural evening celebrating a new book that brought together more than 200 guests.\n\nWe managed the event, looking after the guest experience, the run of show and coordination with the venue, so that the evening ran smoothly and the focus stayed on the book and the people celebrating it.",
   },
 };
+
+/** FAQs added after the first import; they reach sites that already imported FAQs once. */
+export const LATE_FAQ_SEEDS = [
+  {
+    slug: "book-a-moderator-or-speaker",
+    title: "Can we book one of your team to moderate, host or speak at our event?",
+    addedLater: true,
+    data: {
+      topic: "Working with us",
+      answer: "Yes. Jack, Marvin and Loraine moderate panels, host programmes as MC, give talks and join panels as speakers. Tell us about the event, the session and the date through our project form or by booking a call, and we will confirm availability and what preparation is involved.",
+    },
+  },
+];
