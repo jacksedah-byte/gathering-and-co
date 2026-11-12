@@ -13,7 +13,12 @@ import { readAttribution } from "./analytics-tracker";
 const FILE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png";
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
 
-type ContactFormProps = { kind: "project" | "partnership" | "collaborator"; form?: FormDef };
+type ContactFormProps = {
+  kind: "project" | "partnership" | "collaborator" | "application";
+  form?: FormDef;
+  /** Applications: the opportunity being applied for, and its own extra questions. */
+  opportunity?: { slug: string; title: string; questions?: string[] };
+};
 
 function Field({ field }: { field: FormFieldDef }) {
   const name = field.builtin ?? `custom:${field.id}`;
@@ -36,7 +41,7 @@ function Field({ field }: { field: FormFieldDef }) {
   </label>;
 }
 
-export default function ContactForm({ kind, form: provided }: ContactFormProps) {
+export default function ContactForm({ kind, form: provided, opportunity: target }: ContactFormProps) {
   const form = provided ?? DEFAULT_FORMS[kind];
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -48,13 +53,19 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
   const router = useRouter();
 
   useEffect(() => {
+    if (target) return;
     const value = new URLSearchParams(window.location.search).get("opportunity");
     if (!value) return;
     const frame = requestAnimationFrame(() => setOpportunity(value.slice(0, 120)));
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [target]);
 
-  const fields = form.fields.filter((field) => !field.hidden);
+  // An opportunity's own questions go just before the file uploads.
+  const extra: FormFieldDef[] = (target?.questions ?? []).slice(0, 8).map((question, index) => ({ id: `opportunity-q${index + 1}`, label: question.slice(0, 200), type: "textarea", required: true, width: "full" }));
+  const base = form.fields.filter((field) => !field.hidden);
+  const firstFile = base.findIndex((field) => field.type === "file");
+  const fields = extra.length ? (firstFile < 0 ? [...base, ...extra] : [...base.slice(0, firstFile), ...extra, ...base.slice(firstFile)]) : base;
+  const opportunitySlug = target?.slug ?? opportunity;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -108,7 +119,7 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
         consent: true,
         consentText: form.consentText,
         answers: answers.length ? answers : undefined,
-        opportunity: opportunity || undefined,
+        opportunity: opportunitySlug || undefined,
         sourcePath: window.location.pathname,
         utmSource: attribution.utmSource,
         utmMedium: attribution.utmMedium,
@@ -133,13 +144,13 @@ export default function ContactForm({ kind, form: provided }: ContactFormProps) 
   return <form className="route-form" onSubmit={handleSubmit} id="apply">
     <p className="route-quote">{form.title}</p>
     {form.intro && <p className="route-form-intro">{form.intro}</p>}
-    {opportunity && <p className="route-form-intro">Applying for: <b>{opportunity.replace(/-/g, " ")}</b></p>}
+    {target ? <p className="route-form-intro">Applying for: <b>{target.title}</b></p> : opportunity && <p className="route-form-intro">Applying for: <b>{opportunity.replace(/-/g, " ")}</b></p>}
     {!isConvexConfigured && <div className="form-preview-warning">Enquiry storage is not configured. This form is disabled until Convex is connected.</div>}
     <div className="route-form-grid">{fields.map((field) => <Field key={field.id} field={field} />)}</div>
     <label className="form-consent"><input type="checkbox" name="consent" required /><span>{form.consentText}</span></label>
     <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
     {error && <p className="form-error" role="alert">{error}</p>}
     <button className="button button-dark" type="submit" disabled={submitting || !isConvexConfigured}>{submitting ? "Sending…" : form.submitLabel} <span aria-hidden="true">↗</span></button>
-    <p className="form-reassurance">We aim to reply within two working days. See how we handle your information in our <Link href="/privacy-policy">privacy notice</Link>.</p>
+    <p className="form-reassurance">{kind === "application" ? "We read every application and reply to everyone. " : "We aim to reply within two working days. "}See how we handle your information in our <Link href="/privacy-policy">privacy notice</Link>.</p>
   </form>;
 }

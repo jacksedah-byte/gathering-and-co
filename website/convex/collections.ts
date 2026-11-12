@@ -44,7 +44,7 @@ export type FieldDef = {
   max?: number;
   /** For repeater fields: the shape of one row. */
   fields?: FieldDef[];
-  group?: "Content" | "Details" | "Media" | "Registration" | "SEO";
+  group?: "Content" | "Details" | "Media" | "Registration" | "Applications" | "SEO";
   /** Shown as half width in the editor. */
   half?: boolean;
 };
@@ -679,6 +679,8 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "summary", label: "Summary", type: "textarea", required: true, max: 400 },
       { key: "description", label: "Full description", type: "richtext", required: true },
       { key: "document", label: "Role description document", type: "file", group: "Details", help: "Optional. A PDF offered alongside the role description, which visitors can always save as a PDF from the role page." },
+      { key: "applicationsClosed", label: "Stop taking applications", type: "boolean", group: "Applications", help: "Hides the Apply button and closes the form now, even before the Apply by date. Applications already received stay in Applications." },
+      { key: "applicationQuestions", label: "Extra questions for this opportunity", type: "list", group: "Applications", help: "Optional. One question per line, e.g. “Which events have you photographed?”. Each appears on the application form with a box to answer. The standard questions are edited under Forms → Application." },
       ...seo,
     ],
     seeds: ROLES.map((role) => ({

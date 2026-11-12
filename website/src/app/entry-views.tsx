@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { applicationsOpen } from "./opportunity-status";
 import type { ReactNode } from "react";
 import PageFrame from "./page-frame";
 import { fileHref, mediaUrl, refList, str, strings, type MediaInfo, type PublicEntry } from "./cms-data";
@@ -264,7 +265,7 @@ export function PressView({ entry, bundle }: { entry: PublicEntry; bundle: Bundl
 export function OpportunityView({ entry, bundle, now }: { entry: PublicEntry; bundle: Bundle; now: number }) {
   const d = entry.data;
   const deadline = str(d.deadline);
-  const closed = deadline && deadline < new Date(now).toISOString().slice(0, 10);
+  const closed = !applicationsOpen(d, now);
   return <div className="cms-event-layout">
     <article>
       <p className="route-large-copy">{str(d.summary)}</p>
@@ -280,7 +281,7 @@ export function OpportunityView({ entry, bundle, now }: { entry: PublicEntry; bu
         </dl>
         <p><Link className="text-link" href={`/opportunities/${entry.slug}/document`}>Role description (save as PDF) <span aria-hidden="true">↓</span></Link></p>
         {isUploadedFile(d.document) && <p><a className="text-link" href={fileHref(bundle.media, d.document)} target="_blank" rel="noopener noreferrer">Download the attached document <span aria-hidden="true">↓</span></a></p>}
-        {closed ? <p className="cms-muted">Applications for this opportunity have closed.</p> : <Link className="button button-dark" href={`/work-with-us?opportunity=${encodeURIComponent(entry.slug)}#apply`}>Apply <span aria-hidden="true">↗</span></Link>}
+        {closed ? <p className="cms-muted">Applications for this opportunity have closed.</p> : <Link className="button button-dark" href={`/opportunities/${entry.slug}/apply`}>Apply now <span aria-hidden="true">↗</span></Link>}
       </div>
     </aside>
   </div>;

@@ -25,6 +25,7 @@ export type SectionId =
   | "partners"
   | "media"
   | "enquiries"
+  | "applications"
   | "subscribers"
   | "newsletter"
   | "forms"
@@ -72,6 +73,7 @@ export const NAV: NavGroup[] = [
       { id: "packages", label: "Packages", icon: "◇", area: "packages" },
       { id: "appearances", label: "Speaking & moderation", icon: "◉", area: "appearances" },
       { id: "opportunities", label: "Opportunities", icon: "✦", area: "opportunities" },
+      { id: "applications", label: "Applications", icon: "✍", area: "applications" },
     ],
   },
   {
@@ -126,6 +128,7 @@ export const AREA_LABELS: { area: string; label: string }[] = [
   { area: "partners", label: "Partners" },
   { area: "media", label: "Media library" },
   { area: "enquiries", label: "Enquiries" },
+  { area: "applications", label: "Applications" },
   { area: "newsletter", label: "Subscribers & newsletter" },
   { area: "forms", label: "Forms" },
   { area: "design", label: "Design & identity" },

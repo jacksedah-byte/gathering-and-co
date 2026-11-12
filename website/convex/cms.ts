@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, mutation, query } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { cmsDesign, cmsPageContent } from "./schema";
 import { internal } from "./_generated/api";
@@ -19,6 +19,7 @@ import {
   type CmsRole,
 } from "./lib";
 import { DEFAULT_CONTACT_EMAIL, DEFAULT_BOOKING_URL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
+import { COLLECTIONS } from "./collections";
 
 const recordStatus = v.union(
   v.literal("Published"),
@@ -1087,9 +1088,40 @@ export const deleteSubscriber = mutation({
   },
 });
 
+/** Today's date in Nairobi, as YYYY-MM-DD, for comparing with "Apply by" dates. */
+function nairobiToday(now: number) {
+  return new Date(now + 3 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** The opportunity an application is for, if it is published and still taking applications. */
+async function openOpportunity(ctx: MutationCtx, slug: string, now: number) {
+  const entry = await ctx.db
+    .query("entries")
+    .withIndex("by_collection_slug", (q) => q.eq("collection", "opportunities").eq("slug", slug))
+    .first();
+  let title: string;
+  let data: Record<string, unknown>;
+  if (entry) {
+    if (entry.deletedAt || entry.status !== "Published") throw new Error("This opportunity is no longer open for applications.");
+    title = entry.title;
+    data = (entry.data ?? {}) as Record<string, unknown>;
+  } else {
+    // Built-in opportunities that have not been imported into the CMS yet.
+    const seed = COLLECTIONS.opportunities.seeds.find((item) => item.slug === slug);
+    if (!seed) throw new Error("We couldn't find this opportunity. Please go back and try again.");
+    title = seed.title;
+    data = seed.data as Record<string, unknown>;
+  }
+  if (data.applicationsClosed === true) throw new Error("Applications for this opportunity have closed.");
+  const deadline = typeof data.deadline === "string" ? data.deadline : "";
+  if (deadline && deadline < nairobiToday(now)) throw new Error("Applications for this opportunity have closed.");
+  const questions = Array.isArray(data.applicationQuestions) ? data.applicationQuestions.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
+  return { title, questions };
+}
+
 export const createEnquiry = mutation({
   args: {
-    kind: v.union(v.literal("project"), v.literal("partnership"), v.literal("collaborator")),
+    kind: v.union(v.literal("project"), v.literal("partnership"), v.literal("collaborator"), v.literal("application")),
     name: v.string(),
     organisation: v.optional(v.string()),
     email: v.string(),
@@ -1136,7 +1168,16 @@ export const createEnquiry = mutation({
     if (recent.length > PUBLIC_FLOOD_LIMIT) {
       throw new Error("We're receiving a lot of enquiries right now. Please try again in a few minutes.");
     }
-    if (recent.some((row) => row.email === email && row.createdAt > now - 2 * 60_000)) {
+    let opportunityTitle: string | undefined;
+    if (submission.kind === "application") {
+      const slug = cleanText(submission.opportunity, 120);
+      if (!slug) throw new Error("Choose an opportunity to apply for.");
+      opportunityTitle = (await openOpportunity(ctx, slug, now)).title;
+      const earlier = await ctx.db.query("enquiries").withIndex("by_email", (q) => q.eq("email", email)).collect();
+      if (earlier.some((row) => row.kind === "application" && row.opportunity === slug && row.reviewStage !== "Withdrawn")) {
+        throw new Error("You've already applied for this opportunity. We'll be in touch. To update your application, email us.");
+      }
+    } else if (recent.some((row) => row.email === email && row.createdAt > now - 2 * 60_000)) {
       throw new Error("We've just received an enquiry from this email address. We'll be in touch soon.");
     }
 
@@ -1159,7 +1200,7 @@ export const createEnquiry = mutation({
       summary: optional(submission.summary, 1000),
       consentText: optional(submission.consentText, 400) ?? "I agree that my information can be used to respond to this enquiry.",
       answers: submission.answers
-        ?.map((answer) => ({ label: cleanText(answer.label, 120), value: cleanText(answer.value, 2000) }))
+        ?.map((answer) => ({ label: cleanText(answer.label, 200), value: cleanText(answer.value, 5000) }))
         .filter((answer) => answer.label && answer.value)
         .slice(0, 30),
       opportunity: optional(submission.opportunity, 120),
@@ -1179,6 +1220,7 @@ export const createEnquiry = mutation({
     const id = await ctx.db.insert("enquiries", {
       ...enquiry,
       ...(attachments.length ? { attachments } : {}),
+      ...(opportunityTitle ? { opportunityTitle, reviewStage: "New" as const } : {}),
       status: "New",
       stage: "New",
       lastActivityAt: now,
@@ -1190,7 +1232,7 @@ export const createEnquiry = mutation({
       email: enquiry.email,
       organisation: enquiry.organisation,
       phone: enquiry.phone,
-      type: enquiry.type,
+      type: opportunityTitle ?? enquiry.type,
       message: enquiry.message,
       files: attachments.length || undefined,
     });
@@ -1198,14 +1240,29 @@ export const createEnquiry = mutation({
   },
 });
 
+async function withFileUrls(ctx: QueryCtx, rows: Doc<"enquiries">[]) {
+  return await Promise.all(rows.map(async (row) => row.attachments?.length
+    ? { ...row, attachments: await Promise.all(row.attachments.map(async (file) => ({ ...file, url: await ctx.storage.getUrl(file.storageId) }))) }
+    : row));
+}
+
+/** Project, partnership and collaborator enquiries. Applications have their own list. */
 export const listEnquiries = query({
   args: {},
   handler: async (ctx) => {
     await adminIdentity(ctx);
     const rows = await ctx.db.query("enquiries").withIndex("by_created_at").order("desc").collect();
-    return await Promise.all(rows.map(async (row) => row.attachments?.length
-      ? { ...row, attachments: await Promise.all(row.attachments.map(async (file) => ({ ...file, url: await ctx.storage.getUrl(file.storageId) }))) }
-      : row));
+    return await withFileUrls(ctx, rows.filter((row) => row.kind !== "application"));
+  },
+});
+
+/** Applications to opportunities, newest first. */
+export const listApplications = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx);
+    const rows = await ctx.db.query("enquiries").withIndex("by_kind", (q) => q.eq("kind", "application")).order("desc").collect();
+    return await withFileUrls(ctx, rows);
   },
 });
 

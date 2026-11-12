@@ -603,6 +603,15 @@ export const SECTION_SEEDS = [
     }
   },
   {
+    "slug": "email-application-reply",
+    "title": "Email: reply to applications",
+    "data": {
+      "location": "Email sent automatically to anyone who applies for an opportunity. {name} is their first name and {role} the opportunity. Tick “Hide” to stop sending it.",
+      "heading": "We've received your application",
+      "body": "Hello {name},\n\nThank you for applying for {role} with The Gathering & Co. We have received your application and will read it properly.\n\nWe review applications after the closing date and will let you know about the next steps, whatever the outcome. In the meantime, you can read our [rules of engagement](https://thegatheringandco.online/rules-of-engagement).\n\nWarm regards,\nThe Gathering & Co."
+    }
+  },
+  {
     "slug": "email-registration",
     "title": "Email: event registration",
     "data": {

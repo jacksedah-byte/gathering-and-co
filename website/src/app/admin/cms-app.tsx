@@ -21,6 +21,7 @@ import {
 import { CollectionPanel } from "./collection-panel";
 import { OverviewPanel } from "./overview-panel";
 import { EnquiriesPanel } from "./enquiries-panel";
+import { ApplicationsPanel } from "./applications-panel";
 import { RegistrationsPanel } from "./registrations-panel";
 import { NewsletterPanel } from "./newsletter-panel";
 import { FormsPanel } from "./forms-panel";
@@ -116,8 +117,10 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
 
   const overview = useQuery(api.content.overview, {});
   const enquiries = useQuery(api.cms.listEnquiries, {});
+  const applications = useQuery(api.cms.listApplications, {});
   const badges: Partial<Record<SectionId, number>> = {
     enquiries: enquiries?.filter((enquiry) => (enquiry.stage ?? (enquiry.status === "Closed" ? "Won" : enquiry.status === "In progress" ? "Contacted" : "New")) === "New").length ?? 0,
+    applications: applications?.filter((row) => (row.reviewStage ?? "New") === "New").length ?? 0,
     overview: overview?.review.length ?? 0,
   };
 
@@ -223,6 +226,7 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "partners": return <PartnersPanel />;
     case "media": return <MediaPanel />;
     case "enquiries": return <EnquiriesPanel />;
+    case "applications": return <ApplicationsPanel />;
     case "subscribers": return <SubscribersPanel />;
     case "newsletter": return <NewsletterPanel />;
     case "forms": return <FormsPanel />;

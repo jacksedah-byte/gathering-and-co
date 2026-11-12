@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { enquiryStage } from "./schema";
+import { applicationStage, enquiryStage } from "./schema";
 import { adminIdentity, cleanText, EMAIL_PATTERN, logActivity } from "./lib";
 import { emailConfigured, emailLayout, sendEmail, textToHtml } from "./email";
 
@@ -19,6 +19,9 @@ const STATUS_FOR_STAGE: Record<Stage, Doc<"enquiries">["status"]> = {
   Lost: "Closed",
   "Not a fit": "Closed",
 };
+
+/** Applications are reviewed under their own CMS permission area. */
+const areaFor = (row: Doc<"enquiries">) => (row.kind === "application" ? "applications" : "enquiries");
 
 async function addTimeline(ctx: MutationCtx, enquiryId: Id<"enquiries">, kind: Doc<"enquiryNotes">["kind"], body: string, author: string) {
   const now = Date.now();
@@ -46,15 +49,17 @@ export const updateEnquiry = mutation({
   args: {
     id: v.id("enquiries"),
     stage: v.optional(enquiryStage),
+    reviewStage: v.optional(applicationStage),
+    rating: v.optional(v.union(v.number(), v.null())),
     ownerEmail: v.optional(v.union(v.string(), v.null())),
     followUpAt: v.optional(v.union(v.number(), v.null())),
     tags: v.optional(v.array(v.string())),
     estimatedValue: v.optional(v.union(v.number(), v.null())),
   },
-  handler: async (ctx, { id, stage, ownerEmail, followUpAt, tags, estimatedValue }) => {
-    const identity = await adminIdentity(ctx, "Editor", "enquiries");
+  handler: async (ctx, { id, stage, reviewStage, rating, ownerEmail, followUpAt, tags, estimatedValue }) => {
     const enquiry = await ctx.db.get(id);
     if (!enquiry) throw new Error("This enquiry no longer exists.");
+    const identity = await adminIdentity(ctx, "Editor", areaFor(enquiry));
     const patch: Partial<Doc<"enquiries">> = {};
     const changes: string[] = [];
     const currentStage = enquiry.stage ?? (enquiry.status === "Closed" ? "Won" : enquiry.status === "In progress" ? "Contacted" : "New");
@@ -62,6 +67,18 @@ export const updateEnquiry = mutation({
       patch.stage = stage;
       patch.status = STATUS_FOR_STAGE[stage];
       changes.push(`Stage: ${currentStage} → ${stage}`);
+    }
+    if (reviewStage && enquiry.kind === "application" && reviewStage !== (enquiry.reviewStage ?? "New")) {
+      patch.reviewStage = reviewStage;
+      patch.status = reviewStage === "New" ? "New" : ["Hired", "Not progressing", "Withdrawn"].includes(reviewStage) ? "Closed" : "In progress";
+      changes.push(`Review stage: ${enquiry.reviewStage ?? "New"} → ${reviewStage}`);
+    }
+    if (rating !== undefined && enquiry.kind === "application") {
+      const value = rating === null || !Number.isFinite(rating) ? undefined : Math.min(5, Math.max(1, Math.round(rating)));
+      if (value !== enquiry.rating) {
+        patch.rating = value;
+        changes.push(value ? `Rating: ${value} out of 5` : "Rating cleared");
+      }
     }
     if (ownerEmail !== undefined) {
       const owner = ownerEmail ? ownerEmail.trim().toLowerCase() : undefined;
@@ -96,16 +113,18 @@ export const updateEnquiry = mutation({
     await ctx.db.patch(id, patch);
     await addTimeline(ctx, id, "change", changes.join(" · "), identity.email);
     if (patch.stage) await logActivity(ctx, identity.email, "Moved", "Enquiry", enquiry.name, `${currentStage} → ${patch.stage}`);
+    if (patch.reviewStage) await logActivity(ctx, identity.email, "Moved", "Application", `${enquiry.name} · ${enquiry.opportunityTitle ?? enquiry.opportunity ?? ""}`, `${enquiry.reviewStage ?? "New"} → ${patch.reviewStage}`);
   },
 });
 
 export const addNote = mutation({
   args: { id: v.id("enquiries"), body: v.string() },
   handler: async (ctx, { id, body }) => {
-    const identity = await adminIdentity(ctx, "Editor", "enquiries");
+    const enquiry = await ctx.db.get(id);
+    if (!enquiry) throw new Error("This enquiry no longer exists.");
+    const identity = await adminIdentity(ctx, "Editor", areaFor(enquiry));
     const text = cleanText(body, 5000);
     if (!text) throw new Error("Write a note first.");
-    if (!(await ctx.db.get(id))) throw new Error("This enquiry no longer exists.");
     await addTimeline(ctx, id, "note", text, identity.email);
   },
 });
@@ -113,15 +132,25 @@ export const addNote = mutation({
 export const deleteNote = mutation({
   args: { id: v.id("enquiryNotes") },
   handler: async (ctx, { id }) => {
-    const identity = await adminIdentity(ctx, "Editor", "enquiries");
     const note = await ctx.db.get(id);
     if (!note || note.kind !== "note") return;
+    const enquiry = await ctx.db.get(note.enquiryId);
+    const identity = await adminIdentity(ctx, "Editor", enquiry ? areaFor(enquiry) : "enquiries");
     if (note.author !== identity.email && identity.role !== "Owner") throw new Error("Only the author or an Owner can delete this note.");
     await ctx.db.delete(id);
   },
 });
 
 /* Reply templates ---------------------------------------------------- */
+
+/** Templates are shared by Enquiries and Applications, so either area may manage them. */
+async function templateEditor(ctx: MutationCtx) {
+  const identity = await adminIdentity(ctx, "Editor");
+  if (identity.sections && !identity.sections.includes("enquiries") && !identity.sections.includes("applications")) {
+    throw new Error("Your account can't change this part of the CMS. Ask an Owner for access.");
+  }
+  return identity;
+}
 
 export const listTemplates = query({
   args: {},
@@ -134,7 +163,7 @@ export const listTemplates = query({
 export const saveTemplate = mutation({
   args: { id: v.optional(v.id("replyTemplates")), name: v.string(), subject: v.string(), body: v.string() },
   handler: async (ctx, { id, name, subject, body }) => {
-    const identity = await adminIdentity(ctx, "Editor", "enquiries");
+    const identity = await templateEditor(ctx);
     const value = { name: cleanText(name, 80), subject: cleanText(subject, 160), body: cleanText(body, 8000), updatedAt: Date.now(), updatedBy: identity.email };
     if (!value.name || !value.subject || !value.body) throw new Error("Give the template a name, subject and message.");
     if (id) await ctx.db.patch(id, value);
@@ -145,7 +174,7 @@ export const saveTemplate = mutation({
 export const deleteTemplate = mutation({
   args: { id: v.id("replyTemplates") },
   handler: async (ctx, { id }) => {
-    await adminIdentity(ctx, "Editor", "enquiries");
+    await templateEditor(ctx);
     await ctx.db.delete(id);
   },
 });
@@ -162,10 +191,10 @@ async function teamInbox(ctx: QueryCtx, kind: Doc<"enquiries">["kind"]) {
 export const sendReply = mutation({
   args: { id: v.id("enquiries"), subject: v.string(), body: v.string() },
   handler: async (ctx, { id, subject, body }) => {
-    const identity = await adminIdentity(ctx, "Editor", "enquiries");
-    if (!emailConfigured()) throw new Error("Email sending isn't set up yet. Use “Reply in your email app” instead.");
     const enquiry = await ctx.db.get(id);
     if (!enquiry) throw new Error("This enquiry no longer exists.");
+    const identity = await adminIdentity(ctx, "Editor", areaFor(enquiry));
+    if (!emailConfigured()) throw new Error("Email sending isn't set up yet. Use “Reply in your email app” instead.");
     const cleanSubject = cleanText(subject, 160);
     const cleanBody = cleanText(body, 10000);
     if (!cleanSubject || cleanBody.length < 2) throw new Error("Write a subject and a message.");
@@ -177,7 +206,12 @@ export const sendReply = mutation({
       createdAt: Date.now(),
     });
     const patch: Partial<Doc<"enquiries">> = { lastActivityAt: Date.now() };
-    if (!enquiry.stage || enquiry.stage === "New") {
+    if (enquiry.kind === "application") {
+      if (!enquiry.reviewStage || enquiry.reviewStage === "New") {
+        patch.reviewStage = "Reviewing";
+        patch.status = "In progress";
+      }
+    } else if (!enquiry.stage || enquiry.stage === "New") {
       patch.stage = "Contacted";
       patch.status = "In progress";
     }
@@ -190,7 +224,7 @@ export const sendReply = mutation({
       subject: cleanSubject,
       body: cleanBody,
     });
-    await logActivity(ctx, identity.email, "Replied", "Enquiry", enquiry.name);
+    await logActivity(ctx, identity.email, "Replied", enquiry.kind === "application" ? "Application" : "Enquiry", enquiry.name);
   },
 });
 

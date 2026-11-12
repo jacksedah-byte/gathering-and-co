@@ -321,6 +321,48 @@ describe("enquiries", () => {
   });
 });
 
+describe("applications", () => {
+  const application = { kind: "application" as const, name: "Achieng Otieno", email: "achieng@example.com", phone: "+254 700 000 000", location: "Nairobi", message: "I have coordinated three student conferences.", consent: true as const, opportunity: "event-production-coordinator", answers: [{ label: "Have you worked on events before?", value: "Yes, as a volunteer or student" }] };
+
+  test("an application is saved against its opportunity and kept out of Enquiries", async () => {
+    const { t, owner } = setup();
+    await t.mutation(api.cms.createEnquiry, application);
+    const [saved] = await owner.query(api.cms.listApplications, {});
+    expect(saved).toMatchObject({ kind: "application", opportunity: "event-production-coordinator", opportunityTitle: "Event Production Coordinator", reviewStage: "New" });
+    expect(await owner.query(api.cms.listEnquiries, {})).toHaveLength(0);
+    // The same person can't apply twice for the same opportunity.
+    await expect(t.mutation(api.cms.createEnquiry, application)).rejects.toThrow(/already applied/);
+  });
+
+  test("applications need an open opportunity", async () => {
+    const { t, owner } = setup();
+    await expect(t.mutation(api.cms.createEnquiry, { ...application, opportunity: "made-up-role" })).rejects.toThrow(/couldn't find/);
+    await expect(t.mutation(api.cms.createEnquiry, { ...application, opportunity: undefined })).rejects.toThrow(/Choose an opportunity/);
+    await owner.mutation(api.content.seedCollection, { collection: "opportunities" });
+    const entry = await t.run((ctx) => ctx.db.query("entries").withIndex("by_collection_slug", (q) => q.eq("collection", "opportunities").eq("slug", "event-production-coordinator")).first());
+    await owner.mutation(api.content.saveEntry, { id: entry!._id, collection: "opportunities", title: entry!.title, slug: entry!.slug, status: "Published", data: { ...entry!.data, applicationsClosed: true } });
+    await expect(t.mutation(api.cms.createEnquiry, application)).rejects.toThrow(/closed/);
+    await owner.mutation(api.content.saveEntry, { id: entry!._id, collection: "opportunities", title: entry!.title, slug: entry!.slug, status: "Published", data: { ...entry!.data, applicationsClosed: false, deadline: "2020-01-31" } });
+    await expect(t.mutation(api.cms.createEnquiry, application)).rejects.toThrow(/closed/);
+  });
+
+  test("reviewers move applications through the stages and rate them, within their access", async () => {
+    const { t, owner, editor } = setup();
+    const id = (await t.mutation(api.cms.createEnquiry, application))!;
+    const enquiryId = (await t.mutation(api.cms.createEnquiry, { kind: "project", name: "Client", email: "client@example.com", message: "A launch in March.", consent: true }))!;
+    await addEditor(owner, ["applications"]);
+    await editor.mutation(api.crm.updateEnquiry, { id, reviewStage: "Shortlisted", rating: 4 });
+    await editor.mutation(api.crm.addNote, { id, body: "Strong production experience." });
+    await expect(editor.mutation(api.crm.updateEnquiry, { id: enquiryId, stage: "Contacted" })).rejects.toThrow(/can't change/);
+    const [saved] = await owner.query(api.cms.listApplications, {});
+    expect(saved).toMatchObject({ reviewStage: "Shortlisted", rating: 4, status: "In progress" });
+    await owner.mutation(api.crm.updateEnquiry, { id, reviewStage: "Hired" });
+    expect((await owner.query(api.cms.listApplications, {}))[0].status).toBe("Closed");
+    await addEditor(owner, ["enquiries"]);
+    await expect(editor.mutation(api.crm.updateEnquiry, { id, rating: 2 })).rejects.toThrow(/can't change/);
+  });
+});
+
 describe("forms, redirects and data requests", () => {
   test("the name, email and message questions can't be removed", async () => {
     const { t, owner } = setup();

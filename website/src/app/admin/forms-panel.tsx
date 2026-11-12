@@ -19,7 +19,7 @@ const TYPES: { value: FormFieldType; label: string }[] = [
   { value: "file", label: "File upload (PDF, Word, PowerPoint, Excel or image, up to 10 MB)" },
 ];
 
-const PAGES: Record<FormKey, string> = { project: "/start-a-project", partnership: "/partnerships", collaborator: "/work-with-us" };
+const PAGES: Record<FormKey, string> = { project: "/start-a-project", partnership: "/partnerships", collaborator: "/work-with-us", application: "/work-with-us" };
 
 export function FormsPanel() {
   const forms = useQuery(api.forms.adminForms, {});
@@ -59,7 +59,7 @@ function FormEditor({ formKey, form, customised, updatedAt, updatedBy }: { formK
 
   return <div className="cms-editor-layout">
     <div className="cms-editor-main">
-      <Card title="Questions" description={`Shown on ${PAGES[formKey]}${formKey === "project" ? " and /contact" : ""}. Reorder with the arrows; hidden questions keep their past answers.`}
+      <Card title="Questions" description={`Shown on ${formKey === "application" ? "every opportunity's Apply page, with that opportunity's own extra questions added before the file uploads" : PAGES[formKey]}${formKey === "project" ? " and /contact" : ""}. Reorder with the arrows; hidden questions keep their past answers.`}
         actions={editable && <Button size="sm" icon="+" onClick={() => {
           const id = `q-${Date.now().toString(36)}`;
           setDraft((current) => ({ ...current, fields: [...current.fields.slice(0, -1), { id, label: "New question", type: "text", required: false, width: "full" }, ...current.fields.slice(-1)] }));
