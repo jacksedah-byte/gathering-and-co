@@ -5,6 +5,7 @@ import PageFrame from "../page-frame";
 import { cachedNow, getCollection, pageMetadata, str, type ContentBundle, type PublicEntry } from "../cms-data";
 import { CmsImage, eventDateParts, formatEventWhen } from "../cms-render";
 import { eventState } from "../entry-views";
+import { collectAlbums, PhotoAlbums } from "../photo-albums";
 
 export function generateMetadata() {
   return pageMetadata("events", { title: "Events | The Gathering & Co.", description: "Upcoming and past gatherings from The Gathering & Co., with programmes, speakers and registration." });
@@ -27,7 +28,8 @@ function EventRow({ event, bundle, now }: { event: PublicEntry; bundle: ContentB
 }
 
 export default async function EventsPage() {
-  const [events, sections] = await Promise.all([getCollection("events"), getSections()]);
+  const [events, sections, galleries, experiences] = await Promise.all([getCollection("events"), getSections(), getCollection("galleries"), getCollection("experiences")]);
+  const albums = collectAlbums({ galleries, events, experiences });
   const empty = section(sections, "events-empty");
   const now = await cachedNow();
   const upcoming = events.items.filter((event) => eventState(event.data, now) !== "Past").sort((a, b) => Number(a.data.startsAt ?? 0) - Number(b.data.startsAt ?? 0));
@@ -41,6 +43,10 @@ export default async function EventsPage() {
       <div className="cms-section-heading"><p className="eyebrow">Past</p><h2>Already gathered</h2></div>
       <div className="cms-event-list cms-event-list-past">{past.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div>
     </section>}
+    <section className="cms-list-section" id="photos">
+      <div className="cms-section-heading"><p className="eyebrow">Gallery</p><h2>Photos from our gatherings</h2><Link className="text-link" href="/gallery">Open the gallery</Link></div>
+      {albums.length ? <PhotoAlbums albums={albums} limit={6} /> : <div className="cms-empty"><p>Photos from the events we have hosted will appear here.</p></div>}
+    </section>
     <SectionGrid s={section(sections, "events-formats")} />
     <SectionStats s={section(sections, "track-record")} note={<>{section(sections, "track-record").intro} <Link href="/experiences">Read about our work</Link>.</>} />
     <SectionBanner s={section(sections, "events-host")} />

@@ -143,3 +143,6 @@ html body .reference-subpage .role-apply {
   transition: background-color .2s ease, transform .2s ease;
 }
 html body .reference-subpage .role-apply:hover { background: #64e69d; color: var(--ref-ink, #1b1411); transform: translateY(-2px); }
+
+/* Photo album cards */
+html body .cms-gallery-card .row-button { justify-self: start; margin-top: 10px; }
