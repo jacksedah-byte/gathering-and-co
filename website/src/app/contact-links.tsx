@@ -2,13 +2,14 @@
 
 import { useCmsSiteSettings } from "./use-cms-site-settings";
 import { safeBookingUrl, whatsappHref } from "./contact-hrefs";
+import { AnimatedIcon } from "./animated-icons";
 
 /** "Book a call", shown next to "Start a project" only when a booking page is set in Settings. */
 export function BookCallLink({ className = "reference-text-link" }: { className?: string }) {
   const settings = useCmsSiteSettings();
   const href = safeBookingUrl(settings.bookingUrl);
   if (!href) return null;
-  return <a className={className} href={href} target="_blank" rel="noopener noreferrer">Book a call <span aria-hidden="true">↗</span><span className="sr-only"> (opens our calendar in a new tab)</span></a>;
+  return <a className={`${className} icon-trigger`} href={href} target="_blank" rel="noopener noreferrer"><AnimatedIcon name="calendar" /><span className="icon-label">Book a call</span> <span aria-hidden="true">↗</span><span className="sr-only"> (opens our calendar in a new tab)</span></a>;
 }
 
 /** Floating WhatsApp chat button, shown on every page only when a WhatsApp number is set. */

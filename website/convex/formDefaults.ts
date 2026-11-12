@@ -86,6 +86,7 @@ export const DEFAULT_FORMS: Record<FormKey, FormDef> = {
           "Community gathering",
           "Event strategy or concept development",
           "Event production",
+          "Moderator, MC or speaker booking",
           "Other",
         ],
       },

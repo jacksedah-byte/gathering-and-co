@@ -10,6 +10,7 @@ import PartnersCarousel from "./partners-carousel";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
+import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
 
 const services = [
@@ -19,6 +20,7 @@ const services = [
   { title: "Brand Experiences & Activations", short: "Create a connection that stays.", description: "Create purposeful ways for organisations and brands to connect with people in the real world.", capabilities: ["Product launches", "Brand activations", "Corporate experiences", "Creative showcases", "Public engagement"], href: "/what-we-do/brand-experiences", photo: "https://images.unsplash.com/photo-1627662166825-a860471632e4?auto=format&fit=crop&w=960&q=80" },
   { title: "Partnerships & Community Engagement", short: "Build the relationships around it.", description: "Develop relationships and shared opportunities that strengthen gatherings and communities.", capabilities: ["Partnership strategy", "Sponsorship development", "Institutional engagement", "Community engagement", "Partner coordination"], href: "/what-we-do/partnerships-and-community", photo: "https://images.unsplash.com/photo-1786772444593-63542e7d0618?auto=format&fit=crop&w=960&q=80" },
   { title: "Event Communications & Content", short: "Carry the story beyond the day.", description: "Plan communications and documentation before, during and after a gathering.", capabilities: ["Communications planning", "Campaign coordination", "Content and copy", "Live event communications", "Documentation and reporting"], href: "/what-we-do/event-communications", photo: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=960&q=80" },
+  { title: "Moderation, Speaking & Panels", short: "Bring a steady voice to your stage.", description: "Book our leadership team to moderate a panel, host your programme, speak or join a panel.", capabilities: ["Panel moderation", "MC and programme hosting", "Keynotes and talks", "Panel participation", "Facilitation"], href: "/what-we-do/moderation-and-speaking", photo: "https://images.unsplash.com/photo-1638957835514-224c57ffe617?auto=format&fit=crop&w=960&q=80" },
 ];
 
 const experiences = [
@@ -81,7 +83,7 @@ export default function HomeExperience() {
           <h1 id="hero-title">{publishedHome?.title ?? "Good things happen when people come together."}</h1>
           <p className="reference-lead">{publishedHome?.lead ?? "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room."}</p>
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
-          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"} <span aria-hidden="true">↗</span></Link><Link className="reference-text-link" href={secondaryActionUrl}>{publishedHome?.secondaryActionLabel || "Start a conversation"} <span aria-hidden="true">↗</span></Link><BookCallLink /></div>
+          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"} <span aria-hidden="true">↗</span></Link><Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label">{publishedHome?.secondaryActionLabel || "Start a conversation"}</span> <span aria-hidden="true">↗</span></Link><BookCallLink /></div>
         </div>
         <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionOne ?? "Purpose makes a gathering matter."}</span></div>
         <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionTwo ?? "People make the experience."}</span></div>
@@ -103,7 +105,7 @@ export default function HomeExperience() {
       </section>
 
       <section className="reference-sheet service-section" id="what-we-do">
-        <div className="reference-section-head service-section-head" data-motion="rise"><p className="reference-kicker">02 / What we do</p><h2>From the first idea<br /><em>to the event day.</em></h2><p className="reference-section-lead">Six ways we help. Choose one to see more.</p></div>
+        <div className="reference-section-head service-section-head" data-motion="rise"><p className="reference-kicker">02 / What we do</p><h2>From the first idea<br /><em>to the event day.</em></h2><p className="reference-section-lead">Seven ways we help. Choose one to see more.</p></div>
         <div className="service-explorer">
           <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>0{index + 1}</span><span>{item.title}</span><b aria-hidden="true">↗</b></button>)}</div>
           <article className="service-detail" id="service-detail" role="tabpanel" aria-labelledby={`service-tab-${activeService}`}>

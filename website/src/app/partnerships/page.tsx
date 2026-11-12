@@ -33,10 +33,10 @@ export default async function PartnershipsPage() {
       <p>Partnerships are led by Loraine (LoLo) Sagini, our Head of Partnerships &amp; Sponsorships, so you have one point of contact from the first conversation to the final report.</p>
     </TextBlock>
     <InfoGrid tone="navy" eyebrow="How it works" title={<>From first conversation<br />to <em>final report.</em></>} columns={4} items={[
-      { title: "Conversation", text: "We learn what you want to achieve and who you want to reach." },
-      { title: "Proposal", text: "We suggest the gathering, role and recognition that fit, with clear costs." },
-      { title: "Agreement", text: "Everything included is set out in writing before it is announced." },
-      { title: "Delivery and report", text: "We deliver together, then share content and an account of the results." },
+      { icon: "chat", title: "Conversation", text: "We learn what you want to achieve and who you want to reach." },
+      { icon: "clipboard", title: "Proposal", text: "We suggest the gathering, role and recognition that fit, with clear costs." },
+      { icon: "handshake", title: "Agreement", text: "Everything included is set out in writing before it is announced." },
+      { icon: "spark", title: "Delivery and report", text: "We deliver together, then share content and an account of the results." },
     ]} />
     <div className="contact-page-grid" id="partnership-form"><div><p className="route-large-copy">Partnerships can strengthen an experience, extend its reach and make more possible for the people in the room.</p><div className="partnership-types">{["Strategic partnership", "Sponsorship", "Institutional collaboration", "Media partnership", "Community partnership", "Venue or production partnership"].map((item, index) => <div key={item}><span>0{index + 1}</span>{item}</div>)}</div><p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}>{partnerships}</a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
     <Testimonials items={testimonials.items.slice(0, 6)} bundle={testimonials} heading="What partners say" />
