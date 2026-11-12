@@ -40,14 +40,14 @@ export default async function ThankYouPage() {
       <section className="thank-you-downloads" aria-labelledby="while-you-wait">
         <h2 id="while-you-wait" className="thank-you-heading">While you wait</h2>
         <div className="thank-you-cards">
-          <a className="thank-you-card" href={capability.href} download><span className="eyebrow">{capability.format} · {capability.pages} pages</span><h3>{capability.title}</h3><p>Our services, how we work and the team, in one place you can share with colleagues.</p><b>Download <span aria-hidden="true">↓</span></b></a>
-          <a className="thank-you-card" href={prospectus.href} download><span className="eyebrow">{prospectus.format} · {prospectus.pages} pages</span><h3>{prospectus.title}</h3><p>For organisations exploring sponsorship or a partnership on one of our platforms.</p><b>Download <span aria-hidden="true">↓</span></b></a>
-          <a className="thank-you-card" href="#newsletter"><span className="eyebrow">Newsletter</span><h3>Notes from the room</h3><p>New gatherings, upcoming events and what we are learning, a few times a year.</p><b>Join the list <span aria-hidden="true">↗</span></b></a>
+          <a className="thank-you-card" href={capability.href} download><span className="eyebrow">{capability.format} · {capability.pages} pages</span><h3>{capability.title}</h3><p>Our services, how we work and the team, in one place you can share with colleagues.</p><b>Download</b></a>
+          <a className="thank-you-card" href={prospectus.href} download><span className="eyebrow">{prospectus.format} · {prospectus.pages} pages</span><h3>{prospectus.title}</h3><p>For organisations exploring sponsorship or a partnership on one of our platforms.</p><b>Download</b></a>
+          <a className="thank-you-card" href="#newsletter"><span className="eyebrow">Newsletter</span><h3>Notes from the room</h3><p>New gatherings, upcoming events and what we are learning, a few times a year.</p><b>Join the list</b></a>
         </div>
       </section>
 
       <p className="thank-you-contact">Need to add something? Email <a href={`mailto:${general}`}>{general}</a>{whatsapp && <> or <a href={whatsapp} target="_blank" rel="noopener noreferrer">message us on WhatsApp</a></>}{booking && <>, or <a href={booking} target="_blank" rel="noopener noreferrer">book a call</a></>}.</p>
-      <div className="thank-you-actions"><Link className="button button-dark" href="/experiences">See our experience <span aria-hidden="true">↗</span></Link><Link className="reference-text-link" href="/">Return home <span aria-hidden="true">↗</span></Link></div>
+      <div className="thank-you-actions"><Link className="button button-dark" href="/experiences">See our experience</Link><Link className="reference-text-link" href="/">Return home</Link></div>
     </div>
   </PageFrame>;
 }

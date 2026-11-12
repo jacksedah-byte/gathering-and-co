@@ -25,7 +25,7 @@ export default async function PartnershipsPage() {
           <p className="cms-package-price">{str(item.data.price) || "On request"}</p>
           <p>{str(item.data.summary)}</p>
           <ul>{strings(item.data.benefits).map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
-          <div className="cms-package-actions"><a className="button button-dark" href={`#partnership-form`}>{str(item.data.ctaLabel) || "Discuss this package"} <span aria-hidden="true">↗</span></a>{prospectus && <a className="text-link" href={`/resources/download/${prospectus.id}`}>Download the prospectus <span aria-hidden="true">↓</span></a>}</div>
+          <div className="cms-package-actions"><a className="button button-dark" href={`#partnership-form`}>{str(item.data.ctaLabel) || "Discuss this package"}</a>{prospectus && <a className="text-link" href={`/resources/download/${prospectus.id}`}>Download the prospectus</a>}</div>
         </article>;
       })}</div>
     </section>}

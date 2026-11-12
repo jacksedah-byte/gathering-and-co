@@ -68,7 +68,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
           <h1 id="hero-title">{publishedHome?.title ?? "Good things happen when people come together."}</h1>
           <p className="reference-lead">{publishedHome?.lead ?? "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room."}</p>
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
-          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"} <span aria-hidden="true">↗</span></Link><Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label">{publishedHome?.secondaryActionLabel || "Start a conversation"}</span> <span aria-hidden="true">↗</span></Link><BookCallLink /></div>
+          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}>{publishedHome?.primaryActionLabel || "Explore what we do"}</Link><Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label">{publishedHome?.secondaryActionLabel || "Start a conversation"}</span></Link><BookCallLink /></div>
         </div>
         <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionOne ?? "Purpose makes a gathering matter."}</span></div>
         <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span>{publishedHome?.heroCaptionTwo ?? "People make the experience."}</span></div>
@@ -92,12 +92,12 @@ export default function HomeExperience({ data }: { data: HomeData }) {
       <section className="reference-sheet service-section" id="what-we-do">
         <div className="reference-section-head service-section-head" data-motion="rise"><p className="reference-kicker">02 / What we do</p><h2>From the first idea<br /><em>to the event day.</em></h2><p className="reference-section-lead">{NUMBER_WORDS[services.length] ?? services.length} ways we help. Choose one to see more.</p></div>
         <div className="service-explorer">
-          <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>{String(index + 1).padStart(2, "0")}</span><span>{item.title}</span><b aria-hidden="true">↗</b></button>)}</div>
+          <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>{String(index + 1).padStart(2, "0")}</span><span>{item.title}</span></button>)}</div>
           <article className="service-detail" id="service-detail" role="tabpanel" aria-labelledby={`service-tab-${activeService}`}>
             <div className="service-detail-photo" role="img" aria-label={`Photograph for ${service.title}`} style={{ backgroundImage: `url("${service.photo}")` }} />
             <p className="reference-kicker">{service.short}</p><h3>{service.title}</h3><p className="service-detail-copy">{service.description}</p>
             <ul>{service.capabilities.map((capability) => <li key={capability}>{capability}</li>)}</ul>
-            <Link className="reference-text-link" href={service.href}>Explore this service <span aria-hidden="true">↗</span></Link>
+            <Link className="reference-text-link" href={service.href}>Explore this service</Link>
           </article>
         </div>
       </section>
@@ -106,7 +106,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="reference-section-head experience-head" data-motion="rise"><p className="reference-kicker">03 / Our work</p><h2>Ideas are important.<br /><em>So is bringing them to life.</em></h2><p className="reference-section-lead">Conferences, forums and launches we have hosted, delivered and supported.</p></div>
         <div className="experience-hold"><div className="experience-track">{experiences.map((item, index) => <article className="experience-card" key={item.slug}>
           <div className="experience-photo" role="img" aria-label={item.alt} style={{ backgroundImage: `linear-gradient(180deg, transparent 50%, rgba(27,20,17,.76)), url("${item.image}")` }}><span className="experience-card-number">{String(index + 1).padStart(2, "0")}</span><span className="experience-card-place">{item.category.toUpperCase()}</span></div>
-          <div className="experience-card-copy"><span className="experience-tag"><i/> {item.category}</span><h3>{item.title}</h3><p>{item.role}</p><p className="experience-card-detail">{item.detail}</p><Link className="reference-text-link" href={`/experiences/${item.slug}`}>Read more <span aria-hidden="true">↗</span></Link></div>
+          <div className="experience-card-copy"><span className="experience-tag"><i/> {item.category}</span><h3>{item.title}</h3><p>{item.role}</p><p className="experience-card-detail">{item.detail}</p><Link className="reference-text-link" href={`/experiences/${item.slug}`}>Read more</Link></div>
         </article>)}</div></div>
         <div className="experience-controls"><span>SCROLL TO EXPLORE</span><span className="experience-progress"><i /></span><span>{String(experiences.length).padStart(2, "0")} PROJECTS</span></div>
       </section>
@@ -115,13 +115,13 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">04 / The people behind it</p><h2>A focused team.<br /><em>Shared responsibility.</em></h2><p className="reference-section-lead">A leadership team of {NUMBER_WORDS[leaders.length]?.toLowerCase() ?? leaders.length}, with trusted specialists brought in for each project.</p></div>
         <div className="leadership-editorial">
           <div className="leader-list">{leaders.map((leader) => <article className="leader-row" key={leader.name}>{leader.photo ? <span className="leader-initials leader-photo-small" aria-hidden="true" style={{ backgroundImage: `url("${leader.photo}")` }} /> : <span className="leader-initials" aria-hidden="true">{leader.initials}</span>}<div><p className="reference-kicker">{leader.role}</p><h3>{leader.name}</h3><p>{leader.copy}</p></div></article>)}</div>
-          <article className="leadership-facts"><p className="reference-kicker">What guides the work</p><div className="principle-list">{principles.map((item, index) => <div className="principle-line" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><div><h4>{item.title}</h4><p>{item.text}</p></div></div>)}</div><Link className="reference-text-link" href="/our-team">Meet the team <span aria-hidden="true">↗</span></Link></article>
+          <article className="leadership-facts"><p className="reference-kicker">What guides the work</p><div className="principle-list">{principles.map((item, index) => <div className="principle-line" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><div><h4>{item.title}</h4><p>{item.text}</p></div></div>)}</div><Link className="reference-text-link" href="/our-team">Meet the team</Link></article>
         </div>
       </section>
 
       <section className="reference-sheet platform-section has-watermark" id="platforms"><BrandWatermark position="left" />
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">05 / Our platforms</p><h2>Gatherings that<br /><em>become something more.</em></h2><p className="reference-section-lead">Original platform concepts, shown with their current development status.</p></div>
-        <div className="platform-shelf">{platforms.map((platform, index) => <Link className={`platform-chip platform-chip-${index + 1}`} href={platform.href} key={platform.name}><span className="platform-chip-index">{String(index + 1).padStart(2, "0")}</span><span className="platform-chip-title">{platform.name}</span><span className="platform-chip-status">{platform.state}</span><span className="platform-chip-arrow" aria-hidden="true">↗</span></Link>)}</div>
+        <div className="platform-shelf">{platforms.map((platform, index) => <Link className={`platform-chip platform-chip-${index + 1}`} href={platform.href} key={platform.name}><span className="platform-chip-index">{String(index + 1).padStart(2, "0")}</span><span className="platform-chip-title">{platform.name}</span><span className="platform-chip-status">{platform.state}</span><span className="platform-chip-arrow row-button" aria-hidden="true">View</span></Link>)}</div>
       </section>
 
       <ClientsWall />
@@ -133,8 +133,8 @@ export default function HomeExperience({ data }: { data: HomeData }) {
       </section>}
 
       <section className="reference-sheet insight-section" id="insights">
-        <div className="insight-copy"><p className="reference-kicker">08 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>Perspectives, reflections and notes from the gatherings we help create.</p><Link className="reference-text-link" href="/insights">Visit Insights <span aria-hidden="true">↗</span></Link></div>
-        <div className="insight-signup"><p className="reference-kicker">Notes from the room</p><h3>News from The Gathering & Co.</h3><p>New gatherings, upcoming events and what we are learning, a few times a year. Unsubscribe with one click.</p><a className="reference-text-link" href="#newsletter">Join the list <span aria-hidden="true">↓</span></a></div>
+        <div className="insight-copy"><p className="reference-kicker">08 / Notes & perspectives</p><h2>Ideas worth<br /><em>carrying forward.</em></h2><p>Perspectives, reflections and notes from the gatherings we help create.</p><Link className="reference-text-link" href="/insights">Visit Insights</Link></div>
+        <div className="insight-signup"><p className="reference-kicker">Notes from the room</p><h3>News from The Gathering & Co.</h3><p>New gatherings, upcoming events and what we are learning, a few times a year. Unsubscribe with one click.</p><a className="reference-text-link" href="#newsletter">Join the list</a></div>
       </section>
 
       <section className="reference-sheet faq-section has-watermark" id="questions"><BrandWatermark position="bottom-left" />
@@ -145,7 +145,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
       <section className="reference-cta has-watermark" id="start"><BrandWatermark tone="dark" position="right" />
         <div className="reference-cta-photo" role="img" aria-label="A gathering in a bright hall" />
         <div className="reference-cta-shade" />
-        <div className="reference-cta-copy"><p className="reference-kicker">{cta.eyebrow}</p><h2><Heading block={cta} /></h2>{cta.intro && <p>{cta.intro}</p>}<div className="reference-actions"><Link className="reference-pill" href={cta.buttonUrl || "/start-a-project"}>{cta.buttonLabel || "Start a project"} <span aria-hidden="true">↗</span></Link><BookCallLink /></div></div>
+        <div className="reference-cta-copy"><p className="reference-kicker">{cta.eyebrow}</p><h2><Heading block={cta} /></h2>{cta.intro && <p>{cta.intro}</p>}<div className="reference-actions"><Link className="reference-pill" href={cta.buttonUrl || "/start-a-project"}>{cta.buttonLabel || "Start a project"}</Link><BookCallLink /></div></div>
       </section>
       </>}
     </main>

@@ -1,0 +1,145 @@
+/*
+ * Buttons instead of arrows.
+ * Every call-to-action link on the public site is a real button, and every
+ * clickable row or card shows a small button saying what it does. Loaded last
+ * so it wins over the older text-link styles.
+ */
+
+html body :is(.text-link, .reference-text-link, .role-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ref-navy, #1f3954);
+  font: 700 14px/1.2 var(--ref-font, sans-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none !important;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
+}
+html body :is(.text-link, .reference-text-link, .role-link):hover {
+  border-color: var(--ref-navy, #1f3954);
+  background: var(--ref-navy, #1f3954);
+  color: #fff !important;
+  transform: translateY(-2px);
+}
+html body :is(.text-link, .reference-text-link, .role-link):focus-visible {
+  outline: 3px solid var(--ref-green, #33cc7a);
+  outline-offset: 3px;
+}
+html body :is(.text-link, .reference-text-link, .role-link) span,
+html body :is(.text-link, .reference-text-link, .role-link) .icon-label {
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  text-decoration: none !important;
+}
+html body :is(.text-link, .reference-text-link, .role-link) .anim-icon { margin: 0; }
+
+/* On dark backgrounds the button is light, and fills green on hover. */
+html body :is(.reference-hero, .insight-signup, .speaking-actions, .site-footer, .cms-article-lead) :is(.text-link, .reference-text-link, .role-link) {
+  color: #fff;
+}
+html body :is(.reference-hero, .insight-signup, .speaking-actions, .site-footer, .cms-article-lead) :is(.text-link, .reference-text-link, .role-link):hover {
+  border-color: var(--ref-green, #33cc7a);
+  background: var(--ref-green, #33cc7a);
+  color: var(--ref-ink, #1b1411) !important;
+}
+
+/* Smaller buttons inside cards and lists. */
+html body :is(.experience-card-copy, .project-info, .cms-speaker, .cms-package-actions, .cms-register-card, .cms-event-aside) :is(.text-link, .reference-text-link) {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
+}
+html body :is(.cms-register-card, .cms-event-aside) .text-link { margin-top: 8px; }
+html body .cms-event-aside .cms-register-card { display: grid; gap: 8px; justify-items: start; }
+
+/* Older filled buttons: no arrow, so centre the label. */
+html body .button { justify-content: center; gap: 10px; }
+
+/* Rows of buttons. */
+html body :is(.service-next, .case-study-next, .thank-you-actions, .reference-actions, .cms-package-actions, .leader-links) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+html body .leader-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+}
+html body .leader-links a:hover { background: var(--ref-navy, #1f3954); border-color: var(--ref-navy, #1f3954); color: #fff; }
+
+/* The small button on a clickable row or card. The whole row is the link. */
+html body .row-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  align-self: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ref-navy, #1f3954);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ref-navy, #1f3954);
+  font: 700 12.5px/1 var(--ref-font, sans-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  transform: none !important;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+html body a:hover .row-button,
+html body a:focus-visible .row-button {
+  background: var(--ref-navy, #1f3954);
+  color: #fff;
+}
+html body .not-found-card .row-button { justify-self: start; margin-top: 6px; color: var(--ref-navy, #1f3954); font-size: 12.5px; line-height: 1; }
+html body .not-found-card:hover .row-button { color: #fff; }
+html body .contact-routes > a { grid-template-columns: 30px 1fr auto; }
+html body .contact-routes > a.icon-trigger { grid-template-columns: 30px 26px 1fr auto; }
+html body .contact-routes > a b.row-button { color: var(--ref-navy, #1f3954); font-weight: 700; }
+html body .contact-routes > a:hover b.row-button { color: #fff; }
+html body .cms-builder-card-action.row-button { margin-top: 12px; justify-self: start; }
+html body .partner-mark-arrow.row-button { min-height: 30px; padding: 0 12px; font-size: 12px; }
+html body a.partner-mark:hover .partner-mark-arrow.row-button { background: var(--ref-navy, #1f3954); color: #fff; }
+html body .platform-chip-arrow.row-button { color: var(--ref-navy, #1f3954); }
+
+@media (max-width: 640px) {
+  html body :is(.text-link, .reference-text-link, .role-link) { min-height: 44px; padding: 0 18px; font-size: 13.5px; }
+  html body .contact-routes > a, html body .contact-routes > a.icon-trigger { grid-template-columns: 26px 1fr auto; }
+  html body .contact-routes > a.icon-trigger .anim-icon { display: none; }
+}
+
+/* Work With Us cards: Apply is the main button, the description the second. */
+html body .role-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+html body .role-card-actions .role-link { min-height: 40px; padding: 0 16px; font-size: 13px; }
+html body .reference-subpage .role-apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--ref-green, #33cc7a);
+  color: var(--ref-ink, #1b1411);
+  font: 700 13px/1 var(--ref-font, sans-serif);
+  text-decoration: none;
+  transition: background-color .2s ease, transform .2s ease;
+}
+html body .reference-subpage .role-apply:hover { background: #64e69d; color: var(--ref-ink, #1b1411); transform: translateY(-2px); }

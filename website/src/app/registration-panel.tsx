@@ -53,7 +53,7 @@ export default function RegistrationPanel({ eventId, preview, tickets = [], paym
       <h2>{result.duplicate ? "You were already registered." : result.status === "Waitlist" ? "We'll let you know if a place opens up." : "See you there."}</h2>
       {result.code && <p>Your registration code is <b className="cms-code">{result.code}</b>. Keep it for check-in.</p>}
       {result.ticket && <p>Ticket: <b>{result.ticket.title}</b>{result.ticket.price ? ` · ${result.ticket.price}` : ""}</p>}
-      {result.ticket && !isFree(result.ticket.price) && result.status === "Confirmed" && (paymentInstructions || paymentLink) && <div className="cms-payment-box"><p className="eyebrow">How to pay</p>{paymentInstructions && <p>{paymentInstructions}</p>}<p className="cms-muted">Use your code {result.code} as the payment reference.</p>{paymentLink && <a className="button button-dark" href={paymentLink} target="_blank" rel="noopener noreferrer">Pay online <span aria-hidden="true">↗</span></a>}</div>}
+      {result.ticket && !isFree(result.ticket.price) && result.status === "Confirmed" && (paymentInstructions || paymentLink) && <div className="cms-payment-box"><p className="eyebrow">How to pay</p>{paymentInstructions && <p>{paymentInstructions}</p>}<p className="cms-muted">Use your code {result.code} as the payment reference.</p>{paymentLink && <a className="button button-dark" href={paymentLink} target="_blank" rel="noopener noreferrer">Pay online</a>}</div>}
       <p className="cms-muted">A confirmation email is on its way if email is set up for this site.</p>
     </div>;
   }
@@ -74,7 +74,7 @@ export default function RegistrationPanel({ eventId, preview, tickets = [], paym
       <label className="form-consent"><input type="checkbox" name="consent" required /><span>{CONSENT}</span></label>
       <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="button button-dark" type="submit">{submitting ? "Registering…" : status?.waitlistOnly ? "Join the waitlist" : "Register"} <span aria-hidden="true">↗</span></button>
+      <button className="button button-dark" type="submit">{submitting ? "Registering…" : status?.waitlistOnly ? "Join the waitlist" : "Register"}</button>
     </fieldset>
   </form>;
 }

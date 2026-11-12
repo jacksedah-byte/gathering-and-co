@@ -31,7 +31,7 @@ function CmsCreatedPageInner() {
           <p className="eyebrow">{content.heroEyebrow || "The Gathering & Co."}</p>
           <h1>{content.title}</h1>
           {content.lead && <p>{content.lead}</p>}
-          {(content.primaryActionLabel && primaryActionUrl || content.secondaryActionLabel && secondaryActionUrl) && <div className="reference-actions">{content.primaryActionLabel && primaryActionUrl && <Link className="reference-pill" href={primaryActionUrl}>{content.primaryActionLabel}<span aria-hidden="true">↗</span></Link>}{content.secondaryActionLabel && secondaryActionUrl && <Link className="reference-text-link" href={secondaryActionUrl}>{content.secondaryActionLabel}<span aria-hidden="true">↗</span></Link>}</div>}
+          {(content.primaryActionLabel && primaryActionUrl || content.secondaryActionLabel && secondaryActionUrl) && <div className="reference-actions">{content.primaryActionLabel && primaryActionUrl && <Link className="reference-pill" href={primaryActionUrl}>{content.primaryActionLabel}</Link>}{content.secondaryActionLabel && secondaryActionUrl && <Link className="reference-text-link" href={secondaryActionUrl}>{content.secondaryActionLabel}</Link>}</div>}
           {!!content.heroProofPoints?.filter(Boolean).length && <div className="reference-proof">{content.heroProofPoints.filter(Boolean).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>}
           {(content.heroCaptionOne || content.heroCaptionTwo) && <div className="route-hero-caption">{content.heroCaptionOne && <span>{content.heroCaptionOne}</span>}{content.heroCaptionTwo && <span>{content.heroCaptionTwo}</span>}</div>}
           {(content.heroBottomLeft || content.heroBottomRight) && <div className="route-hero-bottom-label"><span>{content.heroBottomLeft}</span><span>{content.heroBottomRight}</span></div>}
@@ -39,7 +39,7 @@ function CmsCreatedPageInner() {
         {content.replaceDefaultSections ? <CmsPageBuilder sections={content.sections ?? []} /> : <>
           <article className="route-body cms-page-body">{(content.body ?? "").split(/\n\s*\n/).filter(Boolean).map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}</article>
         </>}
-      </> : loading ? <section className="route-hero route-hero-paper" aria-busy="true" /> : <section className="route-hero route-hero-paper"><p className="eyebrow">Page not found</p><h1>This page isn&apos;t available.</h1><p>It may have been moved, or it hasn&apos;t been published yet.</p><Link className="reference-text-link" href="/">Back to the homepage <span aria-hidden="true">↗</span></Link></section>}
+      </> : loading ? <section className="route-hero route-hero-paper" aria-busy="true" /> : <section className="route-hero route-hero-paper"><p className="eyebrow">Page not found</p><h1>This page isn&apos;t available.</h1><p>It may have been moved, or it hasn&apos;t been published yet.</p><Link className="reference-text-link" href="/">Back to the homepage</Link></section>}
     </main>
     <SiteFooter />
     <ScrollScenes />

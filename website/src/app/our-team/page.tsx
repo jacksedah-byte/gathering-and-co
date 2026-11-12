@@ -24,7 +24,7 @@ function Profile({ person, bundle, index }: { person: PublicEntry; bundle: Conte
       <p className="leader-title">{str(person.data.role)}</p>
       {(str(person.data.bio) || str(person.data.shortBio)).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       {str(person.data.note) && <p className="profile-pending">{str(person.data.note)}</p>}
-      {(linkedin || email) && <p className="leader-links">{linkedin && <a href={linkedin} rel="noopener noreferrer" target="_blank">LinkedIn <span aria-hidden="true">↗</span></a>}{email && <a href={`mailto:${email}`}>{email}</a>}</p>}
+      {(linkedin || email) && <p className="leader-links">{linkedin && <a href={linkedin} rel="noopener noreferrer" target="_blank">LinkedIn</a>}{email && <a href={`mailto:${email}`}>{email}</a>}</p>}
     </div>
   </article>;
 }

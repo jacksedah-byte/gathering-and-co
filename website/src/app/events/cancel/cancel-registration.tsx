@@ -28,7 +28,7 @@ export default function CancelRegistration() {
     }
   };
 
-  if (state.done) return <div className="cms-register-card cms-narrow" role="status"><h2>{state.message}</h2><Link className="text-link" href="/events">See other events <span aria-hidden="true">↗</span></Link></div>;
+  if (state.done) return <div className="cms-register-card cms-narrow" role="status"><h2>{state.message}</h2><Link className="text-link" href="/events">See other events</Link></div>;
   return <form className="cms-register-card cms-register-form cms-narrow" onSubmit={submit}>
     <label>Registration code<input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} required minLength={6} maxLength={12} autoComplete="off" spellCheck={false} /></label>
     <p className="cms-muted">The code is in your confirmation email.</p>

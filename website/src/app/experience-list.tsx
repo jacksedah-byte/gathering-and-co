@@ -34,7 +34,7 @@ export default function ExperienceList({ items }: { items: ExperienceCard[] }) {
         {item.imageUrl && <img className="experience-art-image" src={item.imageUrl} alt={item.imageAlt ?? ""} loading="lazy" style={{ objectPosition: item.focal }} />}
         <span className="project-art-index">{item.attribution.toUpperCase()}</span><span className="experience-orbit" aria-hidden="true"/><span className="project-art-symbol">{String(index + 1).padStart(2, "0")}</span><span className="project-art-footer">{item.category.toUpperCase()}</span>
       </Link>
-      <div className="project-info experience-info"><p className="eyebrow">{item.attribution} <span className="tag-dot" /></p><h2>{item.title}</h2><p className="project-type">{item.category}{item.place && ` · ${item.place}`}{item.date && ` · ${item.date}`}</p><p>{item.description}</p><p className="experience-role">{item.role}</p><Link className="text-link" href={`/experiences/${item.slug}`}>Read more <span aria-hidden="true">↗</span></Link></div>
+      <div className="project-info experience-info"><p className="eyebrow">{item.attribution} <span className="tag-dot" /></p><h2>{item.title}</h2><p className="project-type">{item.category}{item.place && ` · ${item.place}`}{item.date && ` · ${item.date}`}</p><p>{item.description}</p><p className="experience-role">{item.role}</p><Link className="text-link" href={`/experiences/${item.slug}`}>Read more</Link></div>
     </article>)}</div>
     {records.length === 0 && <p className="route-empty">Nothing in this category yet.</p>}
   </>;

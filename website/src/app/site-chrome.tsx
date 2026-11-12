@@ -35,7 +35,7 @@ export function SiteHeader() {
         <p>{settings.announcementText}</p>
         {announcementHref && (
           <Link className="announcement-link" href={announcementHref}>
-            {settings.announcementLabel || "Read more"} <span aria-hidden="true">↗</span>
+            {settings.announcementLabel || "Read more"}
           </Link>
         )}
         <button
@@ -54,10 +54,10 @@ export function SiteHeader() {
         <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
       </Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(({ label, href }) => <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>)}</nav>
-      <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}>{design.headerActionLabel} <span aria-hidden="true">↗</span></Link>
+      <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}>{design.headerActionLabel}</Link>
       <button className="menu-toggle route-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
     </header>
-    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map(({ label, href }, index) => <Link key={`${label}-${href}`} href={safeCmsHref(href)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span>{label}<b aria-hidden="true">↗</b></Link>)}</nav>
+    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map(({ label, href }, index) => <Link key={`${label}-${href}`} href={safeCmsHref(href)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span>{label}</Link>)}</nav>
   </>;
 }
 
@@ -115,7 +115,7 @@ function FooterNewsletter() {
           onChange={(event) => setEmail(event.target.value)}
         />
         <button type="submit" disabled={status === "sending"}>
-          {status === "sending" ? "Joining…" : "Join the list"} <span aria-hidden="true">↗</span>
+          {status === "sending" ? "Joining…" : "Join the list"}
         </button>
       </div>
       <p className="footer-newsletter-consent">{NEWSLETTER_CONSENT} <Link href="/privacy-policy">Privacy notice</Link>.</p>
@@ -148,7 +148,7 @@ export function SiteFooter() {
         </Link>
         <p className="footer-tagline">{design.footerTagline}</p>
         <Link className="footer-cta" href={contactAction}>
-          {design.headerActionLabel} <span aria-hidden="true">↗</span>
+          {design.headerActionLabel}
         </Link>
       </div>
       <div className="footer-directory">
@@ -210,7 +210,7 @@ export function SiteFooter() {
         {safeCmsHref(design.footerTermsUrl) && <Link href={safeCmsHref(design.footerTermsUrl)}>Terms</Link>}
         <Link href="/accessibility">Accessibility</Link>
         {design.showAdminFooterLink && (
-          <Link className="footer-cms-link" href="/admin">CMS <span aria-hidden="true">↗</span></Link>
+          <Link className="footer-cms-link" href="/admin">CMS</Link>
         )}
       </div>
     </div>

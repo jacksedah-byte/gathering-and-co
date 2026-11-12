@@ -80,7 +80,7 @@ export default function CmsMediaField({ label, value = "", kind, onChange, helpT
           </button>
           {isConvexConfigured && <button type="button" className="cms-button cms-button-ghost cms-button-sm" onClick={() => setPicking(true)} disabled={disabled}>Choose from library</button>}
           {value && <button type="button" className="cms-button cms-button-ghost cms-button-sm cms-danger-text" onClick={() => { onChange(""); setError(""); setNote(""); }} disabled={disabled}>Remove</button>}
-          {value && resolvedSource && kind !== "image" && <a className="cms-button cms-button-ghost cms-button-sm" href={resolvedSource} target="_blank" rel="noopener noreferrer">Open ↗</a>}
+          {value && resolvedSource && kind !== "image" && <a className="cms-button cms-button-ghost cms-button-sm" href={resolvedSource} target="_blank" rel="noopener noreferrer">Open</a>}
         </div>
         <small className="cms-media-limit">{rules.types} · up to {rules.label}{kind === "image" ? " · large photos are resized automatically" : ""} · or drop a file here</small>
         {showUrl && <input className="cms-media-url" type="url" aria-label={`${label} URL`} value={isUploadedFile ? "" : value} onChange={(event) => onChange(event.target.value)} placeholder="…or paste a link" disabled={disabled} />}

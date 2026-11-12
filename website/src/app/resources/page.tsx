@@ -32,7 +32,7 @@ export default async function ResourcesPage() {
         return <article className="cms-download" key={item.id}>
           {item.data.coverImage ? <CmsImage className="cms-download-image" media={downloads.media} reference={item.data.coverImage} alt="" /> : <span className="cms-download-icon" aria-hidden="true">⇩</span>}
           <div><h3>{item.title}</h3>{str(item.data.description) && <p>{str(item.data.description)}</p>}<p className="cms-muted">{[label, formatBytes(media?.size)].filter(Boolean).join(" · ")}</p></div>
-          {href && live ? <Link className="button button-dark" href={href}>Open <span aria-hidden="true">↗</span></Link> : null}{href && !live ? <a className="button button-dark" href={href} download={!href.endsWith(".pdf") || undefined} target={href.endsWith(".pdf") ? "_blank" : undefined} rel="noopener noreferrer">{href.endsWith(".pdf") ? "Open" : "Download"} <span aria-hidden="true">{href.endsWith(".pdf") ? "↗" : "↓"}</span></a> : null}{!href && <span className="cms-muted">File coming soon</span>}
+          {href && live ? <Link className="button button-dark" href={href}>Open</Link> : null}{href && !live ? <a className="button button-dark" href={href} download={!href.endsWith(".pdf") || undefined} target={href.endsWith(".pdf") ? "_blank" : undefined} rel="noopener noreferrer">{href.endsWith(".pdf") ? "Open" : "Download"}</a> : null}{!href && <span className="cms-muted">File coming soon</span>}
         </article>;
       })}</div>
     </section>)}
@@ -42,7 +42,7 @@ export default async function ResourcesPage() {
         <article className="cms-download">
           <span className="cms-download-icon" aria-hidden="true">✦</span>
           <div><h3>Media kit</h3><p>Logos, a short company description, our leadership team and press contacts.</p><p className="cms-muted">Web page</p></div>
-          <Link className="button button-dark" href="/media-kit">Open <span aria-hidden="true">↗</span></Link>
+          <Link className="button button-dark" href="/media-kit">Open</Link>
         </article>
       </div>
     </section>

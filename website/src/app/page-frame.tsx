@@ -80,9 +80,9 @@ export default function PageFrame({ section, title, description, children, pageK
           <h1 id="page-title">{pageTitle}</h1>
           <p className="reference-lead">{pageDescription}</p>
                 {!hideActions && <div className="reference-actions">
-                  <Link className="reference-pill" href={primaryActionUrl}>{publishedPage?.primaryActionLabel || "Start a project"} <span aria-hidden="true">↗</span></Link>
+                  <Link className="reference-pill" href={primaryActionUrl}>{publishedPage?.primaryActionLabel || "Start a project"}</Link>
                   <BookCallLink />
-                  <Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label">{publishedPage?.secondaryActionLabel || "Ask us a question"}</span> <span aria-hidden="true">↗</span></Link>
+                  <Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label">{publishedPage?.secondaryActionLabel || "Ask us a question"}</span></Link>
                 </div>}
           <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> {point}</span>)}</div>
         </div>

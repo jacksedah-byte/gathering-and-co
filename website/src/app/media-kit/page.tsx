@@ -54,7 +54,7 @@ export default async function MediaKitPage() {
         <p className="eyebrow">02 · Logos</p>
         <h2 id="mk-logos">Logos</h2>
         <p>Each logo is available as SVG (any size, best for print and web) and as a 2000&nbsp;px PNG with a transparent background. Please use them as supplied, without stretching, recolouring or adding effects.</p>
-        <p className="media-kit-download"><a className="button button-dark" href="/downloads/the-gathering-and-co-logos.zip" download>Download all logos (ZIP) <span aria-hidden="true">↓</span></a></p>
+        <p className="media-kit-download"><a className="button button-dark" href="/downloads/the-gathering-and-co-logos.zip" download>Download all logos (ZIP)</a></p>
         <div className="media-kit-logos">
           {LOGOS.map((logo) => <figure className={`media-kit-logo${logo.dark ? " is-dark" : ""}`} key={logo.file}>
             <div className="media-kit-logo-frame">
@@ -82,7 +82,7 @@ export default async function MediaKitPage() {
                 <h3>{person.title}</h3>
                 <p className="leader-title">{str(person.data.role)}</p>
                 <p>{str(person.data.shortBio)}</p>
-                {photo ? <p><a href={photo} download target="_blank" rel="noopener noreferrer">Download portrait <span aria-hidden="true">↓</span></a></p> : <p className="cms-muted">Portrait available on request.</p>}
+                {photo ? <p><a href={photo} download target="_blank" rel="noopener noreferrer">Download portrait</a></p> : <p className="cms-muted">Portrait available on request.</p>}
               </div>
             </article>;
           })}

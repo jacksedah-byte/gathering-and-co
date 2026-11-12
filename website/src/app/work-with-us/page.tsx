@@ -32,10 +32,10 @@ export default async function WorkWithUsPage() {
             <p>{str(item.data.summary)}</p>
             {deadline && <p className="role-deadline">Apply by {formatDate(deadline)}</p>}
             <div className="role-card-actions">
+              <Link className="role-apply" href={`/opportunities/${item.slug}/apply`}>Apply</Link>
               {document
-                ? <a className="role-link" href={document} target="_blank" rel="noopener noreferrer">Read the role description <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span></a>
-                : <Link className="role-link" href={`/opportunities/${item.slug}`}>Read the role description <span aria-hidden="true">↗</span></Link>}
-              <Link className="role-apply" href={`/opportunities/${item.slug}/apply`}>Apply <span aria-hidden="true">↗</span></Link>
+                ? <a className="role-link" href={document} target="_blank" rel="noopener noreferrer">Read the role description<span className="sr-only"> (opens in a new tab)</span></a>
+                : <Link className="role-link" href={`/opportunities/${item.slug}`}>Read the role description</Link>}
             </div>
           </li>;
         })}
@@ -49,7 +49,7 @@ export default async function WorkWithUsPage() {
         <h2 id="rules-title">Our rules of <em>engagement.</em></h2>
         <p>How we work with collaborators and volunteers: agreements and payment, conduct, confidentiality, safeguarding, data protection, brand use and how to raise a concern.</p>
       </div>
-      <a className="rules-button" href="/rules-of-engagement">Read the rules of engagement <span aria-hidden="true">↗</span></a>
+      <a className="rules-button" href="/rules-of-engagement">Read the rules of engagement</a>
     </section>
 
     <div className="contact-page-grid" id="apply">

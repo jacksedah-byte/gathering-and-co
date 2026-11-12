@@ -273,7 +273,7 @@ export function Button({ variant = "secondary", size = "md", busy, icon, childre
 }
 
 export function LinkButton({ href, children, variant = "secondary", external, size = "md" }: { href: string; children: ReactNode; variant?: "primary" | "secondary" | "ghost"; external?: boolean; size?: "sm" | "md" }) {
-  return <a className={`cms-button cms-button-${variant} cms-button-${size}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{children}{external && <span aria-hidden="true">↗</span>}</a>;
+  return <a className={`cms-button cms-button-${variant} cms-button-${size}`} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>{children}{external && <span className="sr-only"> (opens in a new tab)</span>}</a>;
 }
 
 /* ------------------------------------------------------------------ */
