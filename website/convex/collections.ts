@@ -3,8 +3,9 @@
  * content on the site (team members, experiences, events, articles and so on).
  *
  * This file is shared by the Convex backend (validation, seeding) and the
- * Next.js app (CMS editor, public pages), so it must stay free of imports.
+ * Next.js app (CMS editor, public pages), so it must only import other dependency-free files (such as roles.ts).
  */
+import { ROLES, SITE_ORIGIN, roleDescription, rolePdf } from "./roles";
 
 export type FieldType =
   | "text"
@@ -132,8 +133,9 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "role", label: "Role or title", type: "text", required: true, max: 120 },
       { key: "group", label: "Show under", type: "select", options: ["Leadership", "Core team", "Advisors"], required: true, half: true },
       { key: "photo", label: "Portrait", type: "image", group: "Media", help: "A square or portrait photo. Leave empty to show initials." },
-      { key: "shortBio", label: "Short bio", type: "textarea", required: true, max: 600 },
-      { key: "note", label: "Small note under the bio", type: "text", max: 200, help: "Optional, e.g. “Portrait to be added when approved.”" },
+      { key: "shortBio", label: "Short bio", type: "textarea", required: true, max: 600, help: "Two or three sentences, shown on cards." },
+      { key: "bio", label: "Full biography", type: "textarea", max: 2500, help: "Shown on Our Team. Leave a blank line between paragraphs." },
+      { key: "note", label: "Small note under the bio", type: "text", max: 200, help: "Optional." },
       { key: "linkedin", label: "LinkedIn URL", type: "url", half: true },
       { key: "email", label: "Public email", type: "email", half: true },
     ],
@@ -145,8 +147,9 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
           role: "Founder & Chief Executive Officer",
           group: "Leadership",
           shortBio:
-            "Jack leads the vision, strategy and overall direction of The Gathering & Co. His responsibilities include company development, business relationships, partnerships, original platforms and executive project oversight.",
-          note: "Portrait and additional biography details to be added when approved.",
+            "Jack founded The Gathering & Co. and leads its vision, strategy and growth. He oversees client relationships, partnerships and the company's original platforms, and stays close to every project from concept to delivery.",
+          bio:
+            "Jack Sedah Jr. founded The Gathering & Co. to create gatherings that start with a clear purpose and leave something behind. As Founder and Chief Executive Officer, he sets the company's direction, leads relationships with clients, institutions and partners, and oversees the development of its original platforms, including The Gathering Summit.\n\nHe brings experience across international convenings, campus events and event communications. He chaired the Generation Mental Health Conference, which brought together more than 300 participants from over 25 countries; organised TEDxRiaraUniversity in collaboration with Riara University; and led social media and live coverage for the Africa Childcare Forum 2026 in Mombasa. Across these gatherings he has recruited and led more than 70 volunteers.\n\nJack is based in Nairobi.",
         },
       },
       {
@@ -155,8 +158,23 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         data: {
           role: "Director of Operations & Event Production",
           group: "Leadership",
-          shortBio: "Marvin leads operational planning, production logistics, coordination and event delivery.",
-          note: "Personal background and portrait to be added when supplied and approved. No biography details are inferred.",
+          shortBio:
+            "Marvin turns plans into gatherings that run smoothly. He leads operations and event production, from suppliers, venues and logistics to run sheets, crews and the event day itself.",
+          bio:
+            "Marvin Dennis Omondi Oyoo leads operations and event production at The Gathering & Co. He is responsible for how every gathering comes together on the ground: production plans and schedules, venue and supplier coordination, logistics, technical production, and the crews and volunteers who deliver on the day.\n\nHe works closely with clients and the creative team to make sure plans are realistic, budgets are respected and every detail is in place before guests arrive. On event days he runs operations from load-in to close, and afterwards he leads the reviews that help each gathering improve on the last.",
+        },
+      },
+      {
+        slug: "loraine-sagini",
+        title: "Loraine (LoLo) Sagini",
+        data: {
+          role: "Head of Partnerships & Sponsorships",
+          group: "Leadership",
+          shortBio:
+            "Loraine leads partnerships and sponsorships, building relationships with the brands, institutions and organisations that help our gatherings happen.",
+          bio:
+            "Loraine (LoLo) Sagini leads partnerships and sponsorships at The Gathering & Co. She identifies and develops relationships with corporate sponsors, institutions, development partners, media and community organisations, and shapes each partnership around what the partner wants to achieve and what the gathering needs.\n\nShe looks after partners from the first conversation to the final report: preparing proposals, agreeing commitments in writing, coordinating recognition and activations at events, and making sure every partner receives what was promised. She is the first point of contact for organisations interested in sponsoring or partnering on our gatherings and platforms.",
+          email: "partnerships@thegatheringandco.online",
         },
       },
     ],
@@ -175,15 +193,17 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     sortBy: "order",
     fields: [
       { key: "category", label: "Category", type: "select", options: EXPERIENCE_CATEGORIES, required: true, half: true },
-      { key: "attribution", label: "Attribution label", type: "text", required: true, half: true, help: "For example “Founder experience”. Keeps work honestly attributed." },
+      { key: "attribution", label: "Label", type: "text", required: true, half: true, help: "Short tag on the card, e.g. “The Gathering & Co.” or “In collaboration”." },
       { key: "description", label: "Short description", type: "textarea", required: true, max: 400 },
       { key: "role", label: "Role on the project", type: "text", required: true, max: 160 },
       { key: "place", label: "Location", type: "text", half: true, group: "Details" },
       { key: "date", label: "Dates", type: "text", half: true, group: "Details", placeholder: "13–15 October 2026" },
-      { key: "responsibilities", label: "Scope of experience", type: "list", group: "Details", help: "One responsibility per line." },
+      { key: "responsibilities", label: "What we did", type: "list", group: "Details", help: "One item per line." },
       { key: "verifiedOutcomes", label: "Verified figures", type: "list", group: "Details", help: "Only figures you can verify, e.g. “300+ participants”." },
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
-      { key: "gallery", label: "Photo gallery", type: "reference", collection: "galleries", group: "Media" },
+      { key: "photos", label: "Event photos", type: "gallery", group: "Media", help: "Upload photos from this event. They appear on the event's page." },
+      { key: "photoConsent", label: "People in these photos agreed to publication", type: "boolean", group: "Media", help: "Photos appear on the website only once this is ticked. Remove any photo when someone asks." },
+      { key: "gallery", label: "Linked gallery (optional)", type: "reference", collection: "galleries", group: "Media" },
       { key: "testimonials", label: "Testimonials", type: "references", collection: "testimonials", group: "Details" },
       ...seo,
     ],
@@ -193,10 +213,10 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         title: "Generation Mental Health Conference",
         data: {
           category: "Youth & Community Events",
-          role: "Conference Chair",
-          attribution: "Founder experience",
-          description: "Bridging Voices, Building Futures: Youth Innovation in Mental Health.",
-          responsibilities: ["Conference leadership", "Programme coordination", "Stakeholder engagement", "International convening"],
+          role: "Hosted and delivered by The Gathering & Co.",
+          attribution: "The Gathering & Co.",
+          description: "An international youth conference on mental health, themed “Bridging Voices, Building Futures: Youth Innovation in Mental Health”.",
+          responsibilities: ["Conference leadership and chairing", "Programme design and coordination", "Speaker and stakeholder engagement", "International participant engagement", "Volunteer recruitment and management"],
           verifiedOutcomes: ["300+ participants", "25+ countries", "20+ volunteers", "10+ international organisations"],
         },
       },
@@ -207,10 +227,10 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
           category: "Policy & Institutional Convenings",
           place: "Mombasa, Kenya",
           date: "13–15 October 2026",
-          role: "Event Social Media Lead",
-          attribution: "Founder experience",
-          description: "International conference and institutional convening.",
-          responsibilities: ["Event communications", "Social media planning", "Content coordination", "Campaign planning", "Live event communications", "Digital audience engagement"],
+          role: "Social media and live communications by The Gathering & Co.",
+          attribution: "The Gathering & Co.",
+          description: "An international forum on childcare in Africa. We planned and ran the event's social media and live coverage.",
+          responsibilities: ["Social media strategy and planning", "Campaign planning", "Content creation and coordination", "Live event coverage", "Digital audience engagement"],
         },
       },
       {
@@ -218,10 +238,10 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         title: "TEDxRiaraUniversity",
         data: {
           category: "Conferences & Summits",
-          role: "Organiser and TEDx licencee (previous individual experience)",
-          attribution: "Founder experience",
-          description: "An ideas event held in collaboration with Riara University, bringing together speakers, students and guests.",
-          responsibilities: ["Event concept development", "Speaker coordination", "Programme planning", "Event organisation", "Event-related digital systems"],
+          role: "Organised by our founder, Jack Sedah Jr., in collaboration with Riara University",
+          attribution: "In collaboration",
+          description: "An ideas event at Riara University that brought speakers, students and guests together for a programme of talks.",
+          responsibilities: ["Event concept development", "Speaker coordination", "Programme planning", "Event organisation", "Event digital systems"],
           verifiedOutcomes: ["105 attendees", "In collaboration with Riara University"],
         },
       },
@@ -230,10 +250,10 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         title: "Gor Mahia Book Launch",
         data: {
           category: "Cultural & Creative Experiences",
-          role: "Event Management Team",
-          attribution: "Founder experience",
-          description: "Cultural book launch.",
-          responsibilities: [],
+          role: "Event management by The Gathering & Co.",
+          attribution: "The Gathering & Co.",
+          description: "A cultural book launch that brought together more than 200 guests.",
+          responsibilities: ["Event management", "Guest experience", "Run of show", "Venue coordination"],
           verifiedOutcomes: ["200+ attendees"],
         },
       },
@@ -343,13 +363,13 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     subtitleField: "state",
     sortBy: "order",
     fields: [
-      { key: "state", label: "Status line", type: "text", required: true, max: 140, help: "Be specific, e.g. “In development · Subject to licensing”." },
+      { key: "state", label: "Status line", type: "text", required: true, max: 140, help: "Short, e.g. “In development” or “Coming 2027”." },
       { key: "theme", label: "Theme", type: "text", required: true, max: 120, half: true },
       { key: "nextEdition", label: "Next edition", type: "text", half: true, help: "Leave blank until a date is confirmed." },
       { key: "description", label: "Short description", type: "textarea", required: true, max: 400 },
       { key: "lead", label: "Page introduction", type: "textarea", required: true, max: 400 },
       { key: "themes", label: "Programme themes", type: "list", group: "Details" },
-      { key: "note", label: "Status note", type: "textarea", max: 400, group: "Details", help: "Clarify licensing or affiliation status." },
+      { key: "note", label: "Status note", type: "textarea", max: 400, group: "Details", help: "Optional line about status, licensing or dates." },
       { key: "image", label: "Image", type: "image", group: "Media" },
       ...seo,
     ],
@@ -358,36 +378,36 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         slug: "fuckup-nights-nairobi",
         title: "FuckUp Nights Nairobi",
         data: {
-          state: "In development · Subject to licensing and chapter arrangements",
+          state: "In development",
           theme: "Failure, resilience & learning",
-          description: "A proposed gathering for entrepreneurs, professionals and creatives to share the things that did not go to plan, and what they learned.",
-          lead: "A proposed gathering centred on failure, entrepreneurship, professional setbacks, resilience and learning.",
+          description: "A night for entrepreneurs, professionals and creatives to share what did not go to plan, and what they learned from it.",
+          lead: "Honest stories about failure, setbacks and resilience, told by the people who lived them.",
           themes: ["Live storytelling", "Founder conversations", "Panel discussions", "Audience interaction", "Community networking"],
-          note: "This is a concept only. It is not presented as an officially licensed or operating chapter.",
+          note: "We are working towards a licensed FuckUp Nights chapter in Nairobi. Dates will be announced once the licence is in place.",
         },
       },
       {
         slug: "tedx-countdown",
         title: "TEDx Countdown",
         data: {
-          state: "Proposed · Subject to permissions and licensing",
+          state: "Proposed",
           theme: "Climate, ideas & action",
-          description: "A climate-focused convening concept exploring innovation, policy, sustainability and the future. No authorisation or official affiliation is implied.",
-          lead: "A climate-focused convening concept exploring climate action, innovation, sustainability and the future.",
+          description: "A climate-focused event on innovation, policy, sustainability and the future.",
+          lead: "Ideas and action on climate, from innovation and policy to the solutions young people are already building.",
           themes: ["Climate innovation", "Climate policy", "Energy transitions", "Cities and sustainability", "Food systems", "Youth-led climate solutions"],
-          note: "No official TED or Countdown branding, affiliation or authorisation is implied.",
+          note: "TEDx Countdown events run under licence from TED. We will share dates once our licence is confirmed.",
         },
       },
       {
         slug: "the-gathering-summit",
         title: "The Gathering Summit",
         data: {
-          state: "In development · Proposed platform",
+          state: "In development",
           theme: "Ideas · People · Systems · Futures",
-          description: "A proposed flagship convening for people working across institutions, enterprise, leadership and the future.",
-          lead: "Ideas. People. Systems. Futures. A proposed flagship convening across leadership, institutions, enterprise and human futures.",
+          description: "Our flagship convening for people shaping institutions, enterprise, leadership and the future.",
+          lead: "Ideas. People. Systems. Futures. A flagship convening across leadership, institutions, enterprise and society.",
           themes: ["Power Room · Leadership, governance and institutions", "Intelligence Room · Technology, research and emerging ideas", "Enterprise Room · Business, investment and opportunity", "Human Futures Room · Society, culture and communities"],
-          note: "These are proposed programme spaces, not established event editions. No edition date is confirmed.",
+          note: "The first edition is in planning. Partners and speakers interested in shaping it can contact us now.",
         },
       },
     ],
@@ -450,7 +470,9 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       },
       { key: "speakers", label: "Speakers", type: "references", collection: "speakers", group: "Details" },
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
-      { key: "gallery", label: "Photo gallery", type: "reference", collection: "galleries", group: "Media" },
+      { key: "photos", label: "Event photos", type: "gallery", group: "Media", help: "After the event, upload photos here. They appear on the event's page." },
+      { key: "photoConsent", label: "People in these photos agreed to publication", type: "boolean", group: "Media", help: "Photos appear on the website only once this is ticked." },
+      { key: "gallery", label: "Linked gallery (optional)", type: "reference", collection: "galleries", group: "Media" },
       { key: "registration", label: "Registration", type: "select", options: ["None", "On this site", "External link"], required: true, group: "Registration" },
       { key: "registrationUrl", label: "External registration link", type: "url", group: "Registration", help: "Only used with “External link”." },
       { key: "capacity", label: "Capacity", type: "number", half: true, group: "Registration", help: "Leave blank for no limit." },
@@ -558,12 +580,17 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     subtitleField: "category",
     sortBy: "order",
     fields: [
-      { key: "category", label: "Category", type: "select", options: ["Capability statement", "Sponsorship", "Media kit", "Report", "Other"], required: true, half: true },
+      { key: "category", label: "Category", type: "select", options: ["Capability statement", "Sponsorship", "Media kit", "Careers", "Report", "Other"], required: true, half: true },
       { key: "file", label: "File", type: "file", required: true, half: true, help: "PDF, Word, PowerPoint, Excel or ZIP, up to 50 MB." },
       { key: "description", label: "Description", type: "textarea", max: 300 },
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
     ],
-    seeds: [],
+    seeds: [
+      { slug: "capability-statement", title: "Capability statement", data: { category: "Capability statement", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-capability-statement.pdf`, description: "Who we are, our six services, how we work, our track record and leadership team. Two pages." } },
+      { slug: "partnership-sponsorship-prospectus", title: "Partnership & sponsorship prospectus", data: { category: "Sponsorship", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-sponsorship-prospectus.pdf`, description: "Why partner with us, our platforms in development, six ways to partner and how a partnership comes together. Four pages." } },
+      { slug: "logo-pack", title: "Logo pack", data: { category: "Media kit", file: `${SITE_ORIGIN}/downloads/the-gathering-and-co-logos.zip`, description: "Our logos in SVG and PNG, for light and dark backgrounds, with usage notes." } },
+      { slug: "rules-of-engagement", title: "Rules of engagement", data: { category: "Careers", file: `${SITE_ORIGIN}${"/downloads/roles/rules-of-engagement.pdf"}`, description: "How we work with collaborators and volunteers. Three pages." } },
+    ],
   },
 
   press: {
@@ -608,9 +635,21 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "commitment", label: "Commitment", type: "text", half: true, placeholder: "Project-based, 3 months" },
       { key: "summary", label: "Summary", type: "textarea", required: true, max: 400 },
       { key: "description", label: "Full description", type: "richtext", required: true },
+      { key: "document", label: "Role description document", type: "file", group: "Details", help: "The PDF that “Read the role description” opens. Upload a new version to replace it." },
       ...seo,
     ],
-    seeds: [],
+    seeds: ROLES.map((role) => ({
+      slug: role.slug,
+      title: role.title,
+      data: {
+        kind: role.kind === "Volunteer" ? "Volunteer" : "Role",
+        location: "Nairobi and event locations",
+        commitment: role.kind === "Volunteer" ? "Per event" : "Project-based",
+        summary: role.summary,
+        description: roleDescription(role),
+        document: `${SITE_ORIGIN}${rolePdf(role.slug)}`,
+      },
+    })),
   },
 
   faqs: {

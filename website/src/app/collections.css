@@ -438,3 +438,18 @@ main:focus { outline: none; }
 .rules-button { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; color: var(--ref-navy); background: var(--ref-green); font: 700 15px var(--ref-font); text-decoration: none; white-space: nowrap; transition: transform .2s ease; }
 .rules-button:hover { transform: translateY(-2px); color: var(--ref-navy); }
 .rules-banner .brand-watermark { width: clamp(260px, 30vw, 420px); }
+
+/* ---------- Homepage leadership list ---------- */
+.leader-list { display: grid; gap: 14px; align-content: start; }
+.leader-row { display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start; padding: 20px; border-radius: 22px; background: var(--ref-paper-deep); }
+.leader-initials { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; color: var(--ref-green); background: var(--ref-navy); font: 700 20px var(--ref-font); }
+.leader-row .reference-kicker { margin: 0 0 4px; color: #1a8f52; }
+.leader-row h3 { margin: 0 0 6px; color: var(--ref-navy); font: 700 21px/1.2 var(--ref-font); }
+.leader-row p:last-child { margin: 0; color: var(--ref-muted); font-size: 15px; line-height: 1.5; }
+.role-deadline { margin: 0 !important; color: #1a8f52 !important; font: 700 13px var(--ref-font) !important; flex: none !important; }
+/* Keep watermarks at their own size inside containers that size their children */
+.brand-watermark { height: auto !important; max-width: none !important; margin: 0 !important; }
+.reference-subpage .route-body > .brand-watermark.page-watermark, .page-watermark { width: clamp(260px, 30vw, 440px) !important; }
+.footer-watermark { width: clamp(320px, 40vw, 600px) !important; }
+.reference-subpage .leader-profile > div:last-child > p:not(.leader-title) + p:not(.leader-title) { margin-top: 12px; }
+.case-study-meta > div:only-child { grid-column: 1 / -1; }

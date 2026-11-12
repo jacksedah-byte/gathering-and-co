@@ -103,29 +103,15 @@ export function CmsSignInScreen() {
           <img className="cms-login-logo" src="/brand/logo-horizontal-white-green.svg" alt="The Gathering & Co." width={180} height={71} />
         </Link>
         <div>
-          <p className="admin-kicker">PRIVATE CONTENT WORKSPACE</p>
+          <p className="admin-kicker">THE GATHERING &amp; CO. CMS</p>
           <h1>
             Manage the room
             <br />
             <em>before it fills.</em>
           </h1>
-          <p>
-            Pages, partners, media, insights and enquiries — edited by the people who
-            shape the gatherings, with every change recorded in Convex.
-          </p>
-          <ul className="cms-login-list">
-            <li>
-              <span>01</span> Role-based access for owners, editors and viewers
-            </li>
-            <li>
-              <span>02</span> Partner and sponsor carousel, published live
-            </li>
-            <li>
-              <span>03</span> Media library, revisions and activity history
-            </li>
-          </ul>
+          <p>Edit pages, events, team, partners, photos and downloads, and follow up on enquiries and registrations.</p>
         </div>
-        <span className="cms-login-footnote">Secure sign-in by WorkOS AuthKit</span>
+        <span className="cms-login-footnote">Team members only</span>
       </section>
       <section className="cms-login-panel">
         <div className="cms-auth-card cms-signin-card">

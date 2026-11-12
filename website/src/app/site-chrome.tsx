@@ -85,7 +85,7 @@ function FooterNewsletter() {
       setMessage(
         result.created
           ? settings.newsletterSuccess
-          : "You’re already on the list — thank you.",
+          : "You’re already on the list. Thank you.",
       );
       setEmail("");
     } catch (error) {

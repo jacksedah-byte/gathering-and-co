@@ -189,6 +189,13 @@ export function mediaUrl(media: Record<string, MediaInfo>, reference: unknown): 
   return /^https:\/\//.test(reference) ? reference : undefined;
 }
 
+/** A link to an uploaded file or a file URL; links to this website become site-relative. */
+export function fileHref(media: Record<string, MediaInfo>, reference: unknown): string | undefined {
+  const url = mediaUrl(media, reference);
+  if (!url) return undefined;
+  return url.replace(/^https:\/\/(www\.)?thegatheringandco\.online(?=\/)/, "");
+}
+
 export function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }

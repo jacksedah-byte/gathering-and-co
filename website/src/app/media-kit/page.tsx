@@ -7,7 +7,7 @@ import type { MediaInfo } from "../cms-data";
 export function generateMetadata() {
   return pageMetadata("media-kit", {
     title: "Media Kit | The Gathering & Co.",
-    description: "Logos, a short company description, founder details and press contacts for The Gathering & Co., an event strategy and experiences company based in Nairobi, Kenya.",
+    description: "Logos, a short company description, leadership details and press contacts for The Gathering & Co., an event strategy and experiences company based in Nairobi, Kenya.",
   });
 }
 
@@ -32,7 +32,7 @@ export default async function MediaKitPage() {
   const { general, partnerships } = contactEmails(site);
   const leaders = team.items.filter((person) => str(person.data.group) === "Leadership");
 
-  return <PageFrame pageKey="media-kit" section="Media Kit" title={<>For press<br /><em>and partners.</em></>} description="Logos, a company description you can quote, founder details and who to contact. Everything here may be used to report on or promote our work accurately." hideVisuals>
+  return <PageFrame pageKey="media-kit" section="Media Kit" title={<>For press<br /><em>and partners.</em></>} description="Logos, a company description you can quote, our leadership team and who to contact. Everything here may be used to report on or promote our work accurately." hideVisuals>
     <div className="media-kit">
       <section className="media-kit-section" aria-labelledby="mk-about">
         <p className="eyebrow">01 · About the company</p>
@@ -72,7 +72,7 @@ export default async function MediaKitPage() {
 
       <section className="media-kit-section" aria-labelledby="mk-founders">
         <p className="eyebrow">03 · Leadership</p>
-        <h2 id="mk-founders">Founders</h2>
+        <h2 id="mk-founders">Leadership team</h2>
         <div className="media-kit-people">
           {leaders.map((person) => {
             const photo = photoUrl(team.media, person.data.photo);
@@ -82,7 +82,7 @@ export default async function MediaKitPage() {
                 <h3>{person.title}</h3>
                 <p className="leader-title">{str(person.data.role)}</p>
                 <p>{str(person.data.shortBio)}</p>
-                {photo ? <p><a href={photo} download target="_blank" rel="noopener noreferrer">Download portrait <span aria-hidden="true">↓</span></a></p> : <p className="cms-muted">Approved portrait available on request.</p>}
+                {photo ? <p><a href={photo} download target="_blank" rel="noopener noreferrer">Download portrait <span aria-hidden="true">↓</span></a></p> : <p className="cms-muted">Portrait available on request.</p>}
               </div>
             </article>;
           })}
