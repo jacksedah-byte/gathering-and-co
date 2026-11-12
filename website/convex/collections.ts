@@ -59,6 +59,8 @@ export type CollectionDef = {
   icon: string;
   /** Public URL prefix for detail pages, if items have their own page. */
   routeBase?: string;
+  /** Hint in the editor's title box, when "<singular> title" would be unclear. */
+  titlePlaceholder?: string;
   /** Public page that lists the items. */
   listPath?: string;
   /** Field shown under the title in CMS lists. */
@@ -678,16 +680,16 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     key: "appearances",
     label: "Speaking & moderation",
     singular: "Appearance",
-    description: "Events where our team spoke, moderated, hosted or sat on a panel. Shown on Experiences & Work.",
+    description: "Events where our team spoke, moderated, hosted or sat on a panel. Shown on Experiences & Work under “Our team on stage”.",
+    titlePlaceholder: "Event name, e.g. Nairobi Youth Leadership Summit 2026",
     group: "Company",
     icon: "◉",
     listPath: "/experiences",
-    subtitleField: "event",
+    subtitleField: "role",
     sortBy: { field: "date", direction: "desc" },
     fields: [
       { key: "person", label: "Team member", type: "reference", collection: "team", required: true, half: true },
       { key: "role", label: "Role", type: "select", options: APPEARANCE_ROLES, required: true, half: true },
-      { key: "event", label: "Event", type: "text", required: true, max: 160 },
       { key: "organiser", label: "Organised by", type: "text", max: 160, half: true },
       { key: "date", label: "Date", type: "date", required: true, half: true },
       { key: "place", label: "Location", type: "text", max: 120, half: true, placeholder: "Nairobi, Kenya" },

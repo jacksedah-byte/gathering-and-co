@@ -380,14 +380,17 @@ main:focus { outline: none; }
 
 /* ---------- Official logo: header, menu and footer ---------- */
 .site-header.route-header { background: rgba(31, 57, 84, .97); }
-.site-header.route-header .wordmark-official { display: inline-flex; align-items: center; gap: 0; height: 48px; }
-.site-header.route-header .wordmark-logo { display: block; width: auto; height: 46px; max-width: 150px; object-fit: contain; }
+.site-header.route-header { height: 76px; }
+.site-header.route-header .wordmark-official { display: inline-flex; align-items: center; gap: 0; height: 66px; }
+.site-header.route-header .wordmark-logo { display: block; width: auto; height: 66px; max-width: 190px; object-fit: contain; }
 .menu-panel { background: var(--ref-navy); }
 .route-footer { background: var(--ref-navy); overflow: clip; isolation: isolate; }
 .footer-wordmark-official { display: inline-block; line-height: 0; }
 .footer-logo-official { display: block; width: auto; height: clamp(92px, 9vw, 128px); max-width: 100%; object-fit: contain; }
 @media (max-width: 640px) {
-  .site-header.route-header .wordmark-logo { height: 40px; max-width: 120px; }
+  .site-header.route-header { height: 64px; }
+  .site-header.route-header .wordmark-official { height: 54px; }
+  .site-header.route-header .wordmark-logo { height: 54px; max-width: 150px; }
   .footer-logo-official { height: 84px; }
 }
 
