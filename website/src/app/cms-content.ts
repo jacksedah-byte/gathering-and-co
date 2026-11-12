@@ -81,6 +81,7 @@ export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
     { label: "What We Do", href: "/what-we-do" },
     { label: "Experiences & Work", href: "/experiences" },
     { label: "Events", href: "/events" },
+    { label: "Gallery", href: "/gallery" },
     { label: "Our Platforms", href: "/platforms" },
     { label: "Our Story", href: "/our-story" },
     { label: "Our Team", href: "/our-team" },

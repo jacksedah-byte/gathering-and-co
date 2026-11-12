@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { FieldDef } from "../../../convex/collections";
 import CmsMediaField, { MediaPicker } from "../cms-media-field";
 import { useCmsMediaUrl } from "../cms-media";
 import { FieldShell, StatusPill, fromLocalInput, toLocalInput } from "./cms-ui";
+import { checkFile, uploadMedia } from "./upload";
 
 export type EntryData = Record<string, unknown>;
 type Change = (value: unknown) => void;
@@ -206,13 +207,60 @@ function GalleryField({ field, value, onChange, disabled, error }: { field: Fiel
       {value.map((photo, index) => <GalleryTile key={`${photo.image}-${index}`} photo={photo} index={index} count={value.length} disabled={disabled}
         onChange={(patch) => update(index, patch)} onMove={(direction) => move(index, direction)} onRemove={() => onChange(value.filter((_, i) => i !== index))} />)}
     </div>
-    <div className="cms-photo-add">
-      <CmsMediaField label="Add a photo" kind="image" value="" onChange={(image) => image && onChange([...value, { image }])} disabled={disabled} />
-      <button type="button" className="cms-button cms-button-ghost cms-button-sm" onClick={() => setPicking(true)} disabled={disabled}>Add several from the library</button>
-    </div>
+    <MultiPhotoUpload disabled={disabled} folder={field.label} onAdd={(images) => onChange([...value, ...images.map((image) => ({ image }))])} onLibrary={() => setPicking(true)} />
     {picking && <MediaPicker kind="image" multiple onClose={() => setPicking(false)} onPick={() => undefined}
       onPickMany={(assets) => { onChange([...value, ...assets.map((asset) => ({ image: `convex-media:${asset.storageId}`, alt: asset.altText || undefined }))]); setPicking(false); }} />}
   </FieldFrame>;
+}
+
+/** Upload many photos at once: pick or drop them, they upload one after another. */
+function MultiPhotoUpload({ disabled, folder, onAdd, onLibrary }: { disabled?: boolean; folder?: string; onAdd: (references: string[]) => void; onLibrary: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const generateUploadUrl = useMutation(api.cms.generateMediaUploadUrl);
+  const registerMediaAsset = useMutation(api.cms.registerMediaAsset);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [dragging, setDragging] = useState(false);
+
+  const run = async (list: FileList | null | undefined) => {
+    const files = Array.from(list ?? []);
+    if (!files.length || disabled) return;
+    setProblems([]);
+    const bad: string[] = [];
+    const ok = files.filter((file) => {
+      const problem = checkFile(file, "image");
+      if (problem) bad.push(`${file.name}: ${problem}`);
+      return !problem;
+    });
+    setProgress({ done: 0, total: ok.length });
+    for (const file of ok) {
+      try {
+        const uploaded = await uploadMedia(file, "image", { generateUploadUrl, registerMediaAsset }, { folder });
+        onAdd([uploaded.reference]);
+      } catch (error) {
+        bad.push(`${file.name}: ${error instanceof Error ? error.message : "upload failed"}`);
+      }
+      setProgress((current) => current && { ...current, done: current.done + 1 });
+    }
+    setProgress(null);
+    setProblems(bad);
+    if (input.current) input.current.value = "";
+  };
+
+  return <div className={`cms-multi-upload${dragging ? " cms-media-dragging" : ""}`}
+    onDragOver={(event) => { if (disabled) return; event.preventDefault(); setDragging(true); }}
+    onDragLeave={() => setDragging(false)}
+    onDrop={(event) => { event.preventDefault(); setDragging(false); void run(event.dataTransfer.files); }}>
+    <div className="cms-multi-upload-row">
+      <button type="button" className="cms-button cms-button-primary cms-button-md" disabled={disabled || Boolean(progress)} onClick={() => input.current?.click()}>
+        {progress ? <><span className="cms-spinner" aria-hidden="true" />Uploading {progress.done + 1} of {progress.total}…</> : "Upload photos"}
+      </button>
+      <button type="button" className="cms-button cms-button-ghost cms-button-sm" onClick={onLibrary} disabled={disabled}>Choose from the library</button>
+    </div>
+    <small className="cms-media-limit">Select or drop as many photos as you like · JPEG, PNG, WebP or GIF · large photos are resized automatically</small>
+    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(event) => void run(event.target.files)} />
+    {problems.length > 0 && <div className="cms-field-error" role="alert">{problems.map((problem) => <p key={problem}>{problem}</p>)}</div>}
+  </div>;
 }
 
 function GalleryTile({ photo, index, count, disabled, onChange, onMove, onRemove }: { photo: GalleryPhoto; index: number; count: number; disabled?: boolean; onChange: (patch: Partial<GalleryPhoto>) => void; onMove: (direction: -1 | 1) => void; onRemove: () => void }) {

@@ -80,7 +80,7 @@ export function ExperienceView({ entry, bundle }: { entry: PublicEntry; bundle: 
 function EntryPhotos({ entry, bundle }: { entry: PublicEntry; bundle: Bundle }) {
   const photos = entry.data.photoConsent === true ? galleryPhotos(entry, bundle) : [];
   if (!photos.length) return null;
-  return <section className="cms-gallery-section">
+  return <section className="cms-gallery-section" id="photos">
     <div className="cms-section-heading"><p className="eyebrow">Photos</p><h2>From the day</h2></div>
     <GalleryGrid photos={photos} />
     <p className="cms-muted cms-gallery-note">If you appear in a photo and would like it removed, <Link href="/contact">let us know</Link>.</p>
