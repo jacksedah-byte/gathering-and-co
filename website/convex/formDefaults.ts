@@ -31,7 +31,7 @@ export type FormDef = {
   fields: FormFieldDef[];
 };
 
-export const FORM_KEYS = ["project", "partnership", "collaborator", "application"] as const;
+export const FORM_KEYS = ["project", "partnership", "collaborator", "application", "complaint", "privacy"] as const;
 export type FormKey = (typeof FORM_KEYS)[number];
 
 export const FORM_LABELS: Record<FormKey, string> = {
@@ -39,6 +39,8 @@ export const FORM_LABELS: Record<FormKey, string> = {
   partnership: "Partnership enquiry (Partnerships)",
   collaborator: "Collaborator enquiry (Work With Us)",
   application: "Application (every opportunity's Apply page)",
+  complaint: "Complaint (Complaints page)",
+  privacy: "Personal data request (Your data page)",
 };
 
 /** Fields every form must keep, so an enquiry can always be answered. */
@@ -153,6 +155,40 @@ export const DEFAULT_FORMS: Record<FormKey, FormDef> = {
       { id: "portfolio", builtin: "portfolio", label: "Portfolio or LinkedIn URL", type: "url", required: false, width: "half" },
       { id: "cv", label: "CV or portfolio file (optional)", type: "file", required: false, width: "half", help: "PDF, Word or image, up to 10 MB." },
     ]),
+  },
+  complaint: {
+    key: "complaint",
+    title: "Make a complaint",
+    intro: "Tell us what happened. We acknowledge every complaint within 2 working days and aim to respond in full within 20 working days.",
+    submitLabel: "Send complaint",
+    successTitle: "Thank you. Your complaint has been received.",
+    successMessage: "We'll acknowledge it within 2 working days and look into it fairly and confidentially. If anyone is at risk, please also call 999 or 112.",
+    consentText: "I agree that The Gathering & Co. can use this information to investigate and respond to my complaint. See the privacy notice for details.",
+    fields: [
+      { id: "name", builtin: "name", label: "Your name", type: "text", required: true, width: "half" },
+      { id: "email", builtin: "email", label: "Email address", type: "email", required: true, width: "half" },
+      { id: "phone", builtin: "phone", label: "Phone number (optional)", type: "tel", required: false, width: "half" },
+      { id: "type", builtin: "type", label: "Your connection to us", type: "select", required: true, width: "half", options: ["Attendee", "Speaker", "Partner or sponsor", "Supplier", "Volunteer", "Member of the public", "Other"] },
+      { id: "summary", builtin: "summary", label: "Event or service (if any)", type: "text", required: false, width: "full", placeholder: "e.g. FuckUp Nights Nairobi, 14 March" },
+      { id: "message", builtin: "message", label: "What happened?", type: "textarea", required: true, width: "full", help: "Include dates, places and people if you know them." },
+      { id: "outcome", label: "What would you like us to do?", type: "textarea", required: false, width: "full" },
+    ],
+  },
+  privacy: {
+    key: "privacy",
+    title: "Request about your personal data",
+    intro: "Under Kenya's Data Protection Act, 2019 you can ask to see, correct or delete your personal data, object to how it is used, or ask for a copy to take elsewhere.",
+    submitLabel: "Send request",
+    successTitle: "Thank you. Your request has been received.",
+    successMessage: "We'll acknowledge it within 3 working days. We may ask you to confirm your identity before we release or change any data.",
+    consentText: "I agree that The Gathering & Co. can use these details to handle my request.",
+    fields: [
+      { id: "name", builtin: "name", label: "Your name", type: "text", required: true, width: "half" },
+      { id: "email", builtin: "email", label: "Email address we may hold", type: "email", required: true, width: "half" },
+      { id: "type", builtin: "type", label: "What would you like us to do?", type: "select", required: true, width: "half", options: ["See my data", "Correct my data", "Delete my data", "Stop using my data for something", "Send me my data", "Withdraw my consent"] },
+      { id: "area", builtin: "area", label: "Your connection to us", type: "select", required: false, width: "half", options: ["Attendee", "Volunteer or applicant", "Speaker", "Partner or sponsor", "Website user or newsletter subscriber", "Other"] },
+      { id: "message", builtin: "message", label: "Details", type: "textarea", required: true, width: "full", help: "Which events, dates or accounts, to help us find your data." },
+    ],
   },
   application: {
     key: "application",

@@ -209,6 +209,8 @@ export function SiteFooter() {
         {safeCmsHref(design.footerPrivacyUrl) && <Link href={safeCmsHref(design.footerPrivacyUrl)}>Privacy</Link>}
         {safeCmsHref(design.footerTermsUrl) && <Link href={safeCmsHref(design.footerTermsUrl)}>Terms</Link>}
         <Link href="/accessibility">Accessibility</Link>
+        <Link href="/your-data">Your data</Link>
+        <Link href="/complaints">Complaints</Link>
         {design.showAdminFooterLink && (
           <Link className="footer-cms-link" href="/admin">CMS</Link>
         )}
