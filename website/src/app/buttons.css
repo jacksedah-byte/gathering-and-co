@@ -146,3 +146,36 @@ html body .reference-subpage .role-apply:hover { background: #64e69d; color: var
 
 /* Photo album cards */
 html body .cms-gallery-card .row-button { justify-self: start; margin-top: 10px; }
+
+/*
+ * Accessible contrast (WCAG 2.1 AA, 4.5:1 for small text).
+ * Brand green #33CC7A and the mid greens are kept for large type, fills and accents;
+ * small green labels on light backgrounds use a deeper green, and terracotta labels a deeper terracotta.
+ */
+html body :is(.reference-kicker, .eyebrow, .purpose-index, .info-index, .leader-title, .principle-line > span, [id^="service-tab-"] > span, .cms-section-heading .eyebrow, .cms-card .eyebrow, .cms-testimonials > .eyebrow, .info-head .eyebrow) {
+  color: #136b3c;
+}
+html body :is(.leadership-list > .eyebrow, .route-section-heading > .eyebrow, .principle-row > span) {
+  color: #9a4632;
+}
+/* Labels on dark backgrounds stay light. */
+html body :is(.reference-hero, .insight-signup, .site-footer, .cms-article-lead, .experience-head, .speaking-actions, .info-section-navy, [data-theme="dark"], .navy, .deep) :is(.reference-kicker, .eyebrow, .info-index) {
+  color: var(--ref-green, #33cc7a);
+}
+html body .footer-bottom > span { color: #b4bcc5; }
+html body .process-card-3 .reference-kicker { color: var(--ref-paper, #faf6f0); }
+html body .info-section:not(.info-section-navy) .info-head .eyebrow,
+html body .reference-subpage .leader-profile .leader-title { color: #136b3c !important; }
+html body .info-section-navy :is(.eyebrow, .info-index) { color: var(--ref-green, #33cc7a) !important; }
+html body :is(.capability-index, .partnership-types > div > span) { color: #9a4632; }
+html body .rules-button { color: var(--ref-ink, #1b1411); }
+/* Hero captions sit on light or green pills: the accent word needs a darker tone there. */
+html body .hero-caption span:last-child { color: #7a5a22; }
+html body .hero-caption-two span:last-child { color: var(--ref-ink, #1b1411); }
+
+/* Complaints and personal data pages */
+html body .policy-steps { display: grid; gap: 10px; margin: 18px 0 22px; padding-left: 1.4em; font-size: 17px; line-height: 1.55; }
+html body ol.policy-steps { list-style: decimal; }
+html body ul.policy-steps { list-style: disc; }
+html body .policy-steps li::marker { color: #136b3c; font-weight: 800; }
+html body .project-brief-intro a { color: var(--ref-navy, #1f3954); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
