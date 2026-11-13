@@ -12,7 +12,7 @@ export default async function YourDataPage() {
   return <PageFrame pageKey="your-data" section="Your data" variant="forest" title={<>Your data,<br /><em>your rights.</em></>} description="Ask us what personal data we hold about you, and ask us to correct, delete or stop using it.">
     <div className="project-brief-intro">
       <p className="route-large-copy">Your rights under Kenya&apos;s Data Protection Act, 2019</p>
-      <ul className="legal-content">
+      <ul className="policy-steps">
         <li><b>See</b> the personal data we hold about you and how we use it.</li>
         <li><b>Correct</b> information that is wrong or incomplete.</li>
         <li><b>Delete</b> data we no longer need or shouldn&apos;t have.</li>

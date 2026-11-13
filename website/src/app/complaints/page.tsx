@@ -12,7 +12,7 @@ export default async function ComplaintsPage() {
   return <PageFrame pageKey="complaints" section="Complaints" variant="forest" title={<>If something<br /><em>went wrong.</em></>} description="We want every gathering to be a good experience. Tell us what happened and we'll look into it fairly, confidentially and promptly.">
     <div className="project-brief-intro">
       <p className="route-large-copy">How we handle complaints</p>
-      <ol className="legal-content">
+      <ol className="policy-steps">
         <li>We acknowledge your complaint within <b>2 working days</b>.</li>
         <li>Someone not involved in the matter looks into it.</li>
         <li>We reply in writing, usually within <b>20 working days</b>, with what we found and what we&apos;ll do.</li>
