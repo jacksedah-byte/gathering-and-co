@@ -14,7 +14,7 @@ const FILE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png";
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
 
 type ContactFormProps = {
-  kind: "project" | "partnership" | "collaborator" | "application";
+  kind: "project" | "partnership" | "collaborator" | "application" | "complaint" | "privacy";
   form?: FormDef;
   /** Applications: the opportunity being applied for, and its own extra questions. */
   opportunity?: { slug: string; title: string; questions?: string[] };

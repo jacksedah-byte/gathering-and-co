@@ -19,7 +19,7 @@ const TYPES: { value: FormFieldType; label: string }[] = [
   { value: "file", label: "File upload (PDF, Word, PowerPoint, Excel or image, up to 10 MB)" },
 ];
 
-const PAGES: Record<FormKey, string> = { project: "/start-a-project", partnership: "/partnerships", collaborator: "/work-with-us", application: "/work-with-us" };
+const PAGES: Record<FormKey, string> = { project: "/start-a-project", partnership: "/partnerships", collaborator: "/work-with-us", application: "/work-with-us", complaint: "/complaints", privacy: "/your-data" };
 
 export function FormsPanel() {
   const forms = useQuery(api.forms.adminForms, {});

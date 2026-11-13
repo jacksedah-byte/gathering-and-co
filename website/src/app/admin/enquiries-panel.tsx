@@ -31,7 +31,7 @@ export const STAGES = ["New", "Contacted", "Meeting booked", "Proposal sent", "W
 type Stage = (typeof STAGES)[number];
 export type Enquiry = Omit<Doc<"enquiries">, "attachments"> & { attachments?: (NonNullable<Doc<"enquiries">["attachments"]>[number] & { url?: string | null })[] };
 const CLOSED: Stage[] = ["Won", "Lost", "Not a fit"];
-const KIND_LABEL: Record<Enquiry["kind"], string> = { project: "Project", partnership: "Partnership", collaborator: "Collaborator", application: "Application" };
+const KIND_LABEL: Record<Enquiry["kind"], string> = { project: "Project", partnership: "Partnership", collaborator: "Collaborator", application: "Application", complaint: "Complaint", privacy: "Data request" };
 
 /** Review stages for applications to opportunities, in order. */
 export const APPLICATION_STAGES = ["New", "Reviewing", "Shortlisted", "Interview", "Offer made", "Hired", "Not progressing", "Withdrawn"] as const;
@@ -98,6 +98,8 @@ export function EnquiriesPanel() {
         { value: "project", label: "Projects", badge: enquiries?.filter((row) => row.kind === "project").length },
         { value: "partnership", label: "Partnerships", badge: enquiries?.filter((row) => row.kind === "partnership").length },
         { value: "collaborator", label: "Collaborators", badge: enquiries?.filter((row) => row.kind === "collaborator").length },
+        { value: "complaint", label: "Complaints", badge: enquiries?.filter((row) => row.kind === "complaint").length },
+        { value: "privacy", label: "Data requests", badge: enquiries?.filter((row) => row.kind === "privacy").length },
       ]} />
       <SearchInput value={query} onChange={setQuery} placeholder="Search name, organisation, message or tag" label="Search enquiries" />
     </div>

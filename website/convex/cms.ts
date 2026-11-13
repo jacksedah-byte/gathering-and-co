@@ -1121,7 +1121,7 @@ async function openOpportunity(ctx: MutationCtx, slug: string, now: number) {
 
 export const createEnquiry = mutation({
   args: {
-    kind: v.union(v.literal("project"), v.literal("partnership"), v.literal("collaborator"), v.literal("application")),
+    kind: v.union(v.literal("project"), v.literal("partnership"), v.literal("collaborator"), v.literal("application"), v.literal("complaint"), v.literal("privacy")),
     name: v.string(),
     organisation: v.optional(v.string()),
     email: v.string(),

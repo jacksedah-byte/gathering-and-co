@@ -24,6 +24,8 @@ const STATIC_ROUTES: { path: string; priority: number }[] = [
   { path: "/privacy-policy", priority: 0.2 },
   { path: "/terms-and-conditions", priority: 0.2 },
   { path: "/accessibility", priority: 0.2 },
+  { path: "/complaints", priority: 0.2 },
+  { path: "/your-data", priority: 0.2 },
 ];
 
 const DETAIL_COLLECTIONS: CollectionKey[] = ["services", "experiences", "events", "platforms", "insights", "galleries", "press", "opportunities"];

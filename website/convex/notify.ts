@@ -24,6 +24,8 @@ const KIND_LABEL: Record<string, string> = {
   partnership: "Partnership enquiry",
   collaborator: "Collaborator enquiry",
   application: "Application",
+  complaint: "Complaint",
+  privacy: "Personal data request",
 };
 
 function escapeHtml(value: string) {
