@@ -107,6 +107,18 @@ const seo: FieldDef[] = [
   { key: "socialImage", label: "Link preview image", type: "image", group: "SEO", help: "Used when the page is shared on WhatsApp, LinkedIn and other apps. 1200 × 630 works best." },
 ];
 
+/** Social networks a team member can link, in the order shown in the editor. */
+export const SOCIAL_PLATFORMS = ["LinkedIn", "Instagram", "X (Twitter)", "Facebook", "TikTok", "YouTube", "WhatsApp", "Threads", "Telegram", "GitHub", "Medium", "Substack", "Website", "Other"] as const;
+
+/** The groups on Our Team, in the order they appear. "Advisors" is shown as the Advisory board. */
+export const TEAM_GROUPS = [
+  { key: "Leadership", label: "Leadership", tab: "Leadership", blurb: "The people who set our direction and run the company." },
+  { key: "Core team", label: "Core team", tab: "Core team", blurb: "The team that plans and delivers our gatherings." },
+  { key: "Advisors", label: "Advisory board", tab: "Advisory board", blurb: "Trusted voices who guide our thinking." },
+  { key: "Consultants", label: "Consultancy", tab: "Consultancy", blurb: "Specialists we bring in for particular projects." },
+  { key: "Volunteers", label: "Volunteers", tab: "Volunteers", blurb: "The people who give their time so every gathering works." },
+] as const;
+
 export const EXPERIENCE_CATEGORIES = [
   "Conferences & Summits",
   "Policy & Institutional Convenings",
@@ -147,13 +159,25 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     sortBy: "order",
     fields: [
       { key: "role", label: "Role or title", type: "text", required: true, max: 120 },
-      { key: "group", label: "Show under", type: "select", options: ["Leadership", "Core team", "Advisors"], required: true, half: true },
+      { key: "group", label: "Show under", type: "select", options: TEAM_GROUPS.map((g) => g.key), required: true, half: true, help: "Where this person appears on Our Team. Advisors show as the Advisory board and Consultants as Consultancy." },
       { key: "photo", label: "Portrait", type: "image", group: "Media", help: "A square or portrait photo. Leave empty to show initials." },
       { key: "shortBio", label: "Short bio", type: "textarea", required: true, max: 600, help: "Two or three sentences, shown on cards." },
       { key: "bio", label: "Full biography", type: "textarea", max: 2500, help: "Shown on Our Team. Leave a blank line between paragraphs." },
       { key: "note", label: "Small note under the bio", type: "text", max: 200, help: "Optional." },
       { key: "linkedin", label: "LinkedIn URL", type: "url", half: true },
       { key: "email", label: "Public email", type: "email", half: true },
+      {
+        key: "socials",
+        label: "Other social media",
+        type: "repeater",
+        group: "Details",
+        max: 10,
+        help: "Add as many as you like. Pick the network, then paste the full link (starting with https://). Its icon appears on the person's card.",
+        fields: [
+          { key: "platform", label: "Network", type: "select", options: SOCIAL_PLATFORMS, half: true },
+          { key: "url", label: "Link", type: "url", half: true, placeholder: "https://www.instagram.com/name" },
+        ],
+      },
     ],
     seeds: [
       {
@@ -878,7 +902,11 @@ export function validateEntryData(
         break;
       case "repeater":
         if (!Array.isArray(value) || value.some((item) => !item || typeof item !== "object")) problems.push(`${field.label} must be a list.`);
-        else if (value.length > 100) problems.push(`${field.label} has too many rows.`);
+        else if (value.length > (field.max ?? 100)) problems.push(`${field.label} can have up to ${field.max ?? 100} rows.`);
+        else for (const row of value as Record<string, unknown>[]) for (const sub of field.fields ?? []) {
+          if (sub.type === "url" && row[sub.key] && !safeLink(row[sub.key])) problems.push(`${sub.label} in ${field.label} must start with https://.`);
+          if (sub.type === "select" && row[sub.key] && sub.options && !sub.options.includes(String(row[sub.key]))) problems.push(`${sub.label} in ${field.label} has an unknown option.`);
+        }
         break;
     }
   }
