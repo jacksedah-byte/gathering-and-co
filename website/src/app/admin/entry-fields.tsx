@@ -329,7 +329,7 @@ function RepeaterField({ field, value, onChange, disabled, error }: { field: Fie
     <ol className="cms-repeater">
       {rows.map((row, index) => <li key={index} className="cms-repeater-row">
         <div className="cms-repeater-head">
-          <b>{String(row.title ?? row.label ?? "") || `${field.label} ${index + 1}`}</b>
+          <b>{String(row.title ?? row.label ?? row.platform ?? "") || `${field.label} ${index + 1}`}</b>
           <div className="cms-row-tools">
             <button type="button" aria-label="Move up" disabled={disabled || index === 0} onClick={() => { const copy = [...rows]; [copy[index - 1], copy[index]] = [copy[index], copy[index - 1]]; onChange(copy); }}>↑</button>
             <button type="button" aria-label="Move down" disabled={disabled || index === rows.length - 1} onClick={() => { const copy = [...rows]; [copy[index + 1], copy[index]] = [copy[index], copy[index + 1]]; onChange(copy); }}>↓</button>

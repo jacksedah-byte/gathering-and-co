@@ -670,3 +670,37 @@ a.info-card:hover { transform: translateY(-2px); border-color: rgba(31,57,84,.35
 .apply-lead em { color: #1a8f52; font-style: normal; }
 .apply-facts { padding: 18px 0; border-top: 1px solid rgba(31, 57, 84, .14); border-bottom: 1px solid rgba(31, 57, 84, .14); }
 .apply-note { margin-top: 18px; }
+
+/* Our Team: group tabs, social icons and member cards. */
+.team-section { margin: 0 0 70px; }
+.team-tabbar { position: sticky; top: 0; z-index: 15; margin: 0 calc(var(--ref-gutter, 24px) * -1) 6px; padding: 12px var(--ref-gutter, 24px); background: rgba(250, 245, 240, .94); border-bottom: 1px solid rgba(31, 57, 84, .14); backdrop-filter: blur(8px); }
+.team-tablist { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; max-width: var(--ref-content-width, 1240px); margin: 0 auto; padding: 2px; }
+.team-tablist::-webkit-scrollbar { display: none; }
+.team-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--ref-navy, #1f3954); border-radius: 999px; color: var(--ref-navy, #1f3954); background: transparent; font: 700 14px/1 var(--ref-font, sans-serif); cursor: pointer; transition: background .2s ease, color .2s ease; }
+.team-tab:hover { background: rgba(31, 57, 84, .08); }
+.team-tab[aria-selected="true"] { color: #fff; background: var(--ref-navy, #1f3954); }
+.team-tab:focus-visible { outline: 3px solid var(--ref-green, #33cc7a); outline-offset: 3px; }
+.team-tab-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; color: var(--ref-navy, #1f3954); background: var(--ref-green, #33cc7a); font-size: 12px; }
+.team-tab-blurb { max-width: 640px; margin: 28px 0 8px; color: var(--ref-muted, #66574f); font-size: 17px; }
+.team-panel[hidden] { display: none; }
+.team-panel .leadership-list { margin-bottom: 0; }
+.team-socials { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
+.team-socials a { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid var(--ref-navy, #1f3954); border-radius: 50%; color: var(--ref-navy, #1f3954); transition: background .2s ease, color .2s ease, transform .2s ease; }
+.team-socials a:hover { color: #fff; background: var(--ref-navy, #1f3954); transform: translateY(-2px); }
+.team-socials a:focus-visible { outline: 3px solid var(--ref-green, #33cc7a); outline-offset: 3px; }
+.member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; margin-top: 22px; }
+.member-card { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: var(--ref-paper-deep, #eee5dc); }
+.member-head { display: flex; align-items: center; gap: 16px; }
+.member-photo { flex: 0 0 64px; width: 64px; height: 64px; overflow: hidden; border-radius: 50%; background: var(--ref-navy, #1f3954); }
+.member-photo img { width: 100%; height: 100%; object-fit: cover; }
+.member-initials { display: grid; place-items: center; color: var(--ref-green, #33cc7a); font: 700 20px var(--ref-font, sans-serif); }
+.member-card h3 { margin: 0; color: var(--ref-navy, #1f3954); font: 700 19px/1.2 var(--ref-font, sans-serif); }
+.member-role { margin: 4px 0 0; color: #136b3c; font: 600 13px/1.4 var(--ref-font, sans-serif); }
+.member-about summary { cursor: pointer; color: var(--ref-navy, #1f3954); font: 700 14px/1.4 var(--ref-font, sans-serif); }
+.member-about summary:focus-visible { outline: 3px solid var(--ref-green, #33cc7a); outline-offset: 3px; border-radius: 6px; }
+.member-about > div { margin-top: 10px; color: var(--ref-muted, #66574f); font-size: 15px; }
+.member-about p { margin: 0 0 10px; }
+.member-card .team-socials { margin-top: auto; }
+.member-card .team-socials a { width: 38px; height: 38px; }
+@media (max-width: 640px) { .team-tab { padding: 0 14px; } .member-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .team-socials a, .team-tab { transition: none; } .team-socials a:hover { transform: none; } }
