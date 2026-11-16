@@ -652,7 +652,7 @@ export const saveEntry = mutation({
     const identity = await adminIdentity(ctx, "Editor", args.collection);
     const settings = await getCmsSettings(ctx);
     const title = args.title.trim().slice(0, 200);
-    if (title.length < 2) throw new Error(`Give this ${def.singular.toLowerCase()} a title.`);
+    if (title.length < 2) throw new Error(`Give this ${def.singular.toLowerCase()} a ${def.titleLabel ?? "title"}.`);
     const slug = (args.slug.trim() || slugify(title)).toLowerCase();
     if (!SLUG_PATTERN.test(slug) || slug.length > 80) {
       throw new Error("The web address can only use lowercase letters, numbers and hyphens.");

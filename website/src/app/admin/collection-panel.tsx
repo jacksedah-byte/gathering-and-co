@@ -327,7 +327,7 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
     if (!draft) return;
     const goingLive = status === "Published" || status === "Scheduled";
     const problems = validateEntryData(def, draft.data, { forPublish: goingLive });
-    if (draft.title.trim().length < 2) problems.unshift(`Give this ${def.singular.toLowerCase()} a title.`);
+    if (draft.title.trim().length < 2) { problems.unshift(`Give this ${def.singular.toLowerCase()} a ${def.titleLabel ?? "title"} in the large box at the top of the page.`); window.setTimeout(() => document.getElementById("entry-title")?.focus(), 0); }
     if (status === "Scheduled" && (!draft.publishAt || draft.publishAt <= Date.now())) problems.push("Choose a future publish date and time.");
     if (problems.length) {
       setErrors(problems);
@@ -426,8 +426,8 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
     <div className="cms-editor-layout">
       <div className="cms-editor-main">
         <div className="cms-title-field">
-          <label htmlFor="entry-title" className="cms-visually-hidden">{def.singular} title</label>
-          <input id="entry-title" value={draft.title} disabled={disabled} placeholder={def.titlePlaceholder ?? `${def.singular} title`} maxLength={200} autoFocus={!entryId}
+          <label htmlFor="entry-title" className="cms-visually-hidden">{def.singular} {def.titleLabel ?? "title"}</label>
+          <input id="entry-title" value={draft.title} disabled={disabled} placeholder={def.titlePlaceholder ?? `${def.singular} ${def.titleLabel ?? "title"}`} maxLength={200} autoFocus={!entryId}
             onChange={(event) => update({ title: event.target.value, ...(slugTouched ? {} : { slug: slugify(event.target.value) }) })} />
           {def.routeBase && <div className="cms-slug">
             <span>{def.routeBase}/</span>

@@ -62,6 +62,8 @@ export type CollectionDef = {
   routeBase?: string;
   /** Hint in the editor's title box, when "<singular> title" would be unclear. */
   titlePlaceholder?: string;
+  /** What the big top box is called, e.g. "Full name". Defaults to "title". */
+  titleLabel?: string;
   /** Public page that lists the items. */
   listPath?: string;
   /** Field shown under the title in CMS lists. */
@@ -140,6 +142,8 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     icon: "♙",
     listPath: "/our-team",
     subtitleField: "role",
+    titleLabel: "name",
+    titlePlaceholder: "Full name, e.g. Jack Sedah Jr.",
     sortBy: "order",
     fields: [
       { key: "role", label: "Role or title", type: "text", required: true, max: 120 },
