@@ -23,6 +23,7 @@ function EventRow({ event, bundle, now }: { event: PublicEntry; bundle: ContentB
       <span className="cms-event-row-summary">{str(event.data.summary)}</span>
       <span className="cms-event-row-tags">{state !== "Upcoming" && state !== "Past" && <span className={`cms-badge cms-badge-${state.toLowerCase()}`}>{state}</span>}{state === "Upcoming" && str(event.data.registration) !== "None" && <span className="cms-badge cms-badge-open">Registration open</span>}</span>
     </span>
+    <span className={`cms-event-action${state === "Upcoming" && str(event.data.registration) !== "None" ? "" : " cms-event-action-quiet"}`} aria-hidden="true">{state === "Upcoming" && str(event.data.registration) !== "None" ? "Register" : state === "Past" ? "See the event" : "Details"}</span>
     {event.data.coverImage ? <CmsImage className="cms-event-row-image" media={bundle.media} reference={event.data.coverImage} alt="" /> : <span className="cms-event-row-image cms-card-image-empty" aria-hidden="true">◷</span>}
   </Link>;
 }

@@ -44,7 +44,7 @@ export type FieldDef = {
   max?: number;
   /** For repeater fields: the shape of one row. */
   fields?: FieldDef[];
-  group?: "Content" | "Details" | "Media" | "Registration" | "Applications" | "SEO";
+  group?: "Content" | "Case study" | "Details" | "Media" | "Registration" | "Applications" | "SEO";
   /** Shown as half width in the editor. */
   half?: boolean;
 };
@@ -238,8 +238,13 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "place", label: "Location", type: "text", half: true, group: "Details" },
       { key: "date", label: "Dates", type: "text", half: true, group: "Details", placeholder: "13–15 October 2026" },
       { key: "story", label: "The story", type: "richtext", group: "Details", help: "About the event and our part in it." },
-      { key: "responsibilities", label: "What we did", type: "list", group: "Details", help: "One item per line." },
-      { key: "verifiedOutcomes", label: "Verified figures", type: "list", group: "Details", help: "Only figures you can verify, e.g. “300+ participants”." },
+      { key: "brief", label: "The brief", type: "textarea", group: "Case study", help: "What the client or partner needed, and why the gathering mattered." },
+      { key: "responsibilities", label: "What we did", type: "list", group: "Case study", help: "One item per line." },
+      { key: "results", label: "The results", type: "richtext", group: "Case study", help: "What changed because of the gathering. Keep to what you can stand behind." },
+      { key: "verifiedOutcomes", label: "Verified figures", type: "list", group: "Case study", help: "Only figures you can verify, e.g. “300+ participants”." },
+      { key: "quote", label: "Partner quote", type: "textarea", group: "Case study", help: "In the partner's own words, with their permission." },
+      { key: "quoteBy", label: "Quote by", type: "text", half: true, group: "Case study" },
+      { key: "quoteRole", label: "Their role and organisation", type: "text", half: true, group: "Case study" },
       { key: "coverImage", label: "Cover image", type: "image", group: "Media" },
       { key: "photos", label: "Event photos", type: "gallery", group: "Media", help: "Upload photos from this event. They appear on the event's page." },
       { key: "photoConsent", label: "People in these photos agreed to publication", type: "boolean", group: "Media", help: "Photos appear on the website only once this is ticked. Remove any photo when someone asks." },

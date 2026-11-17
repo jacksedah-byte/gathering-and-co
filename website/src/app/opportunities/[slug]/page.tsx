@@ -14,7 +14,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Params) {
   const { slug } = await params;
   const { item: entry, media } = await getEntry("opportunities", slug);
-  return entry ? entryMetadata(entry, media, { titleSuffix: "Opportunities | The Gathering & Co.", description: str(entry.data.summary) }) : {};
+  return entry ? entryMetadata(entry, media, { path: `/opportunities/${entry.slug}`, titleSuffix: "Opportunities | The Gathering & Co.", description: str(entry.data.summary) }) : {};
 }
 
 function Loading() {

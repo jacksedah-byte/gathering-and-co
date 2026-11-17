@@ -1,22 +1,20 @@
 import Link from "next/link";
 import { str, type ContentBundle, type PublicEntry } from "./cms-data";
-import { CmsImage, formatDate, Md } from "./cms-render";
+import { formatDate, Md } from "./cms-render";
+import { galleryPhotos } from "./entry-views";
+import type { GalleryPhoto } from "./gallery-grid";
 
-type Album = {
+export type Album = {
   key: string;
   title: string;
   href: string;
   kind: string;
   date: string;
-  cover?: string;
+  cover?: GalleryPhoto;
   count: number;
-  media: ContentBundle["media"];
+  photos: GalleryPhoto[];
   sort: number;
 };
-
-function photosOf(entry: PublicEntry) {
-  return Array.isArray(entry.data.photos) ? (entry.data.photos as { image?: string }[]).filter((p) => typeof p.image === "string" && p.image) : [];
-}
 
 /**
  * Every set of published photos on the site: standalone galleries, and the
@@ -24,34 +22,38 @@ function photosOf(entry: PublicEntry) {
  */
 export function collectAlbums({ galleries, events, experiences }: { galleries?: ContentBundle; events?: ContentBundle; experiences?: ContentBundle }): Album[] {
   const albums: Album[] = [];
-  for (const g of galleries?.items ?? []) {
-    const photos = photosOf(g);
-    if (!photos.length) continue;
-    albums.push({ key: `g-${g.id}`, title: g.title, href: `/gallery/${g.slug}`, kind: "Gallery", date: [formatDate(g.data.date), str(g.data.location)].filter(Boolean).join(" · "), cover: photos[0].image, count: photos.length, media: galleries!.media, sort: Number(new Date(str(g.data.date) || 0)) || g.updatedAt });
-  }
-  for (const e of events?.items ?? []) {
-    const photos = e.data.photoConsent === true ? photosOf(e) : [];
-    if (!photos.length) continue;
-    albums.push({ key: `e-${e.id}`, title: e.title, href: `/events/${e.slug}#photos`, kind: "Event", date: formatDate(e.data.startsAt), cover: (e.data.coverImage as string) || photos[0].image, count: photos.length, media: events!.media, sort: Number(e.data.startsAt ?? 0) || e.updatedAt });
-  }
-  for (const x of experiences?.items ?? []) {
-    const photos = x.data.photoConsent === true ? photosOf(x) : [];
-    if (!photos.length) continue;
-    albums.push({ key: `x-${x.id}`, title: x.title, href: `/experiences/${x.slug}#photos`, kind: "Project", date: str(x.data.date), cover: (x.data.coverImage as string) || photos[0].image, count: photos.length, media: experiences!.media, sort: x.updatedAt });
-  }
+  const add = (entry: PublicEntry, bundle: ContentBundle, kind: string, href: string, date: string, sort: number, coverRef?: unknown) => {
+    const photos = galleryPhotos(entry, bundle).map((p) => ({ ...p, album: entry.title, albumHref: href }));
+    if (!photos.length) return;
+    const coverInfo = typeof coverRef === "string" ? bundle.media[coverRef] : undefined;
+    const cover = coverInfo?.url ? { url: coverInfo.url, alt: coverInfo.alt || entry.title, focal: `${coverInfo.focalX ?? 50}% ${coverInfo.focalY ?? 50}%`, width: coverInfo.width, height: coverInfo.height } : photos[0];
+    albums.push({ key: `${kind}-${entry.id}`, title: entry.title, href, kind, date, cover, count: photos.length, photos, sort });
+  };
+  for (const g of galleries?.items ?? []) add(g, galleries!, "Gallery", `/gallery/${g.slug}`, [formatDate(g.data.date), str(g.data.location)].filter(Boolean).join(" · "), Number(g.data.date ?? 0) || g.updatedAt);
+  for (const e of events?.items ?? []) if (e.data.photoConsent === true) add(e, events!, "Event", `/events/${e.slug}#photos`, formatDate(e.data.startsAt), Number(e.data.startsAt ?? 0), e.data.coverImage);
+  for (const x of experiences?.items ?? []) if (x.data.photoConsent === true) add(x, experiences!, "Project", `/experiences/${x.slug}#photos`, str(x.data.date), x.updatedAt, x.data.coverImage);
   return albums.sort((a, b) => b.sort - a.sort);
 }
 
-/** A grid of photo albums. Each card opens the album, where photos open full screen. */
+/** Album cards: a full-bleed cover, the title over it, and a strip of three more photos. */
 export function PhotoAlbums({ albums, limit }: { albums: Album[]; limit?: number }) {
   const shown = limit ? albums.slice(0, limit) : albums;
-  return <div className="cms-card-grid cms-card-grid-wide">
-    {shown.map((album) => <Link className="cms-card cms-gallery-card" key={album.key} href={album.href}>
-      {album.cover ? <CmsImage className="cms-card-image" media={album.media} reference={album.cover} alt="" /> : <span className="cms-card-image cms-card-image-empty" aria-hidden="true">▦</span>}
-      <p className="eyebrow">{[album.kind, album.date].filter(Boolean).join(" · ")}</p>
-      <h3><Md text={album.title} /></h3>
-      <p className="cms-muted">{album.count} {album.count === 1 ? "photo" : "photos"}</p>
-      <span className="row-button" aria-hidden="true">View photos</span>
+  return <div className="album-grid">
+    {shown.map((album) => <Link className="album-card" key={album.key} href={album.href}>
+      <span className="album-cover">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {album.cover && <img src={album.cover.url} alt="" loading="lazy" decoding="async" style={{ objectPosition: album.cover.focal }} />}
+        <span className="album-count">{album.count} {album.count === 1 ? "photo" : "photos"}</span>
+        <span className="album-copy">
+          <span className="album-kind">{[album.kind, album.date].filter(Boolean).join(" · ")}</span>
+          <span className="album-title"><Md text={album.title} /></span>
+        </span>
+      </span>
+      {album.photos.length > 1 && <span className="album-strip" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {album.photos.slice(1, 4).map((p, i) => <img key={i} src={p.url} alt="" loading="lazy" decoding="async" style={{ objectPosition: p.focal }} />)}
+        <span className="album-open">Open album →</span>
+      </span>}
     </Link>)}
   </div>;
 }

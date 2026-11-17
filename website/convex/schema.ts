@@ -365,6 +365,15 @@ export default defineSchema({
   })
     .index("by_day_path", ["day", "path"])
     .index("by_day", ["day"]),
+  /** Anonymous counts of actions that matter (WhatsApp, call, email, booking, start a project, register), per day and page. */
+  goalEvents: defineTable({
+    day: v.string(),
+    goal: v.string(),
+    path: v.string(),
+    count: v.number(),
+  })
+    .index("by_day_goal_path", ["day", "goal", "path"])
+    .index("by_day", ["day"]),
   trafficSources: defineTable({
     day: v.string(),
     source: v.string(),
@@ -536,6 +545,8 @@ export default defineSchema({
     reviewStage: v.optional(applicationStage),
     rating: v.optional(v.number()),
     sourcePath: v.optional(v.string()),
+    /** The first page this visitor opened in the visit that led to the enquiry. */
+    landingPath: v.optional(v.string()),
     utmSource: v.optional(v.string()),
     utmMedium: v.optional(v.string()),
     utmCampaign: v.optional(v.string()),

@@ -7,6 +7,31 @@ import { api } from "../../convex/_generated/api";
 import { isConvexConfigured } from "./cms-runtime-provider";
 
 const ATTRIBUTION_KEY = "gathering-co-attribution";
+const LANDING_KEY = "gathering-co-landing";
+
+/** The first page opened in this visit (this browser tab), sent with an enquiry so you can see which pages lead to enquiries. */
+export function readLandingPath(): string | undefined {
+  try {
+    return window.sessionStorage.getItem(LANDING_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Which goal a click counts towards, if any. */
+function goalFor(link: HTMLAnchorElement): string | null {
+  const explicit = link.closest<HTMLElement>("[data-goal]")?.dataset.goal;
+  if (explicit) return explicit;
+  const href = link.getAttribute("href") ?? "";
+  if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) return "whatsapp";
+  if (href.startsWith("tel:")) return "call";
+  if (href.startsWith("mailto:")) return "email";
+  if (/^https:\/\/(cal\.com|calendly\.com|calendar\.app\.google|calendar\.google\.com)\//.test(href)) return "book-call";
+  if (/^\/(start-a-project|contact)(\/|\?|#|$)/.test(href)) return "start-project";
+  if (/#register$/.test(href) || /register/i.test(link.textContent ?? "") && href.includes("/events/")) return "register";
+  if (/\.(pdf|docx?|pptx?|xlsx?)(\?|$)/i.test(href) || link.hasAttribute("download")) return "download";
+  return null;
+}
 
 type Attribution = { utmSource?: string; utmMedium?: string; utmCampaign?: string };
 
@@ -40,13 +65,30 @@ function rememberAttribution(params: URLSearchParams) {
 export default function AnalyticsTracker() {
   const pathname = usePathname();
   const track = useMutation(api.site.trackView);
+  const trackGoal = useMutation(api.site.trackGoal);
   const first = useRef(true);
+
+  // Count clicks on the things that matter: WhatsApp, call, email, booking, start a project, register, downloads.
+  useEffect(() => {
+    if (!isConvexConfigured || navigator.doNotTrack === "1") return;
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.("a");
+      if (!link || /^\/(admin|preview|sign-in|callback)/.test(window.location.pathname)) return;
+      const goal = goalFor(link as HTMLAnchorElement);
+      if (goal) void trackGoal({ goal, path: window.location.pathname, agent: navigator.userAgent.slice(0, 200) }).catch(() => undefined);
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    return () => document.removeEventListener("click", onClick, { capture: true });
+  }, [trackGoal]);
 
   useEffect(() => {
     if (!isConvexConfigured || !pathname || /^\/(admin|preview|sign-in|callback)/.test(pathname)) return;
     if (navigator.doNotTrack === "1") return;
     const params = new URLSearchParams(window.location.search);
     rememberAttribution(params);
+    try {
+      if (!window.sessionStorage.getItem(LANDING_KEY)) window.sessionStorage.setItem(LANDING_KEY, pathname.slice(0, 200));
+    } catch { /* storage blocked */ }
     const referrer = first.current ? document.referrer || undefined : undefined;
     first.current = false;
     const timer = window.setTimeout(() => {

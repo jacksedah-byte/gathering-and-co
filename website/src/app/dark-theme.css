@@ -809,6 +809,22 @@ html[data-theme="dark"] .member-card h3 { color: rgb(243 238 231); }
 html[data-theme="dark"] .member-role { color: rgb(114 233 169); }
 html[data-theme="dark"] .member-about summary { color: rgb(243 238 231); }
 html[data-theme="dark"] .member-about > div { color: rgb(243 238 231); }
+html[data-theme="dark"] .gallery-feature-head h2 { color: rgb(243 238 231); }
+html[data-theme="dark"] .photo-wall-filters button { border: 1.5px solid rgb(250 245 240 / 0.4); color: rgb(243 238 231); }
+html[data-theme="dark"] .gallery-soon { background: rgb(20 36 54); }
+html[data-theme="dark"] .gallery-soon a { color: rgb(243 238 231); }
+html[data-theme="dark"] .form-steps li { color: rgb(243 238 231); }
+html[data-theme="dark"] .form-steps li.is-done { color: rgb(243 238 231); }
+html[data-theme="dark"] .form-direct { background: rgb(20 36 54); }
+html[data-theme="dark"] .cms-event-action-quiet { color: rgb(243 238 231); }
+html[data-theme="dark"] .case-study-figures span { color: rgb(243 238 231); }
+html[data-theme="dark"] .case-study-steps { border-top: 1px solid rgb(250 245 240 / 0.16); }
+html[data-theme="dark"] .case-study-step { border-bottom: 1px solid rgb(250 245 240 / 0.16); }
+html[data-theme="dark"] .case-study-step-label { color: rgb(243 238 231); }
+html[data-theme="dark"] .case-study-step-label span { color: rgb(114 233 171); }
+html[data-theme="dark"] .case-study-did li { background: rgb(20 36 54); }
+html[data-theme="dark"] .home-upcoming-head h2 { color: rgb(243 238 231); }
+html[data-theme="dark"] .home-upcoming-head h2 em { color: rgb(114 233 171); }
 
 /* buttons.css */
 html[data-theme="dark"] body :is(.text-link, .reference-text-link, .role-link) { color: rgb(243 238 231); }

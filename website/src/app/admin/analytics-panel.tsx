@@ -25,6 +25,9 @@ export function AnalyticsPanel() {
         <div className="cms-stat"><span>Conversion</span><b>{(data.conversion * 100).toFixed(2)}%</b><small>Enquiries per page view</small></div>
         <div className="cms-stat"><span>Event registrations</span><b>{data.totalRegistrations.toLocaleString()}</b><small>Last {days} days</small></div>
       </div>
+      <Card title="Goals" description="Actions that lead to work: counted anonymously when someone clicks them.">
+        <div className="cms-stat-grid">{data.goals.map((g) => <div className={`cms-stat${g.goal === "whatsapp" || g.goal === "start-project" ? " cms-stat-green" : ""}`} key={g.goal}><span>{g.label}</span><b>{g.count.toLocaleString()}</b></div>)}</div>
+      </Card>
       <Card title="Page views per day">
         <BarChart days={data.days} pick="views" label="views" tone="navy" />
       </Card>
@@ -36,6 +39,8 @@ export function AnalyticsPanel() {
         <Card title="Where visitors come from"><Ranked rows={data.topSources} empty="No referrers recorded yet." /></Card>
         <Card title="Enquiries by source" description="From the utm_source on the link people followed, or “website”."><Ranked rows={data.enquirySources} empty="No enquiries in this period." /></Card>
         <Card title="Pages enquiries were sent from"><Ranked rows={data.enquiryPages} empty="No enquiries in this period." /></Card>
+        <Card title="Pages that led to enquiries" description="The first page people opened in the visit that ended in an enquiry."><Ranked rows={data.landingPages} empty="No enquiries with a landing page yet." /></Card>
+        <Card title="Pages where goals happen" description="WhatsApp, calls, emails, bookings, Start a project, registrations and downloads."><Ranked rows={data.goalPages} empty="No goal clicks yet." /></Card>
       </div>
       <p className="cms-hint">Tip: add <code>?utm_source=linkedin&amp;utm_campaign=summit</code> to links you share, and enquiries from them are labelled here.</p>
     </>}

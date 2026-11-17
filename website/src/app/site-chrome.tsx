@@ -10,7 +10,7 @@ import { isConvexConfigured } from "./cms-runtime-provider";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
-import { WhatsAppButton } from "./contact-links";
+import { WhatsAppButton, MobileActionBar } from "./contact-links";
 import BrandWatermark from "./brand-watermark";
 import { whatsappHref } from "./contact-hrefs";
 import { Md } from "./cms-render";
@@ -221,5 +221,6 @@ export function SiteFooter() {
     </div>
     <BrandWatermark tone="dark" position="bottom-left" className="footer-watermark" />
     <WhatsAppButton />
+    <MobileActionBar />
   </footer>;
 }

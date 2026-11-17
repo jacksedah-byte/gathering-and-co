@@ -348,6 +348,37 @@ export const trackView = mutation({
   },
 });
 
+const GOALS = ["whatsapp", "call", "email", "book-call", "start-project", "register", "download"] as const;
+export const GOAL_LABELS: Record<string, string> = {
+  whatsapp: "WhatsApp chats started",
+  call: "Phone calls started",
+  email: "Email links clicked",
+  "book-call": "Call bookings opened",
+  "start-project": "Start a project clicked",
+  register: "Event registration clicked",
+  download: "Downloads",
+};
+
+/** Counts one goal action (no personal data: only the goal, the page and the day). */
+export const trackGoal = mutation({
+  args: { goal: v.string(), path: v.string(), agent: v.optional(v.string()) },
+  handler: async (ctx, { goal, path, agent }) => {
+    if (agent && BOT_PATTERN.test(agent)) return;
+    if (!(GOALS as readonly string[]).includes(goal)) return;
+    const settings = await getCmsSettings(ctx);
+    if (!settings.analyticsEnabled) return;
+    const cleanPath = normalisePath(path);
+    if (!cleanPath || /^\/(admin|preview|sign-in|callback|api)(\/|$)/.test(cleanPath)) return;
+    const day = nairobiDay(Date.now());
+    const row = await ctx.db.query("goalEvents").withIndex("by_day_goal_path", (q) => q.eq("day", day).eq("goal", goal).eq("path", cleanPath)).first();
+    if (row) await ctx.db.patch(row._id, { count: row.count + 1 });
+    else {
+      const today = await ctx.db.query("goalEvents").withIndex("by_day", (q) => q.eq("day", day)).take(400);
+      if (today.length < 400) await ctx.db.insert("goalEvents", { day, goal, path: cleanPath, count: 1 });
+    }
+  },
+});
+
 export const analyticsSummary = query({
   args: { days: v.number() },
   handler: async (ctx, { days }) => {
@@ -373,12 +404,21 @@ export const analyticsSummary = query({
     for (const row of sources) sourceTotals.set(row.source, (sourceTotals.get(row.source) ?? 0) + row.views);
     const enquirySources = new Map<string, number>();
     const enquiryPages = new Map<string, number>();
+    const landingPages = new Map<string, number>();
+    const goalRows = await ctx.db.query("goalEvents").withIndex("by_day", (q) => q.gte("day", first)).collect();
+    const goalTotals = new Map<string, number>();
+    const goalPages = new Map<string, number>();
+    for (const row of goalRows) {
+      goalTotals.set(row.goal, (goalTotals.get(row.goal) ?? 0) + row.count);
+      goalPages.set(row.path, (goalPages.get(row.path) ?? 0) + row.count);
+    }
     for (const enquiry of enquiries) {
       const day = nairobiDay(enquiry.createdAt);
       enquiriesByDay.set(day, (enquiriesByDay.get(day) ?? 0) + 1);
       const source = enquiry.utmSource ?? "website";
       enquirySources.set(source, (enquirySources.get(source) ?? 0) + 1);
       if (enquiry.sourcePath) enquiryPages.set(enquiry.sourcePath, (enquiryPages.get(enquiry.sourcePath) ?? 0) + 1);
+      if (enquiry.landingPath) landingPages.set(enquiry.landingPath, (landingPages.get(enquiry.landingPath) ?? 0) + 1);
     }
     const top = (map: Map<string, number>, limit = 10) =>
       [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([label, count]) => ({ label, count }));
@@ -393,6 +433,9 @@ export const analyticsSummary = query({
       topSources: top(sourceTotals),
       enquirySources: top(enquirySources),
       enquiryPages: top(enquiryPages),
+      landingPages: top(landingPages),
+      goals: GOALS.map((goal) => ({ goal, label: GOAL_LABELS[goal], count: goalTotals.get(goal) ?? 0 })),
+      goalPages: top(goalPages),
     };
   },
 });

@@ -1,6 +1,8 @@
 import HomeExperience, { type HomeBlock, type HomeData } from "./home-experience";
 import { getCollection, mediaUrl, pageMetadata, str, strings } from "./cms-data";
-import { initials } from "./cms-render";
+import { eventDateParts, formatEventWhen, initials } from "./cms-render";
+import { cachedNow } from "./cms-data";
+import { eventState } from "./entry-views";
 import { getSections, section, type Section } from "./site-sections";
 
 export function generateMetadata() {
@@ -35,9 +37,26 @@ function firstSentence(text: string) {
 }
 
 export default async function HomePage() {
-  const [services, experiences, team, platforms, faqs, sections] = await Promise.all([
-    getCollection("services"), getCollection("experiences"), getCollection("team"), getCollection("platforms"), getCollection("faqs"), getSections(),
+  const [services, experiences, team, platforms, faqs, sections, events] = await Promise.all([
+    getCollection("services"), getCollection("experiences"), getCollection("team"), getCollection("platforms"), getCollection("faqs"), getSections(), getCollection("events"),
   ]);
+  const now = await cachedNow();
+  const upcoming = events.items
+    .filter((event) => eventState(event.data, now) === "Upcoming")
+    .sort((a, b) => Number(a.data.startsAt ?? 0) - Number(b.data.startsAt ?? 0))
+    .slice(0, 3)
+    .map((event) => {
+      const parts = eventDateParts(event.data.startsAt);
+      return {
+        slug: event.slug,
+        title: event.title,
+        day: String(parts.day ?? ""),
+        month: [parts.month, parts.year].filter(Boolean).join(" "),
+        when: formatEventWhen(event.data.startsAt, event.data.endsAt),
+        where: [str(event.data.venue), str(event.data.city)].filter(Boolean).join(", ") || str(event.data.format),
+        register: str(event.data.registration) !== "None",
+      };
+    });
   const featuredFaqs = faqs.items.filter((item) => item.data.showOnHomepage === true);
   const data: HomeData = {
     services: services.items.map((item) => ({
@@ -75,6 +94,7 @@ export default async function HomePage() {
     purpose: block(section(sections, "home-purpose")),
     approach: block(section(sections, "home-approach")),
     cta: block(section(sections, "home-cta")),
+    upcoming,
   };
   return <HomeExperience data={data} />;
 }

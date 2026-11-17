@@ -226,15 +226,27 @@ export function refList(bundle: { refs: Record<string, PublicEntry> }, value: un
 }
 
 /** Metadata built from an entry's search fields, falling back to its own words. */
-export function entryMetadata(entry: PublicEntry, media: Record<string, MediaInfo>, { titleSuffix, description }: { titleSuffix: string; description: string }) {
-  const title = str(entry.data.seoTitle) || `${entry.title} | ${titleSuffix}`;
-  const summary = str(entry.data.seoDescription) || description;
+const DEFAULT_SHARE_IMAGE = { url: "/brand/og-image.png", width: 1200, height: 630, alt: "The Gathering & Co." };
+
+/** A title that fits in search results (about 65 characters): drops the section name, then the company name, when too long. */
+function fitTitle(name: string, suffix: string) {
+  const full = `${name} | ${suffix}`;
+  if (full.length <= 65) return full;
+  const short = `${name} | The Gathering & Co.`;
+  return short.length <= 65 ? short : name;
+}
+
+export function entryMetadata(entry: PublicEntry, media: Record<string, MediaInfo>, { titleSuffix, description, path }: { titleSuffix: string; description: string; path?: string }) {
+  const title = str(entry.data.seoTitle) || fitTitle(entry.title, titleSuffix);
+  const summary = str(entry.data.seoDescription) || description || `${entry.title}, from The Gathering & Co. in Nairobi, Kenya.`;
   const image = mediaUrl(media, entry.data.socialImage) ?? mediaUrl(media, entry.data.coverImage) ?? mediaUrl(media, entry.data.image);
+  const images = image ? [{ url: image }] : [DEFAULT_SHARE_IMAGE];
   return {
     title,
     description: summary,
-    openGraph: { title, description: summary, ...(image ? { images: [{ url: image }] } : {}) },
-    twitter: { card: "summary_large_image" as const, title, description: summary, ...(image ? { images: [image] } : {}) },
+    ...(path ? { alternates: { canonical: path } } : {}),
+    openGraph: { title, description: summary, images, ...(path ? { url: path } : {}) },
+    twitter: { card: "summary_large_image" as const, title, description: summary, images: images.map((i) => i.url) },
   };
 }
 
@@ -243,7 +255,14 @@ export async function pageMetadata(slug: string, fallback: { title: string; desc
   const page = await getPageContent(slug);
   const title = page?.seoTitle || fallback.title;
   const description = page?.seoDescription || fallback.description;
-  return { title, description, openGraph: { title, description }, twitter: { title, description } };
+  const path = slug === "home" ? "/" : `/${slug}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title, description, url: path, images: [DEFAULT_SHARE_IMAGE] },
+    twitter: { card: "summary_large_image" as const, title, description, images: [DEFAULT_SHARE_IMAGE.url] },
+  };
 }
 
 /** Slugs to prerender. Cache Components needs at least one, so an empty collection yields a placeholder that 404s. */

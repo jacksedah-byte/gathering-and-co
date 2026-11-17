@@ -260,7 +260,7 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
 
 type Draft = { title: string; slug: string; status: EntryStatus; publishAt?: number; unpublishAt?: number; data: EntryData };
 type FieldGroup = NonNullable<FieldDef["group"]>;
-const GROUP_ORDER: FieldGroup[] = ["Content", "Media", "Details", "Registration", "Applications", "SEO"];
+const GROUP_ORDER: FieldGroup[] = ["Content", "Case study", "Media", "Details", "Registration", "Applications", "SEO"];
 const GROUP_LABEL: Partial<Record<FieldGroup, string>> = { Media: "Photos & media" };
 
 function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | null }) {

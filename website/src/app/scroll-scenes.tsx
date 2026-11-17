@@ -85,13 +85,17 @@ export default function ScrollScenes() {
               gsap.utils.toArray<HTMLElement>(scope.querySelectorAll("[data-motion='rise']")).forEach((element) => {
                 if (revealed.has(element)) return;
                 revealed.add(element);
-                gsap.fromTo(element, { y: 38, clipPath: "inset(0 0 100% 0)" }, {
+                // Anything already on screen animates in straight away, so a heading is never left blank
+                // while the visitor waits; the rest rises in as it scrolls into view.
+                const onScreen = element.getBoundingClientRect().top < window.innerHeight * 0.96;
+                gsap.fromTo(element, { y: onScreen ? 18 : 38, clipPath: "inset(0 0 100% 0)" }, {
                   y: 0,
                   clipPath: "inset(0 0 -8% 0)",
-                  duration: 0.85,
+                  duration: onScreen ? 0.6 : 0.85,
+                  delay: onScreen ? 0.05 : 0,
                   ease: "power3.out",
                   clearProps: "transform,clipPath",
-                  scrollTrigger: { trigger: element, start: "top 88%", once: true, invalidateOnRefresh: true },
+                  ...(onScreen ? {} : { scrollTrigger: { trigger: element, start: "top 94%", once: true, invalidateOnRefresh: true } }),
                 });
               });
             };
@@ -204,7 +208,7 @@ export default function ScrollScenes() {
                 scrollTrigger: { id: "gathering-cta-open", trigger: cta, start: "top 88%", end: "top 8%", scrub: 0.65, invalidateOnRefresh: true },
               });
               if (ctaHeading) {
-                gsap.fromTo(ctaHeading, { y: 30, clipPath: "inset(0 0 100% 0)" }, { y: 0, clipPath: "inset(0 0 -10% 0)", ease: "power2.out", scrollTrigger: { trigger: cta, start: "top 60%", end: "top 20%", scrub: 0.55, invalidateOnRefresh: true } });
+                gsap.fromTo(ctaHeading, { y: 30, clipPath: "inset(0 0 100% 0)" }, { y: 0, clipPath: "inset(0 0 -10% 0)", ease: "power2.out", scrollTrigger: { trigger: cta, start: "top 92%", end: "top 55%", scrub: 0.55, invalidateOnRefresh: true } });
               }
             }
 
