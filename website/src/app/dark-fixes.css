@@ -1,0 +1,15 @@
+/* Dark mode: hand-tuned fixes on top of the generated dark-theme.css, plus the toggle itself. */
+.theme-toggle { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px; width: 40px; height: 40px; padding: 0; margin-left: 12px; margin-right: 12px; border: 1px solid rgba(250, 245, 240, .38); border-radius: 999px; color: #faf5f0; background: transparent; font: 600 13px/1 var(--ref-font, sans-serif); cursor: pointer; transition: background .2s ease, color .2s ease; }
+.theme-toggle:hover { color: #1f3954; background: #faf5f0; }
+.theme-toggle:focus-visible { outline: 3px solid #33cc7a; outline-offset: 3px; }
+.theme-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle { transition: none; } }
+
+/* Make room for the toggle in the header without the menu running into the logo. */
+.site-header.route-header .theme-toggle { margin: 0 10px 0 8px; }
+
+/* Header spacing with the toggle (checked from 1100px to 1600px wide). */
+@media (max-width: 1520px) { .site-header.route-header .desktop-nav { gap: clamp(8px, 1vw, 16px); } }
+@media (max-width: 1300px) { .site-header.route-header .desktop-nav a { font-size: 12.5px; } .site-header.route-header .header-cta { padding: 0 14px; } .site-header.route-header .theme-toggle { width: 36px; height: 36px; margin: 0 8px 0 6px; } }
+@media (max-width: 1240px) { .site-header.route-header .desktop-nav { gap: 7px; } .site-header.route-header .desktop-nav a { font-size: 12px; } .site-header.route-header .header-cta { padding: 0 12px; font-size: 12px; } }
+@media (max-width: 1100px) { .site-header.route-header .theme-toggle { margin: 0 10px 0 auto; } }

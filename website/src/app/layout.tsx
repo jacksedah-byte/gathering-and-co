@@ -12,6 +12,8 @@ import "./reference.css";
 import "./collections.css";
 import "./buttons.css";
 import "./text-size.css";
+import "./dark-theme.css";
+import "./dark-fixes.css";
 
 const fallbackDescription =
   "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room.";
@@ -84,9 +86,16 @@ async function OrganizationData() {
   }} />;
 }
 
+const THEME_SCRIPT = `try{var d=document.documentElement;if(/^\\/(admin|sign-in|callback)(\\/|$)/.test(location.pathname)){d.dataset.theme="light"}else{var t=localStorage.getItem("tgc-theme");if(t==="light"||t==="dark")d.dataset.theme=t}}catch(e){}`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="dark light" />
+        {/* Apply the visitor's saved choice before the page paints, so light mode doesn't flash dark. Dark is the default. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <OrganizationData />

@@ -14,6 +14,7 @@ import { WhatsAppButton } from "./contact-links";
 import BrandWatermark from "./brand-watermark";
 import { whatsappHref } from "./contact-hrefs";
 import { Md } from "./cms-render";
+import ThemeToggle from "./theme-toggle";
 
 const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
 
@@ -55,6 +56,7 @@ export function SiteHeader() {
         <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
       </Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(({ label, href }) => <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>)}</nav>
+      <ThemeToggle />
       <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}>{design.headerActionLabel}</Link>
       <button className="menu-toggle route-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
     </header>
