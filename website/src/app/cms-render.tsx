@@ -52,6 +52,13 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
   return nodes;
 }
 
+/** One line of CMS wording with **bold**, *italic* and [links](https://...) shown properly. Plain text passes straight through. */
+export function Md({ text }: { text: unknown }) {
+  if (typeof text !== "string" || !text) return <>{typeof text === "number" ? text : null}</>;
+  if (!/[*[]/.test(text)) return <>{text}</>;
+  return <>{inline(text, "md")}</>;
+}
+
 /**
  * Renders the CMS's simple formatting: blank lines between paragraphs,
  * ## headings, - bullets, 1. numbered items, > quotes, **bold**, *italic* and links.

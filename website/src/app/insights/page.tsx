@@ -1,7 +1,7 @@
 import Link from "next/link";
 import PageFrame from "../page-frame";
 import { getCollection, pageMetadata, refList, str } from "../cms-data";
-import { CmsImage, formatDate } from "../cms-render";
+import { CmsImage, formatDate, Md } from "../cms-render";
 import { readingMinutes } from "../entry-views";
 import { INSIGHT_CATEGORIES } from "../../../convex/collections";
 
@@ -19,14 +19,14 @@ export default async function InsightsPage() {
     {lead ? <>
       <Link className="cms-article-lead" href={`/insights/${lead.slug}`}>
         {lead.data.coverImage ? <CmsImage className="cms-article-lead-image" media={insights.media} reference={lead.data.coverImage} alt="" priority /> : <span className="cms-article-lead-mark" aria-hidden="true">✳</span>}
-        <div><p className="eyebrow">{str(lead.data.category)} · {formatDate(lead.data.publishedOn)}</p><h2>{lead.title}</h2><p>{str(lead.data.excerpt)}</p><span className="text-link">Read the article</span></div>
+        <div><p className="eyebrow">{str(lead.data.category)} · {formatDate(lead.data.publishedOn)}</p><h2><Md text={lead.title} /></h2><p>{str(lead.data.excerpt)}</p><span className="text-link">Read the article</span></div>
       </Link>
       {rest.length > 0 && <div className="cms-card-grid">{rest.map((article) => {
         const author = refList(insights, article.data.author)[0];
         return <Link className="cms-card" key={article.id} href={`/insights/${article.slug}`}>
           {article.data.coverImage ? <CmsImage className="cms-card-image" media={insights.media} reference={article.data.coverImage} alt="" /> : <span className="cms-card-image cms-card-image-empty" aria-hidden="true">✳</span>}
           <p className="eyebrow">{str(article.data.category)}</p>
-          <h3>{article.title}</h3>
+          <h3><Md text={article.title} /></h3>
           <p>{str(article.data.excerpt)}</p>
           <p className="cms-muted">{[formatDate(article.data.publishedOn, "short"), `${readingMinutes(str(article.data.body))} min read`, author?.title].filter(Boolean).join(" · ")}</p>
         </Link>;

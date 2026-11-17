@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { IconBadge, type IconName } from "./animated-icons";
-import { RichText } from "./cms-render";
+import { RichText, Md } from "./cms-render";
 import { SectionButton, SectionHeading, type Section } from "./site-sections";
 
 /** A headed section with a short introduction and a grid of numbered cards. */
@@ -22,7 +22,7 @@ export function InfoGrid({ eyebrow, title, intro, items, tone = "light", columns
     <div className={`info-grid info-grid-${columns}`}>
       {items.map((item, index) => {
         const number = <span className="info-index">{String(index + 1).padStart(2, "0")}</span>;
-        const body = <>{item.icon ? <div className="info-card-top"><IconBadge name={item.icon} tone={tone === "navy" ? "dark" : "light"} />{number}</div> : number}<h3>{item.title}</h3><p>{item.text}</p>{item.href && <span className="info-more">Read more</span>}</>;
+        const body = <>{item.icon ? <div className="info-card-top"><IconBadge name={item.icon} tone={tone === "navy" ? "dark" : "light"} />{number}</div> : number}<h3><Md text={item.title} /></h3><p><Md text={item.text} /></p>{item.href && <span className="info-more">Read more</span>}</>;
         return item.href ? <Link className="info-card" href={item.href} key={item.title}>{body}</Link> : <article className="info-card" key={item.title}>{body}</article>;
       })}
     </div>
@@ -60,12 +60,12 @@ export function SectionStats({ s, note }: { s: Section; note?: ReactNode }) {
 
 export function SectionText({ s }: { s: Section }) {
   if (s.hidden) return null;
-  return <TextBlock eyebrow={s.eyebrow} title={<SectionHeading s={s} />}>{s.intro && <p>{s.intro}</p>}<RichText text={s.body} /></TextBlock>;
+  return <TextBlock eyebrow={s.eyebrow} title={<SectionHeading s={s} />}>{s.intro && <p><Md text={s.intro} /></p>}<RichText text={s.body} /></TextBlock>;
 }
 
 export function SectionBanner({ s }: { s: Section }) {
   if (s.hidden) return null;
-  return <section className="route-banner"><p className="eyebrow">{s.eyebrow}</p><h2><SectionHeading s={s} /></h2>{s.intro && <p>{s.intro}</p>}<SectionButton s={s} /></section>;
+  return <section className="route-banner"><p className="eyebrow"><Md text={s.eyebrow} /></p><h2><SectionHeading s={s} /></h2>{s.intro && <p><Md text={s.intro} /></p>}<SectionButton s={s} /></section>;
 }
 
 export const TRACK_RECORD: [string, string, IconName][] = [

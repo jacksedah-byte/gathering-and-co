@@ -2,7 +2,7 @@ import Link from "next/link";
 import PageFrame from "../page-frame";
 import { getSections, section } from "../site-sections";
 import { contactEmails, getCollection, getSiteConfig, pageMetadata, str } from "../cms-data";
-import { CmsImage, initials } from "../cms-render";
+import { CmsImage, initials, Md } from "../cms-render";
 import type { MediaInfo } from "../cms-data";
 
 export function generateMetadata() {
@@ -38,9 +38,9 @@ export default async function MediaKitPage() {
         <p className="eyebrow">01 · About the company</p>
         <h2 id="mk-about">Company description</h2>
         <h3>Short (one paragraph)</h3>
-        <blockquote className="media-kit-quote">{about.intro}</blockquote>
+        <blockquote className="media-kit-quote"><Md text={about.intro} /></blockquote>
         <h3>Longer</h3>
-        <blockquote className="media-kit-quote">{about.body}</blockquote>
+        <blockquote className="media-kit-quote"><Md text={about.body} /></blockquote>
         <dl className="media-kit-facts">
           <div><dt>Name</dt><dd>The Gathering &amp; Co.</dd></div>
           <div><dt>Based in</dt><dd>{site?.location || "Nairobi, Kenya"}</dd></div>
@@ -61,7 +61,7 @@ export default async function MediaKitPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/brand/${logo.file}.svg`} alt={`The Gathering & Co. logo, ${logo.label.toLowerCase()}`} />
             </div>
-            <figcaption><b>{logo.label}</b><span>{logo.note}</span><span className="media-kit-links"><a href={`/brand/${logo.file}.svg`} download>SVG</a><a href={`/brand/${logo.file}.png`} download>PNG</a></span></figcaption>
+            <figcaption><b><Md text={logo.label} /></b><span><Md text={logo.note} /></span><span className="media-kit-links"><a href={`/brand/${logo.file}.svg`} download>SVG</a><a href={`/brand/${logo.file}.png`} download>PNG</a></span></figcaption>
           </figure>)}
         </div>
         <dl className="media-kit-colours">
@@ -79,7 +79,7 @@ export default async function MediaKitPage() {
             return <article className="media-kit-person" key={person.id}>
               {person.data.photo ? <CmsImage className="media-kit-portrait" media={team.media} reference={person.data.photo} alt={`Portrait of ${person.title}`} /> : <div className="media-kit-portrait media-kit-monogram" aria-hidden="true">{initials(person.title)}</div>}
               <div>
-                <h3>{person.title}</h3>
+                <h3><Md text={person.title} /></h3>
                 <p className="leader-title">{str(person.data.role)}</p>
                 <p>{str(person.data.shortBio)}</p>
                 {photo ? <p><a href={photo} download target="_blank" rel="noopener noreferrer">Download portrait</a></p> : <p className="cms-muted">Portrait available on request.</p>}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Md } from "./cms-render";
 
 export type GalleryPhoto = {
   url: string;
@@ -71,7 +72,7 @@ export default function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
       {current && <figure>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={current.url} alt={current.alt} />
-        <figcaption><span>{current.caption}</span>{current.credit && <small>Photo: {current.credit}</small>}<small>{(open ?? 0) + 1} / {photos.length}</small></figcaption>
+        <figcaption><span><Md text={current.caption} /></span>{current.credit && <small>Photo: {current.credit}</small>}<small>{(open ?? 0) + 1} / {photos.length}</small></figcaption>
       </figure>}
       <button type="button" className="cms-lightbox-close" onClick={close} aria-label="Close photo viewer">×</button>
       {photos.length > 1 && <>

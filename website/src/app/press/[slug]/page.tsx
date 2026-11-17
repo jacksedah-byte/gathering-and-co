@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageFrame from "../../page-frame";
 import { entryMetadata, getEntry, slugParams, str } from "../../cms-data";
 import { PressView, heroFor } from "../../entry-views";
+import { Md } from "../../cms-render";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -29,7 +30,7 @@ async function Content({ params }: Params) {
   const bundle = await getEntry("press", slug);
   const entry = bundle.item;
   if (!entry) notFound();
-  return <PageFrame pageKey={`press/${entry.slug}`} section={`Press · ${str(entry.data.kind)}`} title={<>{entry.title}<em>.</em></>} description={str(entry.data.excerpt)} hideVisuals={true} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`press/${entry.slug}`} section={`Press · ${str(entry.data.kind)}`} title={<><Md text={entry.title} /><em>.</em></>} description={str(entry.data.excerpt)} hideVisuals={true} {...heroFor(entry, bundle)}>
     <PressView entry={entry} bundle={bundle} />
   </PageFrame>;
 }

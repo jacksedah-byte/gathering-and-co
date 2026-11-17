@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import DocShell, { DocSection } from "../doc-shell";
-import { RichText } from "../cms-render";
+import { RichText, Md } from "../cms-render";
 import { getSections, section } from "../site-sections";
 
 export const metadata: Metadata = {
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default async function RulesOfEngagementPage() {
   const rules = section(await getSections(), "rules-of-engagement");
-  return <DocShell kicker="Collaborators and volunteers" title={<>{rules.heading} <em>{rules.headingAccent}</em></>} lead={rules.intro} back={{ href: "/work-with-us", label: "Work with us" }} footer={`The Gathering & Co. · Rules of engagement${rules.eyebrow ? ` · ${rules.eyebrow}` : ""}`}>
+  return <DocShell kicker="Collaborators and volunteers" title={<><Md text={rules.heading} /> <em><Md text={rules.headingAccent} /></em></>} lead={rules.intro} back={{ href: "/work-with-us", label: "Work with us" }} footer={`The Gathering & Co. · Rules of engagement${rules.eyebrow ? ` · ${rules.eyebrow}` : ""}`}>
     <DocSection><RichText text={rules.body} /></DocSection>
   </DocShell>;
 }

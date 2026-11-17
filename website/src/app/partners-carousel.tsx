@@ -5,6 +5,7 @@ import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { useCmsPartners } from "./use-cms-partners";
 import type { CmsPartner } from "./cms-content";
+import { Md } from "./cms-render";
 
 function initialsFor(name: string) {
   return name
@@ -100,11 +101,11 @@ export default function PartnersCarousel() {
     >
       <div className="partner-section-head" data-motion="rise">
         <div>
-          <p className="reference-kicker">{settings.eyebrow}</p>
-          <h2 id="partners-title">{settings.heading}</h2>
+          <p className="reference-kicker"><Md text={settings.eyebrow} /></p>
+          <h2 id="partners-title"><Md text={settings.heading} /></h2>
         </div>
         <div className="partner-section-intro">
-          <p>{settings.intro}</p>
+          <p><Md text={settings.intro} /></p>
           <Link className="reference-text-link" href="/contact">
             Partner with us
           </Link>

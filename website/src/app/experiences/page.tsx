@@ -4,6 +4,7 @@ import { getCollection, mediaUrl, pageMetadata, str } from "../cms-data";
 import SpeakingSection from "../speaking-section";
 import { ClientsWall } from "../partners-carousel";
 import { getSections, paragraphs, section } from "../site-sections";
+import { Md } from "../cms-render";
 
 export function generateMetadata() {
   return pageMetadata("experiences", { title: "Experiences & Work | The Gathering & Co.", description: "Conferences, forums, launches and campus events delivered by The Gathering & Co. in Nairobi and across Kenya." });
@@ -29,7 +30,7 @@ export default async function ExperiencesPage() {
     };
   });
   return <PageFrame pageKey="experiences" section="Experiences & Work" title={<>Good ideas deserve<br />to be <em>brought to life.</em></>} description="Conferences, forums, launches and campus events we have hosted, delivered and supported, and the stages our team has spoken on.">
-    {!intro.hidden && <section className="experience-intro"><p className="route-large-copy">{intro.intro}</p><div><span className="eyebrow">{intro.eyebrow}</span>{paragraphs(intro.body).map((text) => <p key={text}>{text}</p>)}</div></section>}
+    {!intro.hidden && <section className="experience-intro"><p className="route-large-copy"><Md text={intro.intro} /></p><div><span className="eyebrow"><Md text={intro.eyebrow} /></span>{paragraphs(intro.body).map((text) => <p key={text}><Md text={text} /></p>)}</div></section>}
     <ExperienceList items={items} />
     <ClientsWall />
     <SpeakingSection appearances={appearances} team={team} copy={section(sections, "on-stage")} booking={section(sections, "on-stage-booking")} />

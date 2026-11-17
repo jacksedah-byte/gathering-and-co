@@ -9,6 +9,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { isConvexConfigured } from "./cms-runtime-provider";
 import { DEFAULT_FORMS, type FormDef, type FormFieldDef } from "../../convex/formDefaults";
 import { readAttribution } from "./analytics-tracker";
+import { Md } from "./cms-render";
 
 const FILE_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png";
 const FILE_MAX_BYTES = 10 * 1024 * 1024;
@@ -35,7 +36,7 @@ function Field({ field }: { field: FormFieldDef }) {
   else if (field.type === "file") control = <input {...common} name={`file:${field.id}`} type="file" accept={FILE_ACCEPT} className="route-form-file" />;
   else control = <input {...common} type={field.type} autoComplete={autoComplete} maxLength={field.type === "url" ? 500 : 300} />;
   return <label className={field.width === "half" ? "route-form-half" : "route-form-full"}>
-    {field.label}
+    <Md text={field.label} />
     {control}
     {field.help && <small id={`${field.id}-help`} className="route-form-help">{field.help}</small>}
   </label>;
@@ -142,9 +143,9 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
   if (submitted) return <div className="form-response" role="status"><h2>{form.successTitle}</h2><p>{form.successMessage}</p></div>;
 
   return <form className="route-form" onSubmit={handleSubmit} id="apply">
-    <p className="route-quote">{form.title}</p>
-    {form.intro && <p className="route-form-intro">{form.intro}</p>}
-    {target ? <p className="route-form-intro">Applying for: <b>{target.title}</b></p> : opportunity && <p className="route-form-intro">Applying for: <b>{opportunity.replace(/-/g, " ")}</b></p>}
+    <p className="route-quote"><Md text={form.title} /></p>
+    {form.intro && <p className="route-form-intro"><Md text={form.intro} /></p>}
+    {target ? <p className="route-form-intro">Applying for: <b><Md text={target.title} /></b></p> : opportunity && <p className="route-form-intro">Applying for: <b>{opportunity.replace(/-/g, " ")}</b></p>}
     {!isConvexConfigured && <div className="form-preview-warning">Enquiry storage is not configured. This form is disabled until Convex is connected.</div>}
     <div className="route-form-grid">{fields.map((field) => <Field key={field.id} field={field} />)}</div>
     <label className="form-consent"><input type="checkbox" name="consent" required /><span>{form.consentText}</span></label>

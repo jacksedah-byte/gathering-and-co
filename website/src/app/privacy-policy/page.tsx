@@ -1,5 +1,5 @@
 import PageFrame from "../page-frame";
-import { RichText } from "../cms-render";
+import { RichText, Md } from "../cms-render";
 import { getSections, section } from "../site-sections";
 import { pageMetadata } from "../cms-data";
 
@@ -16,7 +16,7 @@ export default async function PrivacyPolicyPage() {
 
   return <PageFrame pageKey="privacy-policy" section="Privacy Notice" variant="forest" title={<>Privacy and<br /><em>your information.</em></>} description="What we collect through this website, why we collect it, who helps us process it, how long we keep it and the rights you have.">
     <article className="legal-content">
-      {legal.eyebrow && <p className="legal-updated">{legal.eyebrow}</p>}
+      {legal.eyebrow && <p className="legal-updated"><Md text={legal.eyebrow} /></p>}
       <RichText text={legal.body} />
     </article>
   </PageFrame>;

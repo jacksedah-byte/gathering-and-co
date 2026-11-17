@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageFrame from "../../page-frame";
 import { entryMetadata, getEntry, slugParams, str } from "../../cms-data";
 import { ArticleView, heroFor } from "../../entry-views";
+import { Md } from "../../cms-render";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -29,7 +30,7 @@ async function Content({ params }: Params) {
   const bundle = await getEntry("insights", slug);
   const entry = bundle.item;
   if (!entry) notFound();
-  return <PageFrame pageKey={`insights/${entry.slug}`} section={`Insights · ${str(entry.data.category)}`} title={<>{entry.title}<em>.</em></>} description={str(entry.data.excerpt)} hideVisuals={true} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`insights/${entry.slug}`} section={`Insights · ${str(entry.data.category)}`} title={<><Md text={entry.title} /><em>.</em></>} description={str(entry.data.excerpt)} hideVisuals={true} {...heroFor(entry, bundle)}>
     <ArticleView entry={entry} bundle={bundle} />
   </PageFrame>;
 }

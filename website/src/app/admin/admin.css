@@ -921,3 +921,9 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-team-preview .team-socials { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .cms-team-preview .team-socials span { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid #1f3954; border-radius: 50%; color: #1f3954; }
 .cms-team-preview .team-socials svg { width: 16px; height: 16px; }
+
+.cms-format-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.cms-format-bar button { min-width: 32px; height: 28px; padding: 0 8px; border: 1px solid var(--c-line, #d9cfc6); border-radius: 6px; color: var(--c-ink, #1b1411); background: transparent; font: inherit; font-size: 13px; cursor: pointer; }
+.cms-format-bar button:hover:not(:disabled) { background: rgba(31, 57, 84, .08); }
+.cms-format-bar button:focus-visible { outline: 2px solid var(--c-accent, #33cc7a); outline-offset: 2px; }
+.cms-format-note { color: var(--c-muted, #66574f); font-size: 12px; }

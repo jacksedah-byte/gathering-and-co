@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageFrame from "../../page-frame";
 import { cachedNow, entryMetadata, getEntry, slugParams, str } from "../../cms-data";
 import { OpportunityView, heroFor } from "../../entry-views";
+import { Md } from "../../cms-render";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -29,7 +30,7 @@ async function Content({ params }: Params) {
   const bundle = await getEntry("opportunities", slug);
   const entry = bundle.item;
   if (!entry) notFound();
-  return <PageFrame pageKey={`opportunities/${entry.slug}`} section={`Work With Us · ${str(entry.data.kind)}`} title={<>{entry.title}<em>.</em></>} description={str(entry.data.summary)} hideVisuals={true} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`opportunities/${entry.slug}`} section={`Work With Us · ${str(entry.data.kind)}`} title={<><Md text={entry.title} /><em>.</em></>} description={str(entry.data.summary)} hideVisuals={true} {...heroFor(entry, bundle)}>
     <OpportunityView entry={entry} bundle={bundle} now={await cachedNow()} />
   </PageFrame>;
 }

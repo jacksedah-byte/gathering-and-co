@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import PrintButton from "./print-button";
 import "./docs.css";
+import { Md } from "./cms-render";
 
 /**
  * A printable, always-current document built from CMS content. On screen it
@@ -17,7 +18,7 @@ export default function DocShell({ kicker, title, lead, back = { href: "/", labe
 }) {
   return <div className="doc-page">
     <div className="doc-toolbar" role="toolbar" aria-label="Document actions">
-      <Link className="doc-button" href={back.href}>{back.label}</Link>
+      <Link className="doc-button" href={back.href}><Md text={back.label} /></Link>
       <span className="doc-toolbar-note">Always up to date. Choose “Save as PDF” in the print window.</span>
       <PrintButton />
     </div>

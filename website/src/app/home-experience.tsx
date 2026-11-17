@@ -12,6 +12,7 @@ import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
 import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
+import { Md } from "./cms-render";
 
 
 
@@ -38,7 +39,7 @@ export type HomeData = {
 };
 
 function Heading({ block }: { block: HomeBlock }) {
-  return <>{block.heading}{block.headingAccent && <>{block.heading && <br />}<em>{block.headingAccent}</em></>}</>;
+  return <><Md text={block.heading} />{block.headingAccent && <>{block.heading && <br />}<em><Md text={block.headingAccent} /></em></>}</>;
 }
 
 const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -78,24 +79,24 @@ export default function HomeExperience({ data }: { data: HomeData }) {
 
       {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>
       {!purpose.hidden && <section className="reference-sheet purpose-section has-watermark" id="purpose"><BrandWatermark position="top-right" />
-        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">{purpose.eyebrow}</p><h2><Heading block={purpose} /></h2>{purpose.intro && <p className="reference-section-lead">{purpose.intro}</p>}</div>
+        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker"><Md text={purpose.eyebrow} /></p><h2><Heading block={purpose} /></h2>{purpose.intro && <p className="reference-section-lead"><Md text={purpose.intro} /></p>}</div>
         <div className="purpose-stage">
           <div className="purpose-stage-label"><span>THE QUESTION</span><span>THE EXPERIENCE</span></div>
           <div className="purpose-rows">
-            {purpose.items.map((item, index) => <div className="purpose-row" key={item.title} data-motion="rise"><span className="purpose-index">{item.label ?? String(index + 1).padStart(2, "0")}</span><p>{item.title}</p><span className="purpose-arrow" aria-hidden="true">→</span><p>{item.text}</p></div>)}
+            {purpose.items.map((item, index) => <div className="purpose-row" key={item.title} data-motion="rise"><span className="purpose-index">{item.label ?? String(index + 1).padStart(2, "0")}</span><p><Md text={item.title} /></p><span className="purpose-arrow" aria-hidden="true">→</span><p><Md text={item.text} /></p></div>)}
           </div>
           <div className="purpose-wave" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <i key={index} style={{ "--bar": `${10 + ((index * 17) % 42)}px` } as React.CSSProperties} />)}</div>
         </div>
-        {purpose.body && <p className="purpose-footnote">{purpose.body}</p>}
+        {purpose.body && <p className="purpose-footnote"><Md text={purpose.body} /></p>}
       </section>}
 
       <section className="reference-sheet service-section" id="what-we-do">
         <div className="reference-section-head service-section-head" data-motion="rise"><p className="reference-kicker">02 / What we do</p><h2>From the first idea<br /><em>to the event day.</em></h2><p className="reference-section-lead">{NUMBER_WORDS[services.length] ?? services.length} ways we help. Choose one to see more.</p></div>
         <div className="service-explorer">
-          <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>{String(index + 1).padStart(2, "0")}</span><span>{item.title}</span></button>)}</div>
+          <div className="service-tabs" role="tablist" aria-label="Service capabilities">{services.map((item, index) => <button className={index === activeService ? "service-tab service-tab-active" : "service-tab"} type="button" role="tab" aria-selected={index === activeService} aria-controls="service-detail" id={`service-tab-${index}`} key={item.title} onClick={() => setActiveService(index)}><span>{String(index + 1).padStart(2, "0")}</span><span><Md text={item.title} /></span></button>)}</div>
           <article className="service-detail" id="service-detail" role="tabpanel" aria-labelledby={`service-tab-${activeService}`}>
             <div className="service-detail-photo" role="img" aria-label={`Photograph for ${service.title}`} style={{ backgroundImage: `url("${service.photo}")` }} />
-            <p className="reference-kicker">{service.short}</p><h3>{service.title}</h3><p className="service-detail-copy">{service.description}</p>
+            <p className="reference-kicker">{service.short}</p><h3><Md text={service.title} /></h3><p className="service-detail-copy"><Md text={service.description} /></p>
             <ul>{service.capabilities.map((capability) => <li key={capability}>{capability}</li>)}</ul>
             <Link className="reference-text-link" href={service.href}>Explore this service</Link>
           </article>
@@ -106,7 +107,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="reference-section-head experience-head" data-motion="rise"><p className="reference-kicker">03 / Our work</p><h2>Ideas are important.<br /><em>So is bringing them to life.</em></h2><p className="reference-section-lead">Conferences, forums and launches we have hosted, delivered and supported.</p></div>
         <div className="experience-hold"><div className="experience-track">{experiences.map((item, index) => <article className="experience-card" key={item.slug}>
           <div className="experience-photo" role="img" aria-label={item.alt} style={{ backgroundImage: `linear-gradient(180deg, transparent 50%, rgba(27,20,17,.76)), url("${item.image}")` }}><span className="experience-card-number">{String(index + 1).padStart(2, "0")}</span><span className="experience-card-place">{item.category.toUpperCase()}</span></div>
-          <div className="experience-card-copy"><span className="experience-tag"><i/> {item.category}</span><h3>{item.title}</h3><p>{item.role}</p><p className="experience-card-detail">{item.detail}</p><Link className="reference-text-link" href={`/experiences/${item.slug}`}>Read more</Link></div>
+          <div className="experience-card-copy"><span className="experience-tag"><i/> {item.category}</span><h3><Md text={item.title} /></h3><p>{item.role}</p><p className="experience-card-detail">{item.detail}</p><Link className="reference-text-link" href={`/experiences/${item.slug}`}>Read more</Link></div>
         </article>)}</div></div>
         <div className="experience-controls"><span>SCROLL TO EXPLORE</span><span className="experience-progress"><i /></span><span>{String(experiences.length).padStart(2, "0")} PROJECTS</span></div>
       </section>
@@ -115,7 +116,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker">04 / The people behind it</p><h2>A focused team.<br /><em>Shared responsibility.</em></h2><p className="reference-section-lead">A leadership team of {NUMBER_WORDS[leaders.length]?.toLowerCase() ?? leaders.length}, with trusted specialists brought in for each project.</p></div>
         <div className="leadership-editorial">
           <div className="leader-list">{leaders.map((leader) => <article className="leader-row" key={leader.name}>{leader.photo ? <span className="leader-initials leader-photo-small" aria-hidden="true" style={{ backgroundImage: `url("${leader.photo}")` }} /> : <span className="leader-initials" aria-hidden="true">{leader.initials}</span>}<div><p className="reference-kicker">{leader.role}</p><h3>{leader.name}</h3><p>{leader.copy}</p></div></article>)}</div>
-          <article className="leadership-facts"><p className="reference-kicker">What guides the work</p><div className="principle-list">{principles.map((item, index) => <div className="principle-line" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><div><h4>{item.title}</h4><p>{item.text}</p></div></div>)}</div><Link className="reference-text-link" href="/our-team">Meet the team</Link></article>
+          <article className="leadership-facts"><p className="reference-kicker">What guides the work</p><div className="principle-list">{principles.map((item, index) => <div className="principle-line" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><div><h4><Md text={item.title} /></h4><p><Md text={item.text} /></p></div></div>)}</div><Link className="reference-text-link" href="/our-team">Meet the team</Link></article>
         </div>
       </section>
 
@@ -128,8 +129,8 @@ export default function HomeExperience({ data }: { data: HomeData }) {
       <PartnersCarousel />
 
       {!approach.hidden && <section className="reference-sheet process-section" id="approach">
-        <div className="reference-section-head process-head" data-motion="rise"><p className="reference-kicker">{approach.eyebrow}</p><h2><Heading block={approach} /></h2>{approach.intro && <p className="reference-section-lead">{approach.intro}</p>}</div>
-        <div className="process-stack">{approach.items.map((item, index) => <article className={`process-card process-card-${(index % 3) + 1}`} key={item.title}><span className="process-card-number">{item.label ?? String(index + 1).padStart(2, "0")}</span><div><p className="reference-kicker">PART {String(index + 1).padStart(2, "0")}</p><h3>{item.title}</h3><p>{item.text}</p></div><span className="process-card-mark" aria-hidden="true">{["◌", "⌁", "✳"][index % 3]}</span></article>)}</div>
+        <div className="reference-section-head process-head" data-motion="rise"><p className="reference-kicker"><Md text={approach.eyebrow} /></p><h2><Heading block={approach} /></h2>{approach.intro && <p className="reference-section-lead"><Md text={approach.intro} /></p>}</div>
+        <div className="process-stack">{approach.items.map((item, index) => <article className={`process-card process-card-${(index % 3) + 1}`} key={item.title}><span className="process-card-number">{item.label ?? String(index + 1).padStart(2, "0")}</span><div><p className="reference-kicker">PART {String(index + 1).padStart(2, "0")}</p><h3><Md text={item.title} /></h3><p><Md text={item.text} /></p></div><span className="process-card-mark" aria-hidden="true">{["◌", "⌁", "✳"][index % 3]}</span></article>)}</div>
       </section>}
 
       <section className="reference-sheet insight-section" id="insights">
@@ -145,7 +146,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
       <section className="reference-cta has-watermark" id="start"><BrandWatermark tone="dark" position="right" />
         <div className="reference-cta-photo" role="img" aria-label="A gathering in a bright hall" />
         <div className="reference-cta-shade" />
-        <div className="reference-cta-copy"><p className="reference-kicker">{cta.eyebrow}</p><h2><Heading block={cta} /></h2>{cta.intro && <p>{cta.intro}</p>}<div className="reference-actions"><Link className="reference-pill" href={cta.buttonUrl || "/start-a-project"}>{cta.buttonLabel || "Start a project"}</Link><BookCallLink /></div></div>
+        <div className="reference-cta-copy"><p className="reference-kicker"><Md text={cta.eyebrow} /></p><h2><Heading block={cta} /></h2>{cta.intro && <p><Md text={cta.intro} /></p>}<div className="reference-actions"><Link className="reference-pill" href={cta.buttonUrl || "/start-a-project"}>{cta.buttonLabel || "Start a project"}</Link><BookCallLink /></div></div>
       </section>
       </>}
     </main>

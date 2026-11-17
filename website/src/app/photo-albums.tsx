@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { str, type ContentBundle, type PublicEntry } from "./cms-data";
-import { CmsImage, formatDate } from "./cms-render";
+import { CmsImage, formatDate, Md } from "./cms-render";
 
 type Album = {
   key: string;
@@ -49,7 +49,7 @@ export function PhotoAlbums({ albums, limit }: { albums: Album[]; limit?: number
     {shown.map((album) => <Link className="cms-card cms-gallery-card" key={album.key} href={album.href}>
       {album.cover ? <CmsImage className="cms-card-image" media={album.media} reference={album.cover} alt="" /> : <span className="cms-card-image cms-card-image-empty" aria-hidden="true">▦</span>}
       <p className="eyebrow">{[album.kind, album.date].filter(Boolean).join(" · ")}</p>
-      <h3>{album.title}</h3>
+      <h3><Md text={album.title} /></h3>
       <p className="cms-muted">{album.count} {album.count === 1 ? "photo" : "photos"}</p>
       <span className="row-button" aria-hidden="true">View photos</span>
     </Link>)}

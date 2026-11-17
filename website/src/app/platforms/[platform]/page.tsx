@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageFrame from "../../page-frame";
 import { entryMetadata, getEntry, slugParams, str } from "../../cms-data";
 import { PlatformView, heroFor } from "../../entry-views";
+import { Md } from "../../cms-render";
 
 type Params = { params: Promise<{ platform: string }> };
 
@@ -29,7 +30,7 @@ async function Content({ params }: Params) {
   const bundle = await getEntry("platforms", platform);
   const entry = bundle.item;
   if (!entry) notFound();
-  return <PageFrame pageKey={`platforms/${entry.slug}`} section={"Our Platforms · Concept"} variant={"terracotta"} title={<>{entry.title}<em>.</em></>} description={str(entry.data.lead)} hideVisuals={false} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`platforms/${entry.slug}`} section={"Our Platforms · Concept"} variant={"terracotta"} title={<><Md text={entry.title} /><em>.</em></>} description={str(entry.data.lead)} hideVisuals={false} {...heroFor(entry, bundle)}>
     <PlatformView entry={entry} bundle={bundle} />
   </PageFrame>;
 }

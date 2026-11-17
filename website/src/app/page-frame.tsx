@@ -11,6 +11,7 @@ import { useCmsMediaUrl } from "./cms-media";
 import { BookCallLink } from "./contact-links";
 import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
+import { Md } from "./cms-render";
 
 export type PageFrameProps = {
   section: string;
@@ -77,8 +78,8 @@ export default function PageFrame({ section, title, description, children, pageK
         <div className="reference-hero-shade" />
         <div className="reference-hero-copy" data-motion="rise">
           <p className="reference-kicker"><span className="live-dot" /> {publishedPage?.heroEyebrow || `${section} · The Gathering & Co.`}</p>
-          <h1 id="page-title">{pageTitle}</h1>
-          <p className="reference-lead">{pageDescription}</p>
+          <h1 id="page-title">{typeof pageTitle === "string" ? <Md text={pageTitle} /> : pageTitle}</h1>
+          <p className="reference-lead"><Md text={pageDescription} /></p>
                 {!hideActions && <div className="reference-actions">
                   <Link className="reference-pill" href={primaryActionUrl}>{publishedPage?.primaryActionLabel || "Start a project"}</Link>
                   <BookCallLink />
@@ -94,7 +95,7 @@ export default function PageFrame({ section, title, description, children, pageK
       <div className={`reference-sheet route-body reference-subpage-body has-watermark reference-subpage-body-${pageKey.split("/")[0]}`}>
         <BrandWatermark position="top-right" className="page-watermark" />
         {isPublished && cmsPage.replaceDefaultSections ? <CmsPageBuilder sections={cmsPage.sections ?? []} /> : <>
-          {paragraphs.length ? <div className="cms-page-body">{paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}>{paragraph}</p>)}</div> : children}
+          {paragraphs.length ? <div className="cms-page-body">{paragraphs.map((paragraph, index) => <p key={`${index}-${paragraph}`}><Md text={paragraph} /></p>)}</div> : children}
         </>}
       </div>
     </main>

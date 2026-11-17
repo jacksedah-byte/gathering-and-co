@@ -3,7 +3,7 @@ import PageFrame from "../page-frame";
 import ContactForm from "../contact-form";
 import BrandWatermark from "../brand-watermark";
 import { cachedNow, fileHref, getCollection, getForm, pageMetadata, str } from "../cms-data";
-import { formatDate } from "../cms-render";
+import { formatDate, Md } from "../cms-render";
 import { applicationsOpen } from "../opportunity-status";
 
 export function generateMetadata() {
@@ -28,7 +28,7 @@ export default async function WorkWithUsPage() {
           const deadline = str(item.data.deadline);
           return <li className={`role-card role-card-${(index % 3) + 1}`} key={item.id}>
             <div className="role-card-top"><span className="role-index">{String(index + 1).padStart(2, "0")}</span><span className="role-kind">{str(item.data.kind) === "Volunteer" ? "Volunteer" : str(item.data.commitment) || str(item.data.kind)}</span></div>
-            <h3>{item.title}</h3>
+            <h3><Md text={item.title} /></h3>
             <p>{str(item.data.summary)}</p>
             {deadline && <p className="role-deadline">Apply by {formatDate(deadline)}</p>}
             <div className="role-card-actions">

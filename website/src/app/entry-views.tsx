@@ -3,7 +3,7 @@ import { applicationsOpen } from "./opportunity-status";
 import type { ReactNode } from "react";
 import PageFrame from "./page-frame";
 import { fileHref, mediaUrl, refList, str, strings, type MediaInfo, type PublicEntry } from "./cms-data";
-import { CmsImage, eventDateParts, formatDate, formatEventWhen, initials, JsonLd, RichText } from "./cms-render";
+import { CmsImage, eventDateParts, formatDate, formatEventWhen, initials, JsonLd, RichText, Md } from "./cms-render";
 import GalleryGrid, { type GalleryPhoto } from "./gallery-grid";
 import RegistrationPanel from "./registration-panel";
 import { siteUrl } from "./site-url";
@@ -55,7 +55,7 @@ function GallerySection({ gallery, bundle }: { gallery?: PublicEntry; bundle: Bu
   const photos = galleryPhotos(gallery, bundle);
   if (!gallery || !photos.length) return null;
   return <section className="cms-gallery-section">
-    <div className="cms-section-heading"><p className="eyebrow">Photo gallery</p><h2>{gallery.title}</h2>{gallery.slug && <Link className="text-link" href={`/gallery/${gallery.slug}`}>View the full gallery</Link>}</div>
+    <div className="cms-section-heading"><p className="eyebrow">Photo gallery</p><h2><Md text={gallery.title} /></h2>{gallery.slug && <Link className="text-link" href={`/gallery/${gallery.slug}`}>View the full gallery</Link>}</div>
     <GalleryGrid photos={photos.slice(0, 8)} />
   </section>;
 }
@@ -161,12 +161,12 @@ export function ArticleView({ entry, bundle }: { entry: PublicEntry; bundle: Bun
       <span>{str(d.category)}</span>
       <span>{formatDate(d.publishedOn)}</span>
       <span>{readingMinutes(str(d.body))} min read</span>
-      {author && <span>By {author.title}</span>}
+      {author && <span>By <Md text={author.title} /></span>}
     </header>
     {d.coverImage ? <CmsImage className="cms-article-cover" media={bundle.media} reference={d.coverImage} alt={mediaAlt(bundle, d.coverImage) ?? ""} priority /> : null}
     <RichText text={d.body} className="cms-article-body" />
     {tags.length > 0 && <p className="cms-tags">{tags.map((tag) => <span key={tag}>#{tag}</span>)}</p>}
-    {author && <aside className="cms-author">{author.data.photo ? <CmsImage className="cms-author-photo" media={bundle.media} reference={author.data.photo} alt="" /> : <span className="cms-testimonial-initials" aria-hidden="true">{initials(author.title)}</span>}<div><b>{author.title}</b><span>{str(author.data.role)}</span></div></aside>}
+    {author && <aside className="cms-author">{author.data.photo ? <CmsImage className="cms-author-photo" media={bundle.media} reference={author.data.photo} alt="" /> : <span className="cms-testimonial-initials" aria-hidden="true">{initials(author.title)}</span>}<div><b><Md text={author.title} /></b><span>{str(author.data.role)}</span></div></aside>}
     <div className="service-next"><Link className="text-link" href="/insights">All insights</Link><Link className="button button-dark" href="/contact">Share a thought with us</Link></div>
   </article>;
 }
@@ -218,8 +218,8 @@ export function EventView({ entry, bundle, preview, now }: { entry: PublicEntry;
         </div>
         <p className="route-large-copy">{str(d.summary)}</p>
         <RichText text={d.description} />
-        {programme.length > 0 && <section className="cms-programme"><h2>Programme</h2><ol>{programme.map((row, index) => <li key={index}><span>{row.time}</span><div><b>{row.title}</b>{row.details && <p>{row.details}</p>}</div></li>)}</ol></section>}
-        {speakers.length > 0 && <section className="cms-speakers"><h2>Speakers</h2><div className="cms-speaker-grid">{speakers.map((speaker) => <article key={speaker.id} className="cms-speaker">{speaker.data.photo ? <CmsImage className="cms-speaker-photo" media={bundle.media} reference={speaker.data.photo} alt={`Portrait of ${speaker.title}`} /> : <span className="cms-speaker-initials" aria-hidden="true">{initials(speaker.title)}</span>}<h3>{speaker.title}</h3><p className="cms-speaker-role">{[str(speaker.data.role), str(speaker.data.organisation)].filter(Boolean).join(", ")}</p>{str(speaker.data.bio) && <p>{str(speaker.data.bio)}</p>}{str(speaker.data.linkedin) && <a className="text-link" href={str(speaker.data.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a>}</article>)}</div></section>}
+        {programme.length > 0 && <section className="cms-programme"><h2>Programme</h2><ol>{programme.map((row, index) => <li key={index}><span>{row.time}</span><div><b><Md text={row.title} /></b>{row.details && <p><Md text={row.details} /></p>}</div></li>)}</ol></section>}
+        {speakers.length > 0 && <section className="cms-speakers"><h2>Speakers</h2><div className="cms-speaker-grid">{speakers.map((speaker) => <article key={speaker.id} className="cms-speaker">{speaker.data.photo ? <CmsImage className="cms-speaker-photo" media={bundle.media} reference={speaker.data.photo} alt={`Portrait of ${speaker.title}`} /> : <span className="cms-speaker-initials" aria-hidden="true">{initials(speaker.title)}</span>}<h3><Md text={speaker.title} /></h3><p className="cms-speaker-role">{[str(speaker.data.role), str(speaker.data.organisation)].filter(Boolean).join(", ")}</p>{str(speaker.data.bio) && <p>{str(speaker.data.bio)}</p>}{str(speaker.data.linkedin) && <a className="text-link" href={str(speaker.data.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a>}</article>)}</div></section>}
       </article>
       <aside className="cms-event-aside" id="register">
         {state === "Past" ? <div className="cms-register-card"><p className="eyebrow">This event has taken place</p><p>Thank you to everyone who came.</p>{gallery && <Link className="button button-dark" href={`/gallery/${gallery.slug}`}>See the photos</Link>}</div>
@@ -341,7 +341,7 @@ export function EntryPage({ entry, bundle, notice, now }: { entry: PublicEntry; 
       default: return <section className="cms-generic-preview"><RichText text={leadFor(entry)} /></section>;
     }
   })();
-  return <PageFrame pageKey={`preview/${entry.collection}`} section={config.section} variant={config.variant} title={<>{entry.title}<em>.</em></>} description={leadFor(entry)} hideVisuals notice={notice} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`preview/${entry.collection}`} section={config.section} variant={config.variant} title={<><Md text={entry.title} /><em>.</em></>} description={leadFor(entry)} hideVisuals notice={notice} {...heroFor(entry, bundle)}>
     {view}
   </PageFrame>;
 }

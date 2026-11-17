@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageFrame from "../../page-frame";
 import { entryMetadata, getEntry, slugParams, str } from "../../cms-data";
 import { ServiceView, heroFor } from "../../entry-views";
+import { Md } from "../../cms-render";
 
 type Params = { params: Promise<{ service: string }> };
 
@@ -29,7 +30,7 @@ async function Content({ params }: Params) {
   const bundle = await getEntry("services", service);
   const entry = bundle.item;
   if (!entry) notFound();
-  return <PageFrame pageKey={`what-we-do/${entry.slug}`} section={"What We Do · Service"} title={<>{entry.title}<em>.</em></>} description={str(entry.data.lead)} hideVisuals={false} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`what-we-do/${entry.slug}`} section={"What We Do · Service"} title={<><Md text={entry.title} /><em>.</em></>} description={str(entry.data.lead)} hideVisuals={false} {...heroFor(entry, bundle)}>
     <ServiceView entry={entry} bundle={bundle} />
   </PageFrame>;
 }

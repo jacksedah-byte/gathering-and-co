@@ -13,6 +13,7 @@ import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
 import { WhatsAppButton } from "./contact-links";
 import BrandWatermark from "./brand-watermark";
 import { whatsappHref } from "./contact-hrefs";
+import { Md } from "./cms-render";
 
 const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
 
@@ -154,7 +155,7 @@ export function SiteFooter() {
       <div className="footer-directory">
         {columns.length > 0 ? columns.map((column) => (
           <nav className="footer-column" aria-label={column.title} key={column.title}>
-            <p className="footer-column-title">{column.title}</p>
+            <p className="footer-column-title"><Md text={column.title} /></p>
             <div className="footer-nav-links">
               {column.links.filter((link) => safeCmsHref(link.href)).map(({ label, href }) => (
                 <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>
@@ -187,7 +188,7 @@ export function SiteFooter() {
                   target={social.href.startsWith("https://") ? "_blank" : undefined}
                   rel={social.href.startsWith("https://") ? "noreferrer" : undefined}
                 >
-                  {social.label}
+                  <Md text={social.label} />
                 </a>
               ))}
             </div>

@@ -5,6 +5,7 @@ import PageFrame from "../page-frame";
 import ContactForm from "../contact-form";
 import { contactEmails, getCollection, getForm, getSiteConfig, pageMetadata, refList, str, strings } from "../cms-data";
 import { Testimonials } from "../entry-views";
+import { Md } from "../cms-render";
 
 export function generateMetadata() {
   return pageMetadata("partnerships", { title: "Partnerships | The Gathering & Co.", description: "Explore strategic, sponsorship, institutional, media, community, venue and production partnerships." });
@@ -21,7 +22,7 @@ export default async function PartnershipsPage() {
         const prospectus = refList(packages, item.data.prospectus)[0];
         return <article className={`cms-package${item.data.highlighted === true ? " cms-package-highlight" : ""}`} key={item.id}>
           {item.data.highlighted === true && <span className="cms-badge cms-badge-open">Most popular</span>}
-          <h3>{item.title}</h3>
+          <h3><Md text={item.title} /></h3>
           <p className="cms-package-price">{str(item.data.price) || "On request"}</p>
           <p>{str(item.data.summary)}</p>
           <ul>{strings(item.data.benefits).map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
@@ -31,7 +32,7 @@ export default async function PartnershipsPage() {
     </section>}
     <SectionText s={section(sections, "partnerships-why")} />
     <SectionGrid s={section(sections, "partnerships-steps")} tone="navy" columns={4} />
-    <div className="contact-page-grid" id="partnership-form"><div>{types.intro && <p className="route-large-copy">{types.intro}</p>}{!types.hidden && types.items.length > 0 && <div className="partnership-types">{types.items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span>{item.title}</div>)}</div>}<p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}>{partnerships}</a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
+    <div className="contact-page-grid" id="partnership-form"><div>{types.intro && <p className="route-large-copy"><Md text={types.intro} /></p>}{!types.hidden && types.items.length > 0 && <div className="partnership-types">{types.items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span><Md text={item.title} /></div>)}</div>}<p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}>{partnerships}</a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
     <Testimonials items={testimonials.items.slice(0, 6)} bundle={testimonials} heading="What partners say" />
   </PageFrame>;
 }

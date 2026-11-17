@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageFrame from "../../page-frame";
 import { entryMetadata, getEntry, slugParams, str } from "../../cms-data";
 import { GalleryView, heroFor } from "../../entry-views";
+import { Md } from "../../cms-render";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -29,7 +30,7 @@ async function Content({ params }: Params) {
   const bundle = await getEntry("galleries", slug);
   const entry = bundle.item;
   if (!entry) notFound();
-  return <PageFrame pageKey={`galleries/${entry.slug}`} section={"Gallery"} title={<>{entry.title}<em>.</em></>} description={str(entry.data.description) || `Photos from ${entry.title}.`} hideVisuals={true} {...heroFor(entry, bundle)}>
+  return <PageFrame pageKey={`galleries/${entry.slug}`} section={"Gallery"} title={<><Md text={entry.title} /><em>.</em></>} description={str(entry.data.description) || `Photos from ${entry.title}.`} hideVisuals={true} {...heroFor(entry, bundle)}>
     <GalleryView entry={entry} bundle={bundle} />
   </PageFrame>;
 }

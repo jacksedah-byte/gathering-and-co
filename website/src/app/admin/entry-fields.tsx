@@ -18,18 +18,26 @@ const arr = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) 
 /** One collection field, rendered with the right control for its type. */
 export function EntryField({ field, value, onChange, disabled, error }: { field: FieldDef; value: unknown; onChange: Change; disabled?: boolean; error?: string }) {
   const common = { label: field.label, help: field.help, required: field.required, error, half: field.half };
+  /** Wording shown on the website can carry bold, italic and links; search fields and addresses cannot. */
+  const formatted = (field.type === "text" || field.type === "textarea") && field.group !== "SEO" && !/^(slug|location|seo)/.test(field.key);
   switch (field.type) {
     case "text":
     case "url":
     case "email":
       return <FieldShell {...common} counter={field.max ? { value: str(value).length, max: field.max } : undefined}>
-        {(id, describedBy) => <input id={id} aria-describedby={describedBy} type={field.type === "text" ? "text" : field.type} inputMode={field.type === "url" ? "url" : field.type === "email" ? "email" : undefined}
-          value={str(value)} maxLength={field.max ? field.max + 20 : undefined} placeholder={field.placeholder ?? (field.type === "url" ? "https://" : undefined)} disabled={disabled}
-          onChange={(event) => onChange(event.target.value)} />}
+        {(id, describedBy) => <>
+          {formatted && <FormatBar id={id} label={field.label} value={str(value)} onChange={onChange} disabled={disabled} />}
+          <input id={id} aria-describedby={describedBy} type={field.type === "text" ? "text" : field.type} inputMode={field.type === "url" ? "url" : field.type === "email" ? "email" : undefined}
+            value={str(value)} maxLength={field.max ? field.max + 20 : undefined} placeholder={field.placeholder ?? (field.type === "url" ? "https://" : undefined)} disabled={disabled}
+            onChange={(event) => onChange(event.target.value)} />
+        </>}
       </FieldShell>;
     case "textarea":
       return <FieldShell {...common} counter={field.max ? { value: str(value).length, max: field.max } : undefined}>
-        {(id, describedBy) => <textarea id={id} aria-describedby={describedBy} rows={field.max && field.max <= 300 ? 3 : 5} value={str(value)} placeholder={field.placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />}
+        {(id, describedBy) => <>
+          {formatted && <FormatBar id={id} label={field.label} value={str(value)} onChange={onChange} disabled={disabled} />}
+          <textarea id={id} aria-describedby={describedBy} rows={field.max && field.max <= 300 ? 3 : 5} value={str(value)} placeholder={field.placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+        </>}
       </FieldShell>;
     case "richtext":
       return <RichTextField field={field} value={str(value)} onChange={onChange} disabled={disabled} error={error} />;
@@ -87,6 +95,25 @@ function FieldFrame({ field, error, children, action }: { field: FieldDef; error
     {children}
     {error && <p className="cms-field-error" role="alert">{error}</p>}
   </fieldset>;
+}
+
+/** Bold, italic and link buttons for a single-line or short text field. They wrap the selected words in the marks the website understands. */
+function FormatBar({ id, label, value, onChange, disabled }: { id: string; label: string; value: string; onChange: Change; disabled?: boolean }) {
+  const wrap = (before: string, after = before) => {
+    const element = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+    if (!element) return;
+    const start = element.selectionStart ?? value.length;
+    const end = element.selectionEnd ?? value.length;
+    const selected = value.slice(start, end) || "text";
+    onChange(value.slice(0, start) + before + selected + after + value.slice(end));
+    requestAnimationFrame(() => { element.focus(); element.setSelectionRange(start + before.length, start + before.length + selected.length); });
+  };
+  return <div className="cms-format-bar" role="toolbar" aria-label={`${label} formatting`}>
+    <button type="button" onClick={() => wrap("**")} disabled={disabled} title="Bold: select words, then press"><b>B</b></button>
+    <button type="button" onClick={() => wrap("*")} disabled={disabled} title="Italic: select words, then press"><i>I</i></button>
+    <button type="button" onClick={() => wrap("[", "](https://)")} disabled={disabled} title="Link">↗</button>
+    {/\*|\[/.test(value) && <span className="cms-format-note">Bold and italic show on the website, not here.</span>}
+  </div>;
 }
 
 function RichTextField({ field, value, onChange, disabled, error }: { field: FieldDef; value: string; onChange: Change; disabled?: boolean; error?: string }) {

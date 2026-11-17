@@ -4,6 +4,7 @@ import { SECTION_SEEDS } from "../../convex/sectionSeeds";
 import type { IconName } from "./animated-icons";
 import { getCollection, str } from "./cms-data";
 import { safeCmsHref } from "./cms-content";
+import { Md } from "./cms-render";
 
 export type SectionItem = { label?: string; icon?: IconName; title: string; text?: string };
 export type Section = {
@@ -56,13 +57,13 @@ export function section(map: SectionMap, slug: string): Section {
 export function SectionHeading({ s, fallback }: { s: Section; fallback?: ReactNode }) {
   if (!s.heading && !s.headingAccent) return <>{fallback}</>;
   const zoom = ({ Larger: 1.15, Large: 1.3, "Extra large": 1.5 } as Record<string, number>)[s.headingSize];
-  const heading = <>{s.heading}{s.headingAccent && <>{s.heading && <br />}<em>{s.headingAccent}</em></>}</>;
+  const heading = <><Md text={s.heading} />{s.headingAccent && <>{s.heading && <br />}<em><Md text={s.headingAccent} /></em></>}</>;
   return zoom ? <span style={{ display: "inline-block", zoom }}>{heading}</span> : heading;
 }
 
 export function SectionButton({ s, className = "button button-light" }: { s: Section; className?: string }) {
   if (!s.buttonLabel || !s.buttonUrl) return null;
-  return <Link className={className} href={s.buttonUrl}>{s.buttonLabel}</Link>;
+  return <Link className={className} href={s.buttonUrl}><Md text={s.buttonLabel} /></Link>;
 }
 
 export function paragraphs(text: string) {

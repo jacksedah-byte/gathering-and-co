@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import PageFrame from "../../../page-frame";
 import ContactForm from "../../../contact-form";
-import { formatDate } from "../../../cms-render";
+import { formatDate, Md } from "../../../cms-render";
 import { cachedNow, getEntry, getForm, slugParams, str } from "../../../cms-data";
 import { applicationQuestions, applicationsOpen } from "../../../opportunity-status";
 
@@ -40,13 +40,13 @@ async function Content({ params }: Params) {
   const open = applicationsOpen(d, now);
   const deadline = str(d.deadline);
 
-  return <PageFrame pageKey={`opportunities/${entry.slug}/apply`} section={`Work With Us · Apply`} title={<>Apply for {entry.title}<em>.</em></>} description={str(d.summary)} hideVisuals={true} hideActions={true}>
+  return <PageFrame pageKey={`opportunities/${entry.slug}/apply`} section={`Work With Us · Apply`} title={<>Apply for <Md text={entry.title} /><em>.</em></>} description={str(d.summary)} hideVisuals={true} hideActions={true}>
     <div className="contact-page-grid" id="apply">
       <div>
         <p className="eyebrow">{open ? "Your application" : "Applications closed"}</p>
         <h2 className="apply-lead">{open ? <>Tell us what you would <em>bring.</em></> : <>This opportunity has <em>closed.</em></>}</h2>
         <dl className="cms-plain-facts apply-facts">
-          <div><dt>Opportunity</dt><dd>{entry.title}</dd></div>
+          <div><dt>Opportunity</dt><dd><Md text={entry.title} /></dd></div>
           {str(d.kind) && <div><dt>Type</dt><dd>{str(d.kind)}</dd></div>}
           {str(d.location) && <div><dt>Location</dt><dd>{str(d.location)}</dd></div>}
           {str(d.commitment) && <div><dt>Commitment</dt><dd>{str(d.commitment)}</dd></div>}

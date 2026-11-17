@@ -1,5 +1,5 @@
 import PageFrame from "../page-frame";
-import { RichText } from "../cms-render";
+import { RichText, Md } from "../cms-render";
 import { getSections, section } from "../site-sections";
 import { pageMetadata } from "../cms-data";
 
@@ -16,7 +16,7 @@ export default async function AccessibilityPage() {
 
   return <PageFrame pageKey="accessibility" section="Accessibility" variant="forest" title={<>A website<br /><em>for everyone.</em></>} description="Gatherings are for everyone, and so is this website. Here is what we do to make it usable, what still needs work and how to reach us if something gets in your way." hideVisuals>
     <article className="legal-content">
-      {legal.eyebrow && <p className="legal-updated">{legal.eyebrow}</p>}
+      {legal.eyebrow && <p className="legal-updated"><Md text={legal.eyebrow} /></p>}
       <RichText text={legal.body} />
     </article>
   </PageFrame>;

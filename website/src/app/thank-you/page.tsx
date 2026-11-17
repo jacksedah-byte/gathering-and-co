@@ -7,6 +7,7 @@ import { BUILTIN_DOWNLOADS } from "../builtin-downloads";
 import { contactEmails, getSiteConfig } from "../cms-data";
 import { safeBookingUrl, whatsappHref } from "../contact-hrefs";
 import { DEFAULT_BOOKING_URL } from "../../../convex/siteDefaults";
+import { Md } from "../cms-render";
 
 export const metadata: Metadata = { title: "Thank You | The Gathering & Co.", robots: { index: false, follow: true } };
 
@@ -40,8 +41,8 @@ export default async function ThankYouPage() {
       <section className="thank-you-downloads" aria-labelledby="while-you-wait">
         <h2 id="while-you-wait" className="thank-you-heading">While you wait</h2>
         <div className="thank-you-cards">
-          <a className="thank-you-card" href={capability.href} download><span className="eyebrow">{capability.format} · {capability.pages} pages</span><h3>{capability.title}</h3><p>Our services, how we work and the team, in one place you can share with colleagues.</p><b>Download</b></a>
-          <a className="thank-you-card" href={prospectus.href} download><span className="eyebrow">{prospectus.format} · {prospectus.pages} pages</span><h3>{prospectus.title}</h3><p>For organisations exploring sponsorship or a partnership on one of our platforms.</p><b>Download</b></a>
+          <a className="thank-you-card" href={capability.href} download><span className="eyebrow">{capability.format} · {capability.pages} pages</span><h3><Md text={capability.title} /></h3><p>Our services, how we work and the team, in one place you can share with colleagues.</p><b>Download</b></a>
+          <a className="thank-you-card" href={prospectus.href} download><span className="eyebrow">{prospectus.format} · {prospectus.pages} pages</span><h3><Md text={prospectus.title} /></h3><p>For organisations exploring sponsorship or a partnership on one of our platforms.</p><b>Download</b></a>
           <a className="thank-you-card" href="#newsletter"><span className="eyebrow">Newsletter</span><h3>Notes from the room</h3><p>New gatherings, upcoming events and what we are learning, a few times a year.</p><b>Join the list</b></a>
         </div>
       </section>

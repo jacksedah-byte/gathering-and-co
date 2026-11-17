@@ -3,7 +3,7 @@ import { SectionBanner, SectionGrid, SectionStats } from "../content-blocks";
 import { getSections, section, SectionButton } from "../site-sections";
 import PageFrame from "../page-frame";
 import { cachedNow, getCollection, pageMetadata, str, type ContentBundle, type PublicEntry } from "../cms-data";
-import { CmsImage, eventDateParts, formatEventWhen } from "../cms-render";
+import { CmsImage, eventDateParts, formatEventWhen, Md } from "../cms-render";
 import { eventState } from "../entry-views";
 import { collectAlbums, PhotoAlbums } from "../photo-albums";
 
@@ -19,7 +19,7 @@ function EventRow({ event, bundle, now }: { event: PublicEntry; bundle: ContentB
     <span className="cms-event-date"><b>{parts.day}</b><span>{parts.month} {parts.year}</span></span>
     <span className="cms-event-row-copy">
       <span className="cms-event-row-meta">{formatEventWhen(event.data.startsAt, event.data.endsAt)}{where && ` · ${where}`}</span>
-      <h3>{event.title}</h3>
+      <h3><Md text={event.title} /></h3>
       <span className="cms-event-row-summary">{str(event.data.summary)}</span>
       <span className="cms-event-row-tags">{state !== "Upcoming" && state !== "Past" && <span className={`cms-badge cms-badge-${state.toLowerCase()}`}>{state}</span>}{state === "Upcoming" && str(event.data.registration) !== "None" && <span className="cms-badge cms-badge-open">Registration open</span>}</span>
     </span>
@@ -37,7 +37,7 @@ export default async function EventsPage() {
   return <PageFrame pageKey="events" section="Events" title={<>Rooms worth<br /><em>walking into.</em></>} description="Upcoming gatherings, convenings and experiences from The Gathering & Co., and a record of those already held." hideVisuals>
     <section className="cms-list-section">
       <div className="cms-section-heading"><p className="eyebrow">Upcoming</p><h2>What&apos;s next</h2></div>
-      {upcoming.length ? <div className="cms-event-list">{upcoming.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div> : <div className="cms-empty"><p>{empty.intro}</p><SectionButton s={empty} className="text-link" /></div>}
+      {upcoming.length ? <div className="cms-event-list">{upcoming.map((event) => <EventRow key={event.id} event={event} bundle={events} now={now} />)}</div> : <div className="cms-empty"><p><Md text={empty.intro} /></p><SectionButton s={empty} className="text-link" /></div>}
     </section>
     {past.length > 0 && <section className="cms-list-section">
       <div className="cms-section-heading"><p className="eyebrow">Past</p><h2>Already gathered</h2></div>
