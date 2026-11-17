@@ -681,7 +681,7 @@ a.info-card:hover { transform: translateY(-2px); border-color: rgba(31,57,84,.35
 .team-tab[aria-selected="true"] { color: #fff; background: var(--ref-navy, #1f3954); }
 .team-tab:focus-visible { outline: 3px solid var(--ref-green, #33cc7a); outline-offset: 3px; }
 .team-tab-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; color: var(--ref-navy, #1f3954); background: var(--ref-green, #33cc7a); font-size: 12px; }
-.team-tab-blurb { max-width: 640px; margin: 28px 0 8px; color: var(--ref-muted, #66574f); font-size: 17px; }
+
 .team-panel[hidden] { display: none; }
 .team-panel .leadership-list { margin-bottom: 0; }
 .team-socials { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }

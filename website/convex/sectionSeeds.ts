@@ -504,7 +504,7 @@ export const SECTION_SEEDS = [
     "data": {
       "location": "Our Team, below the top banner",
       "intro": "One company. Different expertise. Shared responsibility.",
-      "body": "Three leaders, supported by specialists we bring in for each project. Every team is shaped around the scale and format of the gathering."
+      "body": "Our leadership, core team, advisors, consultants and volunteers each bring their own expertise. Every team is shaped around the scale and format of the gathering."
     }
   },
   {
