@@ -79,6 +79,6 @@ export default async function OurTeamPage() {
     {tabs.length > 0 && <section className="team-section" aria-label="Our people"><TeamTabs tabs={tabs} panels={panels} /></section>}
     {!areas.hidden && <section className="principle-section"><div className="route-section-heading"><p className="eyebrow">{areas.eyebrow}</p><h2><SectionHeading s={areas} /></h2></div><div className="principle-list">{areas.items.map((item, index) => <article className="principle-row" key={item.title}><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div></section>}
     {!collaborators.hidden && <section className="collaborator-section"><div><p className="eyebrow">{collaborators.eyebrow}</p><h2><SectionHeading s={collaborators} /></h2>{collaborators.intro && <p>{collaborators.intro}</p>}</div><ul>{collaborators.items.map((item) => <li key={item.title}>{item.title}</li>)}</ul></section>}
-    <SectionBanner s={{ hidden: false, eyebrow: "Open roles", heading: "Interested in working", headingAccent: "with us?", intro: "See the roles open now and read the full descriptions.", body: "", items: [], buttonLabel: "Work with us", buttonUrl: "/work-with-us" }} />
+    <SectionBanner s={{ hidden: false, eyebrow: "Open roles", heading: "Interested in working", headingAccent: "with us?", headingSize: "", intro: "See the roles open now and read the full descriptions.", body: "", items: [], buttonLabel: "Work with us", buttonUrl: "/work-with-us" }} />
   </PageFrame>;
 }

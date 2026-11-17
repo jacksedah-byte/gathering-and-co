@@ -156,7 +156,7 @@ function AssetDetail({ asset, uses, folders, onClose }: { asset: Asset; uses: st
     </div> : asset.kind === "video" ? <video src={asset.url} controls preload="metadata" className="cms-video" /> : <a className="cms-file-preview" href={asset.url} target="_blank" rel="noopener noreferrer">⇩ Open {asset.name}</a>}
 
     <TextField label="File name" value={name} disabled={!editable} onChange={(event) => setName(event.target.value)} />
-    {asset.kind === "image" && <TextField label="Description (alt text)" value={alt} disabled={!editable} maxLength={240} showCount onChange={(event) => setAlt(event.target.value)} help="Describe what's in the photo for people who can't see it, e.g. “Panel of four speakers at the 2025 youth summit, Nairobi”." />}
+    {asset.kind === "image" && <TextField label="Description (alt text)" value={alt} disabled={!editable} onChange={(event) => setAlt(event.target.value)} help="Describe what's in the photo for people who can't see it, e.g. “Panel of four speakers at the 2025 youth summit, Nairobi”." />}
     <TextField label="Folder" value={folder} disabled={!editable} list="cms-folders" onChange={(event) => setFolder(event.target.value)} placeholder="e.g. Team, Partner logos, Summit 2025" />
     <datalist id="cms-folders">{folders.map((item) => <option key={item} value={item} />)}</datalist>
     {editable && <Button variant="primary" disabled={!dirty} busy={busy === "save"} onClick={async () => {

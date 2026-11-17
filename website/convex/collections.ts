@@ -762,6 +762,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: "hidden", label: "Hide this section on the website", type: "boolean" },
       { key: "eyebrow", label: "Small label above the heading", type: "text", half: true },
       { key: "heading", label: "Heading", type: "text", half: true },
+      { key: "headingSize", label: "Heading size", type: "select", options: ["Default", "Larger", "Large", "Extra large"], half: true, help: "Makes this section's heading bigger. The whole site's sizes are under Design." },
       { key: "headingAccent", label: "Heading, second line (in green)", type: "text", help: "Optional. Shown on a new line in the brand green." },
       { key: "intro", label: "Introduction", type: "textarea" },
       { key: "body", label: "Main text", type: "richtext", help: "Leave a blank line between paragraphs. Use ## for a heading, - for a bullet, **bold** and [link text](https://…)." },

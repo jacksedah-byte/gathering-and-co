@@ -60,6 +60,9 @@ export type CmsDesignSettings = {
   showAdminFooterLink: boolean;
   contentWidth: number;
   cornerRadius: number;
+  headingSize: number;
+  subheadingSize: number;
+  bodySize: number;
 };
 
 export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
@@ -97,6 +100,9 @@ export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
   showAdminFooterLink: true,
   contentWidth: 1240,
   cornerRadius: 25,
+  headingSize: 100,
+  subheadingSize: 100,
+  bodySize: 100,
 };
 
 export type CmsPageContent = {

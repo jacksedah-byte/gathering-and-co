@@ -1,0 +1,10 @@
+/*
+ * Text size controls from the CMS (Design). 100% is the normal size.
+ * Each rule scales one kind of wording across every page, so a change in the CMS reaches the whole site.
+ */
+:root { --ts-heading: 1; --ts-sub: 1; --ts-body: 1; }
+html body main :is(h1, h2) { zoom: var(--ts-heading); }
+html body main :is(h3, h4, .eyebrow, .route-large-copy, .leader-title, .member-role, .reference-kicker, .lead) { zoom: var(--ts-sub); }
+html body main p:not(.eyebrow, .route-large-copy, .leader-title, .member-role, .reference-kicker, .lead),
+html body main li:not(:has(p, h3, h4, div)),
+html body main :is(summary, figcaption, dd) { zoom: var(--ts-body); }

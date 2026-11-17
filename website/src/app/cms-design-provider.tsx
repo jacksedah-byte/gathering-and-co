@@ -23,6 +23,10 @@ export default function CmsDesignProvider({ children }: { children: ReactNode })
     root.style.setProperty("--ref-display-font", `"${design.displayFont}", sans-serif`);
     root.style.setProperty("--ref-content-width", `${design.contentWidth}px`);
     root.style.setProperty("--ref-radius", `${design.cornerRadius}px`);
+    const scale = (value: number | undefined) => String(Math.min(2, Math.max(0.7, (value ?? 100) / 100)));
+    root.style.setProperty("--ts-heading", scale(design.headingSize));
+    root.style.setProperty("--ts-sub", scale(design.subheadingSize));
+    root.style.setProperty("--ts-body", scale(design.bodySize));
 
     let favicon = document.querySelector<HTMLLinkElement>("link[data-cms-favicon]");
     if (faviconUrl) {

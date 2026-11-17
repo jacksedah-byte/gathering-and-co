@@ -477,6 +477,7 @@ export const listEntries = query({
           status: entry.status,
           order: entry.order,
           subtitle: def.subtitleField ? data[def.subtitleField] ?? null : null,
+          group: typeof data.group === "string" ? data.group : null,
           publishAt: entry.publishAt,
           unpublishAt: entry.unpublishAt,
           updatedAt: entry.updatedAt,

@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { ENTRY_STATUSES, slugify, validateEntryData, type CollectionDef, type FieldDef } from "../../../convex/collections";
+import { ENTRY_STATUSES, safeLink, slugify, TEAM_GROUPS, validateEntryData, type CollectionDef, type FieldDef } from "../../../convex/collections";
 import { useCmsMediaUrl } from "../cms-media";
+import { SocialIcon } from "../social-icons";
 import { useCms } from "./cms-context";
 import { EntryField, type EntryData } from "./entry-fields";
 import {
@@ -35,6 +36,7 @@ type ListRow = {
   slug: string;
   status: EntryStatus;
   order: number;
+  group?: string | null;
   subtitle: unknown;
   publishAt?: number;
   unpublishAt?: number;
@@ -112,7 +114,10 @@ function CollectionList({ def }: { def: CollectionDef }) {
     return [...list, ...rows.filter((row) => !localOrder.includes(row.id))];
   }, [rows, localOrder]);
 
-  const visible = ordered.filter((row) => (filter === "All" || row.status === filter) && (!query.trim() || row.search.includes(query.trim().toLowerCase())));
+  const grouped = def.key === "team";
+  const groupOf = (row: ListRow) => row.group || "Leadership";
+  const groupRank = (row: ListRow) => { const i = TEAM_GROUPS.findIndex((g) => g.key === groupOf(row)); return i < 0 ? TEAM_GROUPS.length : i; };
+  const visible = (grouped ? [...ordered].sort((a, b) => groupRank(a) - groupRank(b)) : ordered).filter((row) => (filter === "All" || row.status === filter) && (!query.trim() || row.search.includes(query.trim().toLowerCase())));
   const canReorder = editable && def.sortBy === "order" && filter === "All" && !query.trim() && ordered.length > 1;
 
   const commitOrder = async (ids: string[]) => {
@@ -126,10 +131,15 @@ function CollectionList({ def }: { def: CollectionDef }) {
       setLocalOrder(null);
     }
   };
+  /** The order of every row, kept in group order for the team so each group reads from the top. */
+  const fullOrder = () => (grouped ? [...ordered].sort((a, b) => groupRank(a) - groupRank(b)) : ordered).map((row) => row.id);
   const move = (id: string, direction: -1 | 1) => {
-    const ids = ordered.map((row) => row.id);
+    const ids = fullOrder();
+    const byId = new Map(ordered.map((row) => [row.id, row]));
     const index = ids.indexOf(id);
     const target = index + direction;
+    // Within a group, only swap with a neighbour in the same group.
+    if (grouped && byId.get(ids[target]) && groupOf(byId.get(ids[target])!) !== groupOf(byId.get(id)!)) return;
     if (target < 0 || target >= ids.length) return;
     [ids[index], ids[target]] = [ids[target], ids[index]];
     void commitOrder(ids);
@@ -161,8 +171,9 @@ function CollectionList({ def }: { def: CollectionDef }) {
           </EmptyState>
         : visible.length === 0 ? <EmptyState icon="⌕" title="Nothing matches" action={<Button variant="ghost" onClick={() => { setFilter("All"); setQuery(""); }}>Clear filters</Button>}>Try another word or status.</EmptyState>
         : <ul className="cms-entry-list" aria-label={def.label}>
-          {visible.map((row, index) => <li
-            key={row.id}
+          {visible.map((row, index) => <Fragment key={row.id}>
+          {grouped && (index === 0 || groupOf(visible[index - 1]) !== groupOf(row)) && <li className="cms-group-heading" aria-hidden="true">{TEAM_GROUPS.find((g) => g.key === groupOf(row))?.label ?? groupOf(row)}</li>}
+          <li
             className={`cms-entry-row${dragId === row.id ? " cms-dragging" : ""}`}
             draggable={canReorder}
             onDragStart={() => setDragId(row.id)}
@@ -170,7 +181,9 @@ function CollectionList({ def }: { def: CollectionDef }) {
             onDragOver={(event) => { if (canReorder && dragId) event.preventDefault(); }}
             onDrop={() => {
               if (!dragId || dragId === row.id) return;
-              const ids = ordered.map((item) => item.id).filter((id) => id !== dragId);
+              const dragged = ordered.find((item) => item.id === dragId);
+              if (grouped && dragged && groupOf(dragged) !== groupOf(row)) { setDragId(null); toast("Drag within the same group. To move someone to another group, change “Show under” on their page."); return; }
+              const ids = fullOrder().filter((id) => id !== dragId);
               ids.splice(ids.indexOf(row.id), 0, dragId);
               setDragId(null);
               void commitOrder(ids);
@@ -192,8 +205,8 @@ function CollectionList({ def }: { def: CollectionDef }) {
             </div>
             <div className="cms-entry-actions">
               {canReorder && <>
-                <button type="button" className="cms-icon-button" aria-label={`Move ${row.title} up`} disabled={index === 0} onClick={() => move(row.id, -1)}>↑</button>
-                <button type="button" className="cms-icon-button" aria-label={`Move ${row.title} down`} disabled={index === visible.length - 1} onClick={() => move(row.id, 1)}>↓</button>
+                <button type="button" className="cms-icon-button" aria-label={`Move ${row.title} up`} disabled={index === 0 || (grouped && groupOf(visible[index - 1]) !== groupOf(row))} onClick={() => move(row.id, -1)}>↑</button>
+                <button type="button" className="cms-icon-button" aria-label={`Move ${row.title} down`} disabled={index === visible.length - 1 || (grouped && groupOf(visible[index + 1]) !== groupOf(row))} onClick={() => move(row.id, 1)}>↓</button>
               </>}
               <RowMenu label={row.title} items={[
                 { label: "Edit", onSelect: () => openItem(row.id) },
@@ -207,10 +220,10 @@ function CollectionList({ def }: { def: CollectionDef }) {
                 } }] : []),
               ]} />
             </div>
-          </li>)}
+          </li></Fragment>)}
         </ul>}
     </Card>
-    {canReorder && <p className="cms-hint">Drag rows or use the arrows to change the order shown on the website.</p>}
+    {canReorder && <p className="cms-hint">Drag rows or use the arrows to change the order shown on the website{grouped ? ", within each group" : ""}.</p>}
   </div>;
 }
 
@@ -460,6 +473,7 @@ function EntryEditor({ def, entryId }: { def: CollectionDef; entryId: string | n
       </div>
 
       <aside className="cms-editor-side" aria-label="Publishing">
+        {def.key === "team" && <Card title="Preview"><TeamCardPreview draft={draft} /></Card>}
         <Card title="Publishing">
           <PublishControls
             draft={draft}
@@ -576,6 +590,32 @@ function SearchPreview({ def, draft }: { def: CollectionDef; draft: Draft }) {
     <div className="cms-share-card">
       <span style={image ? { backgroundImage: `url("${image}")` } : undefined}>{image ? "" : "No image"}</span>
       <div><b>{title}</b><small>{description.slice(0, 110)}</small></div>
+    </div>
+  </div>;
+}
+
+/** What the team member's card looks like on Our Team, updated as you type. */
+function TeamCardPreview({ draft }: { draft: Draft }) {
+  const d = draft.data;
+  const photo = useCmsMediaUrl(typeof d.photo === "string" ? d.photo : undefined);
+  const name = draft.title.trim() || "Full name";
+  const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const links: { platform: string; href: string }[] = [];
+  const add = (platform: string, value: unknown) => { const href = safeLink(value); if (href && !links.some((l) => l.href === href)) links.push({ platform, href }); };
+  add("LinkedIn", d.linkedin);
+  if (Array.isArray(d.socials)) for (const row of d.socials as Record<string, unknown>[]) add(typeof row.platform === "string" && row.platform ? row.platform : "Other", row.url);
+  if (typeof d.email === "string" && d.email) add("Email", `mailto:${d.email}`);
+  const groupLabel = TEAM_GROUPS.find((g) => g.key === (d.group || "Leadership"))?.label ?? "Leadership";
+  const bio = (typeof d.shortBio === "string" && d.shortBio) || (typeof d.bio === "string" && d.bio) || "";
+  return <div className="cms-team-preview">
+    <p className="cms-kicker">Shown under {groupLabel}</p>
+    <div className="member-card">
+      <div className="member-head">
+        {photo ? <div className="member-photo" style={{ backgroundImage: `url("${photo}")`, backgroundSize: "cover", backgroundPosition: "center" }} /> : <div className="member-photo member-initials" aria-hidden="true">{initials || "?"}</div>}
+        <div><h3>{name}</h3>{typeof d.role === "string" && d.role && <p className="member-role">{d.role}</p>}</div>
+      </div>
+      {bio && <p className="cms-team-preview-bio">{bio.length > 220 ? `${bio.slice(0, 217)}…` : bio}</p>}
+      {links.length > 0 && <ul className="team-socials">{links.map((l) => <li key={l.href}><span title={l.platform}><SocialIcon platform={l.platform} /></span></li>)}</ul>}
     </div>
   </div>;
 }

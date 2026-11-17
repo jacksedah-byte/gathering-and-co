@@ -907,3 +907,17 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-multi-upload { display: grid; gap: 8px; margin-top: 14px; padding: 16px; border: 1.5px dashed var(--c-line-strong, #c9cfd6); border-radius: 12px; background: #fafbfc; }
 .cms-multi-upload.cms-media-dragging { border-color: #33cc7a; background: #effaf4; }
 .cms-multi-upload-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Team: grouped list headings and the card preview. */
+.cms-group-heading { padding: 14px 18px 6px; color: var(--c-muted, #66574f); background: var(--c-bg, transparent); font: 700 12px/1 inherit; letter-spacing: .08em; text-transform: uppercase; list-style: none; }
+.cms-team-preview { display: grid; gap: 10px; }
+.cms-team-preview .member-card { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: #eee5dc; }
+.cms-team-preview .member-head { display: flex; align-items: center; gap: 12px; }
+.cms-team-preview .member-photo { flex: 0 0 52px; width: 52px; height: 52px; overflow: hidden; border-radius: 50%; background: #1f3954; }
+.cms-team-preview .member-initials { display: grid; place-items: center; color: #33cc7a; font-weight: 700; }
+.cms-team-preview h3 { margin: 0; color: #1f3954; font-size: 16px; }
+.cms-team-preview .member-role { margin: 2px 0 0; color: #136b3c; font-size: 12px; font-weight: 600; }
+.cms-team-preview-bio { margin: 0; color: #66574f; font-size: 13px; line-height: 1.5; }
+.cms-team-preview .team-socials { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cms-team-preview .team-socials span { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid #1f3954; border-radius: 50%; color: #1f3954; }
+.cms-team-preview .team-socials svg { width: 16px; height: 16px; }

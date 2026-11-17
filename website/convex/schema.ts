@@ -116,6 +116,10 @@ export const cmsDesign = v.object({
   showAdminFooterLink: v.boolean(),
   contentWidth: v.number(),
   cornerRadius: v.number(),
+  /** Text size across the website, as a percentage (100 is the normal size). */
+  headingSize: v.optional(v.number()),
+  subheadingSize: v.optional(v.number()),
+  bodySize: v.optional(v.number()),
 });
 
 export const entryStatus = v.union(
