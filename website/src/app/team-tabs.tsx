@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-export type TeamTab = { key: string; id: string; label: string; count: number; blurb: string };
+export type TeamTab = { key: string; id: string; label: string; count: number; };
 
 /**
  * The row of group buttons at the top of Our Team (Leadership, Core team, Advisory board, ...).
@@ -37,7 +37,6 @@ export default function TeamTabs({ tabs, panels }: { tabs: TeamTab[]; panels: Re
     choose(tabs[next].id, true);
   };
 
-  const current = tabs.find((tab) => tab.id === active) ?? tabs[0];
   return <div className="team-tabs">
     <div className="team-tabbar">
       <div className="team-tablist" role="tablist" aria-label="Who is on our team">
@@ -46,7 +45,6 @@ export default function TeamTabs({ tabs, panels }: { tabs: TeamTab[]; panels: Re
         </button>)}
       </div>
     </div>
-    {current && <p className="team-tab-blurb">{current.blurb}</p>}
     {tabs.map((tab) => <div key={tab.id} role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`} hidden={tab.id !== active} className="team-panel">{panels[tab.key]}</div>)}
   </div>;
 }

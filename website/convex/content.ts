@@ -43,8 +43,8 @@ function cleanString(value: unknown, max: number) {
 function maxFor(field: FieldDef) {
   if (field.max) return field.max;
   if (field.type === "richtext") return 40000;
-  if (field.type === "textarea") return 5000;
-  return 1000;
+  if (field.type === "textarea") return 20000;
+  return 2000;
 }
 
 /** Coerces editor input to the shapes each field expects, dropping unknown keys. */

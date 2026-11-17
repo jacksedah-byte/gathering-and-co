@@ -66,7 +66,7 @@ export default async function OurTeamPage() {
   const areas = section(sections, "team-areas");
   const collaborators = section(sections, "team-collaborators");
   const groupOf = (person: PublicEntry) => str(person.data.group) || "Leadership";
-  const tabs = TEAM_GROUPS.map((group) => ({ key: group.key, id: group.tab.toLowerCase().replace(/[^a-z]+/g, "-"), label: group.tab, blurb: group.blurb, count: team.items.filter((person) => groupOf(person) === group.key).length })).filter((tab) => tab.count > 0);
+  const tabs = TEAM_GROUPS.map((group) => ({ key: group.key, id: group.tab.toLowerCase().replace(/[^a-z]+/g, "-"), label: group.tab, count: team.items.filter((person) => groupOf(person) === group.key).length })).filter((tab) => tab.count > 0);
   const panels: Record<string, React.ReactNode> = {};
   for (const group of TEAM_GROUPS) {
     const people = team.items.filter((person) => groupOf(person) === group.key);
