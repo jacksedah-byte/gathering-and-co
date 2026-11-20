@@ -885,3 +885,23 @@ a.info-card:hover { transform: translateY(-2px); border-color: rgba(31,57,84,.35
   .people-card, .team-panel:not([hidden]), .people-viewer[open], .people-viewer-inner, .people-viewer-full { animation: none; opacity: 1; transform: none; }
   .people-card, .people-photo img, .people-more span, .people-viewer-close { transition: none; }
 }
+
+/* Profile viewer, scrolling: the whole photo stays in view while the full biography scrolls beside it. */
+.people-viewer { height: min(780px, calc(100dvh - 32px)); max-height: none; overflow: hidden; }
+.people-viewer-inner { height: 100%; max-height: none; overflow-y: auto; overscroll-behavior: contain; align-items: start; scrollbar-width: thin; scrollbar-color: rgba(51,204,122,.6) transparent; }
+.people-viewer-photo { position: sticky; top: 0; height: min(780px, calc(100dvh - 32px)); min-height: 0; }
+.people-viewer-copy { overflow: visible; padding: 52px 44px 120px; }
+.people-viewer-nav { left: calc(100% * .9 / 2.1); right: 0; bottom: 0; align-items: center; justify-content: space-between; padding: 30px 26px 18px 44px; background: linear-gradient(to top, var(--ref-paper, #faf6f0) 60%, transparent); pointer-events: none; }
+.people-viewer-nav > * { pointer-events: auto; }
+.people-viewer-nav .people-viewer-hint { pointer-events: none; color: var(--ref-muted, #5b6b7c); font: 600 12px var(--ref-font, sans-serif); letter-spacing: .04em; transition: opacity .3s ease; }
+.people-viewer-nav .people-viewer-hint[data-done="true"] { opacity: 0; }
+.people-viewer-nav-buttons { display: flex; gap: 10px; margin-left: auto; }
+@media (max-width: 760px) {
+  .people-viewer { height: calc(100dvh - 24px); width: calc(100vw - 24px); }
+  .people-viewer-inner { display: block; }
+  .people-viewer-photo { position: relative; height: auto; }
+  .people-viewer-photo:has(.people-initials) { height: auto; aspect-ratio: 4 / 3; }
+  .people-viewer-full { position: relative; display: block; width: 100%; height: auto; max-height: none; }
+  .people-viewer-copy { padding: 26px 22px 110px; }
+  .people-viewer-nav { position: absolute; left: 0; padding: 30px 16px 14px 22px; border-top: 0; }
+}

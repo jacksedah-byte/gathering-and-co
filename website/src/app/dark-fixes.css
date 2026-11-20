@@ -30,3 +30,5 @@ html[data-theme="dark"] .people-viewer-nav button { color: rgb(243 238 231); bor
 html[data-theme="dark"] .people-viewer-nav button:hover { color: rgb(12 24 37); background: rgb(51 204 122); border-color: rgb(51 204 122); }
 html[data-theme="dark"] .people-card .team-socials a { color: rgb(243 238 231); border-color: rgb(250 245 240 / 0.4); }
 html[data-theme="dark"] .people-card .team-socials a:hover { color: rgb(12 24 37); background: rgb(51 204 122); border-color: rgb(51 204 122); }
+html[data-theme="dark"] .people-viewer-nav { background: linear-gradient(to top, rgb(16 30 46) 60%, transparent); }
+html[data-theme="dark"] .people-viewer-nav .people-viewer-hint { color: rgb(196 205 216); }

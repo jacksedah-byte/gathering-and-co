@@ -61,6 +61,22 @@ export default function TeamPeople({ people, group }: { people: TeamPerson[]; gr
 
   const current = open === null ? null : people[open];
 
+  // Show a "scroll to read more" hint while part of the profile is still below the fold.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const checkMore = useCallback(() => {
+    const el = scrollRef.current;
+    setMore(Boolean(el && el.scrollHeight - el.scrollTop - el.clientHeight > 24));
+  }, []);
+  useEffect(() => {
+    if (open === null) return;
+    const el = scrollRef.current;
+    if (el) el.scrollTop = 0;
+    const id = window.setTimeout(checkMore, 60);
+    window.addEventListener("resize", checkMore);
+    return () => { window.clearTimeout(id); window.removeEventListener("resize", checkMore); };
+  }, [open, checkMore]);
+
   return <>
     <div className={`people-grid people-count-${Math.min(people.length, 4)}`}>
       {people.map((person, index) => {
@@ -83,14 +99,14 @@ export default function TeamPeople({ people, group }: { people: TeamPerson[]; gr
     </div>
 
     <dialog ref={dialogRef} className="people-viewer" aria-label={current ? `Profile: ${current.name}` : "Profile"} onClose={() => setOpen(null)} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === dialogRef.current) close(); }}>
-      {current && <div className="people-viewer-inner" key={current.id}>
+      {current && <div className="people-viewer-inner" key={current.id} ref={scrollRef} onScroll={checkMore}>
         <span className="people-viewer-photo">
           {current.photo
             ? <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="people-viewer-backdrop" src={current.photo.url} alt="" aria-hidden="true" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="people-viewer-full" src={current.photo.url} alt={current.photo.alt} decoding="async" />
+              <img className="people-viewer-full" src={current.photo.url} alt={current.photo.alt} decoding="async" onLoad={checkMore} />
             </>
             : <span className="people-initials" aria-hidden="true">{current.initials}</span>}
         </span>
@@ -106,10 +122,13 @@ export default function TeamPeople({ people, group }: { people: TeamPerson[]; gr
         </div>
       </div>}
       <button type="button" className="people-viewer-close" onClick={close} aria-label="Close profile">×</button>
-      {people.length > 1 && <div className="people-viewer-nav">
-        <button type="button" onClick={() => step(-1)} aria-label="Previous person">‹</button>
-        <button type="button" onClick={() => step(1)} aria-label="Next person">›</button>
-      </div>}
+      <div className="people-viewer-nav">
+        <span className="people-viewer-hint" data-done={!more} aria-hidden="true">Scroll to read more ↓</span>
+        {people.length > 1 && <div className="people-viewer-nav-buttons">
+          <button type="button" onClick={() => step(-1)} aria-label="Previous person">‹</button>
+          <button type="button" onClick={() => step(1)} aria-label="Next person">›</button>
+        </div>}
+      </div>
     </dialog>
   </>;
 }
