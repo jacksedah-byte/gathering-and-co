@@ -2,8 +2,8 @@ import PageFrame from "../page-frame";
 import { getCollection, pageMetadata, str, type ContentBundle, type PublicEntry } from "../cms-data";
 import { safeLink, TEAM_GROUPS } from "../../../convex/collections";
 import TeamTabs from "../team-tabs";
-import { SocialIcon } from "../social-icons";
-import { CmsImage, initials, Md } from "../cms-render";
+import TeamPeople, { type TeamPerson } from "../team-people";
+import { initials, Md } from "../cms-render";
 import { SectionBanner } from "../content-blocks";
 import { getSections, paragraphs, section, SectionHeading } from "../site-sections";
 
@@ -27,37 +27,20 @@ function linksFor(person: PublicEntry): Link[] {
   return out;
 }
 
-function Socials({ person }: { person: PublicEntry }) {
-  const links = linksFor(person);
-  if (!links.length) return null;
-  return <ul className="team-socials" aria-label={`${person.title} online`}>{links.map((link) => <li key={link.href}><a href={link.href} target={link.href.startsWith("https://") ? "_blank" : undefined} rel="noopener noreferrer" aria-label={`${link.platform}: ${person.title}`} title={link.platform}><SocialIcon platform={link.platform} /></a></li>)}</ul>;
-}
-
-function Profile({ person, bundle, index }: { person: PublicEntry; bundle: ContentBundle; index: number }) {
-  return <article className="leader-profile" data-motion="settle">
-    {person.data.photo ? <div className="leader-photo"><CmsImage media={bundle.media} reference={person.data.photo} alt={`Portrait of ${person.title}`} /></div> : <div className={`leader-monogram${index % 2 ? " leader-monogram-alt" : ""}`} aria-hidden="true">{initials(person.title)}</div>}
-    <div>
-      <h2><Md text={person.title} /></h2>
-      <p className="leader-title">{str(person.data.role)}</p>
-      {(str(person.data.bio) || str(person.data.shortBio)).split(/\n\s*\n/).map((paragraph, index) => <p key={index}><Md text={paragraph} /></p>)}
-      {str(person.data.note) && <p className="profile-pending">{str(person.data.note)}</p>}
-      <Socials person={person} />
-    </div>
-  </article>;
-}
-
-/** Compact card for groups that can be large (consultants, volunteers). The biography opens as a dropdown. */
-function MemberCard({ person, bundle }: { person: PublicEntry; bundle: ContentBundle }) {
-  const about = (str(person.data.bio) || str(person.data.shortBio)).split(/\n\s*\n/).filter(Boolean);
-  const first = person.title.split(/\s+/)[0];
-  return <article className="member-card">
-    <div className="member-head">
-      {person.data.photo ? <div className="member-photo"><CmsImage media={bundle.media} reference={person.data.photo} alt={`Portrait of ${person.title}`} /></div> : <div className="member-photo member-initials" aria-hidden="true">{initials(person.title)}</div>}
-      <div><h3><Md text={person.title} /></h3>{str(person.data.role) && <p className="member-role">{str(person.data.role)}</p>}</div>
-    </div>
-    {about.length > 0 && <details className="member-about"><summary>About {first}</summary><div>{about.map((paragraph, index) => <p key={index}><Md text={paragraph} /></p>)}{str(person.data.note) && <p className="profile-pending">{str(person.data.note)}</p>}</div></details>}
-    <Socials person={person} />
-  </article>;
+/** What the client-side cards need for one person: name, role, portrait, biography and links. */
+function toPerson(person: PublicEntry, bundle: ContentBundle): TeamPerson {
+  const ref = person.data.photo;
+  const info = typeof ref === "string" ? (ref.startsWith("convex-media:") ? bundle.media[ref] : /^https:\/\//.test(ref) ? { url: ref } : undefined) : undefined;
+  return {
+    id: person.id,
+    name: person.title,
+    role: str(person.data.role),
+    photo: info?.url ? { url: info.url, alt: `Portrait of ${person.title}`, focal: `${(info as { focalX?: number }).focalX ?? 50}% ${(info as { focalY?: number }).focalY ?? 50}%` } : undefined,
+    initials: initials(person.title),
+    bio: (str(person.data.bio) || str(person.data.shortBio)).split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean),
+    note: str(person.data.note),
+    links: linksFor(person),
+  };
 }
 
 export default async function OurTeamPage() {
@@ -70,9 +53,7 @@ export default async function OurTeamPage() {
   const panels: Record<string, React.ReactNode> = {};
   for (const group of TEAM_GROUPS) {
     const people = team.items.filter((person) => groupOf(person) === group.key);
-    panels[group.key] = group.key === "Consultants" || group.key === "Volunteers"
-      ? <div className="member-grid">{people.map((person) => <MemberCard key={person.id} person={person} bundle={team} />)}</div>
-      : <div className="leadership-list">{people.map((person, index) => <Profile key={person.id} person={person} bundle={team} index={index} />)}</div>;
+    panels[group.key] = <TeamPeople group={group.tab} people={people.map((person) => toPerson(person, team))} />;
   }
   return <PageFrame pageKey="our-team" section="Our Team" variant="terracotta" title={<>Good gatherings<br />take <em>good people.</em></>} description="Meet the people leading The Gathering & Co. and the wider network of collaborators who help make each experience possible.">
     {!intro.hidden && <section className="team-intro"><p className="route-large-copy"><Md text={intro.intro} /></p>{paragraphs(intro.body).map((text) => <p key={text}><Md text={text} /></p>)}</section>}

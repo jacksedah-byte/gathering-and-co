@@ -18,3 +18,15 @@
 .watermark-for-dark { display: none; }
 html[data-theme="dark"] .watermark-for-light { display: none; }
 html[data-theme="dark"] .watermark-for-dark { display: block; opacity: .07; }
+
+/* Our Team cards and profile viewer, dark */
+html[data-theme="dark"] .people-card { background: rgb(20 36 54); box-shadow: 0 0 0 1px rgb(250 245 240 / 0.08); }
+html[data-theme="dark"] .people-card:hover { box-shadow: 0 0 0 1px rgb(51 204 122 / 0.35), 0 22px 44px -22px rgb(0 0 0 / 0.7); }
+html[data-theme="dark"] .people-name, html[data-theme="dark"] .people-more, html[data-theme="dark"] .people-viewer-copy h2 { color: rgb(243 238 231); }
+html[data-theme="dark"] .people-role, html[data-theme="dark"] .people-viewer-copy .eyebrow { color: rgb(114 233 169); }
+html[data-theme="dark"] .people-teaser, html[data-theme="dark"] .people-viewer-bio p { color: rgb(196 205 216); }
+html[data-theme="dark"] .people-viewer { color: rgb(243 238 231); background: rgb(16 30 46); box-shadow: 0 0 0 1px rgb(250 245 240 / 0.1), 0 40px 90px -30px rgb(0 0 0 / 0.8); }
+html[data-theme="dark"] .people-viewer-nav button { color: rgb(243 238 231); border-color: rgb(250 245 240 / 0.45); }
+html[data-theme="dark"] .people-viewer-nav button:hover { color: rgb(12 24 37); background: rgb(51 204 122); border-color: rgb(51 204 122); }
+html[data-theme="dark"] .people-card .team-socials a { color: rgb(243 238 231); border-color: rgb(250 245 240 / 0.4); }
+html[data-theme="dark"] .people-card .team-socials a:hover { color: rgb(12 24 37); background: rgb(51 204 122); border-color: rgb(51 204 122); }
