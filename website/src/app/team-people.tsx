@@ -84,7 +84,16 @@ export default function TeamPeople({ people, group }: { people: TeamPerson[]; gr
 
     <dialog ref={dialogRef} className="people-viewer" aria-label={current ? `Profile: ${current.name}` : "Profile"} onClose={() => setOpen(null)} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === dialogRef.current) close(); }}>
       {current && <div className="people-viewer-inner" key={current.id}>
-        <Portrait person={current} className="people-viewer-photo" />
+        <span className="people-viewer-photo">
+          {current.photo
+            ? <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="people-viewer-backdrop" src={current.photo.url} alt="" aria-hidden="true" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="people-viewer-full" src={current.photo.url} alt={current.photo.alt} decoding="async" />
+            </>
+            : <span className="people-initials" aria-hidden="true">{current.initials}</span>}
+        </span>
         <div className="people-viewer-copy">
           <p className="eyebrow">{group}{people.length > 1 ? ` · ${(open ?? 0) + 1} of ${people.length}` : ""}</p>
           <h2><Md text={current.name} /></h2>
