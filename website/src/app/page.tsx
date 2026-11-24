@@ -32,8 +32,9 @@ function block(s: Section): HomeBlock {
   return { ...s, items: s.items.map(({ label, title, text }) => ({ label, title, text })) };
 }
 
+/** The first sentence, without stopping at titles and initials such as "Jr.", "Dr." or "J." */
 function firstSentence(text: string) {
-  const match = text.match(/^.*?[.!?](\s|$)/);
+  const match = text.match(/^.*?(?<!\b(?:Dr|Mr|Mrs|Ms|Prof|St|Hon|Rev|Eng|[A-Z]))[.!?](?=\s+["“‘(]?[A-Z]|\s*$)/);
   return (match ? match[0] : text).trim();
 }
 
