@@ -98,6 +98,7 @@ export default async function HomePage() {
     approach: block(section(sections, "home-approach")),
     cta: block(section(sections, "home-cta")),
     heads: {
+      promise: block(section(sections, "home-promise")),
       services: block(section(sections, "home-services")),
       work: block(section(sections, "home-work")),
       people: block(section(sections, "home-people")),

@@ -1,5 +1,7 @@
 /** Seeds for Page sections: the editable text of built-in website sections. Generated from the site's copy. */
 
+import { FOUNDER_STORY, HOME_PEOPLE, HOME_PROMISE, HOME_WORK } from "./positioning";
+
 export const SECTION_SEEDS = [
   {
     "slug": "track-record",
@@ -663,27 +665,13 @@ export const SECTION_SEEDS = [
     "slug": "home-work",
     "title": "Homepage: our work",
     "addedLater": true,
-    "data": {
-      "location": "Homepage, projects section",
-      "eyebrow": "03 / Our work",
-      "heading": "Ideas are important.",
-      "headingAccent": "So is bringing them to life.",
-      "intro": "Conferences, forums and launches we have hosted, delivered and supported."
-    }
+    "data": { "location": "Homepage, projects section", ...HOME_WORK }
   },
   {
     "slug": "home-people",
     "title": "Homepage: the people behind it",
     "addedLater": true,
-    "data": {
-      "location": "Homepage, team section",
-      "eyebrow": "04 / The people behind it",
-      "heading": "A focused team.",
-      "headingAccent": "Shared responsibility.",
-      "intro": "A leadership team of {count}, with trusted specialists brought in for each project.",
-      "buttonLabel": "Meet the team",
-      "buttonUrl": "/our-team"
-    }
+    "data": { "location": "Homepage, team section", ...HOME_PEOPLE }
   },
   {
     "slug": "home-platforms",
@@ -721,5 +709,7 @@ export const SECTION_SEEDS = [
       "heading": "Good to know.",
       "intro": "Still have a question? [Start a conversation](/contact)."
     }
-  }
+  },
+  { "slug": "home-promise", "title": "Homepage: why organisations work with us", "addedLater": true, "data": HOME_PROMISE },
+  { "slug": "founder-story", "title": "Our Team: a note from our founder", "addedLater": true, "data": FOUNDER_STORY }
 ];

@@ -7,6 +7,7 @@
  */
 import { ROLES, SITE_ORIGIN, roleDescription } from "./roles";
 import { SECTION_SEEDS } from "./sectionSeeds";
+import { EXPERIENCE_CREDITS } from "./positioning";
 import { EXPERIENCE_DETAILS, FAQ_SEEDS, INSIGHT_SEEDS, LATE_FAQ_SEEDS, PACKAGE_SEEDS, PLATFORM_DETAILS, SERVICE_DETAILS } from "./siteContent";
 
 export type FieldType =
@@ -258,8 +259,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         title: "Generation Mental Health Conference",
         data: {
           category: "Youth & Community Events",
-          role: "Hosted and delivered by The Gathering & Co.",
-          attribution: "The Gathering & Co.",
+          ...EXPERIENCE_CREDITS["generation-mental-health-conference"],
           description: "An international youth conference on mental health, themed “Bridging Voices, Building Futures: Youth Innovation in Mental Health”.",
           responsibilities: ["Conference leadership and chairing", "Programme design and coordination", "Speaker and stakeholder engagement", "International participant engagement", "Volunteer recruitment and management"],
           verifiedOutcomes: ["300+ participants", "25+ countries", "20+ volunteers", "10+ international organisations"],
@@ -272,8 +272,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
           category: "Policy & Institutional Convenings",
           place: "Mombasa, Kenya",
           date: "13–15 October 2026",
-          role: "Social media and live communications by The Gathering & Co.",
-          attribution: "The Gathering & Co.",
+          ...EXPERIENCE_CREDITS["africa-childcare-forum-2026"],
           description: "An international forum on childcare in Africa. We planned and ran the event's social media and live coverage.",
           responsibilities: ["Social media strategy and planning", "Campaign planning", "Content creation and coordination", "Live event coverage", "Digital audience engagement"],
         },
@@ -283,8 +282,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
         title: "TEDxRiaraUniversity",
         data: {
           category: "Conferences & Summits",
-          role: "Organised by our founder, Jack Sedah Jr., in collaboration with Riara University",
-          attribution: "In collaboration",
+          ...EXPERIENCE_CREDITS["tedx-riara-university"],
           description: "An ideas event at Riara University that brought speakers, students and guests together for a programme of talks.",
           responsibilities: ["Event concept development", "Speaker coordination", "Programme planning", "Event organisation", "Event digital systems"],
           verifiedOutcomes: ["105 attendees", "In collaboration with Riara University"],

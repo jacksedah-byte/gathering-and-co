@@ -11,4 +11,7 @@ crons.daily("apply data retention rules", { hourUTC: 23, minuteUTC: 30 }, intern
 // Messages to the Knowledge Hub and GatherOS that are due for another try.
 crons.interval("deliver to connected systems", { minutes: 5 }, internal.tgc.retryDue, {});
 
+// One-time website content updates: each runs once, then this is a quick no-op.
+crons.interval("apply one-time content updates", { minutes: 10 }, internal.contentUpdates.apply, {});
+
 export default crons;

@@ -13,6 +13,7 @@ import { BookCallLink } from "./contact-links";
 import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
 import { Md } from "./cms-render";
+import { HOME_HERO } from "../../convex/positioning";
 
 
 
@@ -37,7 +38,7 @@ export type HomeData = {
   approach: HomeBlock;
   cta: HomeBlock;
   /** Editable headings of the homepage's built-in sections (Page sections in the CMS). */
-  heads: Record<"services" | "work" | "people" | "platforms" | "insights" | "faqs", HomeBlock>;
+  heads: Record<"promise" | "services" | "work" | "people" | "platforms" | "insights" | "faqs", HomeBlock>;
   /** Upcoming events (up to three), shown near the top of the page when there are any. */
   upcoming: { slug: string; title: string; day: string; month: string; when: string; where: string; register: boolean }[];
 };
@@ -57,8 +58,8 @@ export default function HomeExperience({ data }: { data: HomeData }) {
   const publishedHome = cmsHome?.status === "Published" ? cmsHome : undefined;
   const heroPhoto = useCmsMediaUrl(publishedHome?.image);
   const heroProofPoints = publishedHome?.heroProofPoints?.filter(Boolean);
-  const primaryActionUrl = safeCmsHref(publishedHome?.primaryActionUrl ?? "") || "/what-we-do";
-  const secondaryActionUrl = safeCmsHref(publishedHome?.secondaryActionUrl ?? "") || "/start-a-project";
+  const primaryActionUrl = safeCmsHref(publishedHome?.primaryActionUrl ?? "") || HOME_HERO.primaryActionUrl;
+  const secondaryActionUrl = safeCmsHref(publishedHome?.secondaryActionUrl ?? "") || HOME_HERO.secondaryActionUrl;
   const sceneKey = publishedHome?.replaceDefaultSections
     ? `custom:${(publishedHome.sections ?? []).map((section) => section.id).join(",")}`
     : "default";
@@ -70,11 +71,11 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="reference-hero-photo" role="img" aria-label="An audience gathered for a talk" style={heroPhoto ? { backgroundImage: `url("${heroPhoto}")` } : undefined} />
         <div className="reference-hero-shade" />
         <div className="reference-hero-copy" data-motion="rise">
-          <p className="reference-kicker"><span className="live-dot" /> <Md text={publishedHome?.heroEyebrow ?? "Nairobi · Across Africa · Beyond"} /></p>
-          <h1 id="hero-title"><Md text={publishedHome?.title ?? "Good things happen when people come together."} /></h1>
-          <p className="reference-lead"><Md text={publishedHome?.lead ?? "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room."} /></p>
-          <div className="reference-proof">{(heroProofPoints ?? ["Purpose before production", "People make the experience"]).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> <Md text={point} /></span>)}</div>
-          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}><Md text={publishedHome?.primaryActionLabel || "Explore what we do"} /></Link><Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label"><Md text={publishedHome?.secondaryActionLabel || "Start a conversation"} /></span></Link><BookCallLink /></div>
+          <p className="reference-kicker"><span className="live-dot" /> <Md text={publishedHome?.heroEyebrow ?? HOME_HERO.heroEyebrow} /></p>
+          <h1 id="hero-title"><Md text={publishedHome?.title ?? HOME_HERO.title} /></h1>
+          <p className="reference-lead"><Md text={publishedHome?.lead ?? HOME_HERO.lead} /></p>
+          <div className="reference-proof">{(heroProofPoints ?? HOME_HERO.heroProofPoints).map((point, index) => <span key={`${point}-${index}`}><b>{String(index + 1).padStart(2, "0")}</b> <Md text={point} /></span>)}</div>
+          <div className="reference-actions"><Link className="reference-pill" href={primaryActionUrl}><Md text={publishedHome?.primaryActionLabel || HOME_HERO.primaryActionLabel} /></Link><Link className="reference-text-link icon-trigger" href={secondaryActionUrl}><AnimatedIcon name="chat" /><span className="icon-label"><Md text={publishedHome?.secondaryActionLabel || HOME_HERO.secondaryActionLabel} /></span></Link><BookCallLink /></div>
         </div>
         <div className="hero-caption hero-caption-one"><span className="caption-wave"><i/><i/><i/><i/></span><span><Md text={publishedHome?.heroCaptionOne ?? "Purpose makes a gathering matter."} /></span></div>
         <div className="hero-caption hero-caption-two"><span className="caption-wave"><i/><i/><i/><i/></span><span><Md text={publishedHome?.heroCaptionTwo ?? "People make the experience."} /></span></div>
@@ -90,6 +91,11 @@ export default function HomeExperience({ data }: { data: HomeData }) {
           <span className="cms-event-row-copy"><span className="cms-event-row-meta">{event.when}{event.where && ` · ${event.where}`}</span><h3><Md text={event.title} /></h3></span>
           <span className={`cms-event-action${event.register ? "" : " cms-event-action-quiet"}`} aria-hidden="true">{event.register ? "Register" : "Details"}</span>
         </Link>)}</div>
+      </section>}
+      {!heads.promise.hidden && <section className="reference-sheet promise-section has-watermark" id="why-us" aria-labelledby="promise-title"><BrandWatermark position="top-right" />
+        <div className="reference-section-head" data-motion="rise"><p className="reference-kicker"><Md text={heads.promise.eyebrow} /></p><h2 id="promise-title"><Heading block={heads.promise} /></h2>{heads.promise.intro && <p className="reference-section-lead"><Md text={heads.promise.intro} /></p>}</div>
+        <div className="promise-grid">{heads.promise.items.map((item, index) => <article className="promise-card" key={item.title} data-motion="rise"><span className="promise-card-number">{item.label ?? String(index + 1).padStart(2, "0")}</span><h3><Md text={item.title} /></h3>{item.text && <p><Md text={item.text} /></p>}</article>)}</div>
+        {heads.promise.buttonLabel && heads.promise.buttonUrl && <Link className="reference-text-link" href={heads.promise.buttonUrl}><Md text={heads.promise.buttonLabel} /></Link>}
       </section>}
       {!purpose.hidden && <section className="reference-sheet purpose-section has-watermark" id="purpose"><BrandWatermark position="top-right" />
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker"><Md text={purpose.eyebrow} /></p><h2><Heading block={purpose} /></h2>{purpose.intro && <p className="reference-section-lead"><Md text={purpose.intro} /></p>}</div>

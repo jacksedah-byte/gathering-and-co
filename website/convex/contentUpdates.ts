@@ -1,0 +1,55 @@
+/**
+ * One-time content updates applied to the live CMS. Each runs once (recorded in `counters`),
+ * saves a revision of everything it changes first, and is logged in Activity, so any change
+ * can be restored from the CMS.
+ */
+import { internalMutation } from "./_generated/server";
+import type { MutationCtx } from "./_generated/server";
+import { logActivity, scheduleRevalidate } from "./lib";
+import { EXPERIENCE_CREDITS, FOUNDER_STORY, HOME_HERO, HOME_PEOPLE, HOME_PROMISE, HOME_WORK } from "./positioning";
+
+const ACTOR = "Website update";
+
+async function once(ctx: MutationCtx, key: string, run: () => Promise<void>) {
+  const marker = await ctx.db.query("counters").withIndex("by_key", (q) => q.eq("key", key)).first();
+  if (marker) return false;
+  await run();
+  await ctx.db.insert("counters", { key, count: 1 });
+  return true;
+}
+
+/** Updates a collection entry's data (live and any pending edit), keeping a revision. */
+async function patchEntry(ctx: MutationCtx, collection: string, slug: string, data: Record<string, unknown>) {
+  const entry = await ctx.db.query("entries").withIndex("by_collection_slug", (q) => q.eq("collection", collection).eq("slug", slug)).first();
+  if (!entry || entry.deletedAt) return false;
+  await ctx.db.insert("entryRevisions", { entryId: entry._id, title: entry.title, slug: entry.slug, status: entry.status, data: entry.data, savedAt: Date.now(), savedBy: ACTOR });
+  await ctx.db.patch(entry._id, {
+    data: { ...(entry.data ?? {}), ...data },
+    ...(entry.pending ? { pending: { ...entry.pending, data: { ...(entry.pending.data ?? {}), ...data } } } : {}),
+    updatedAt: Date.now(),
+  } as never);
+  return true;
+}
+
+export const apply = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    await once(ctx, "content-update:2026-11-24:new-company-positioning", async () => {
+      // Homepage hero: say what we do and for whom.
+      const home = await ctx.db.query("cmsRecords").withIndex("by_slug", (q) => q.eq("slug", "home")).first();
+      if (home && !home.deletedAt) {
+        await ctx.db.insert("revisions", { recordId: home.recordId, title: home.title, status: home.status, content: home.content, savedAt: Date.now(), savedBy: ACTOR });
+        await ctx.db.patch(home._id, { content: { ...home.content, ...HOME_HERO }, updatedAt: Date.now(), updatedBy: ACTOR, updated: "Just now" });
+      }
+      // Homepage sections and the founder's note (if they are already in the CMS; otherwise the new built-in wording shows).
+      await patchEntry(ctx, "sections", "home-work", HOME_WORK);
+      await patchEntry(ctx, "sections", "home-people", HOME_PEOPLE);
+      await patchEntry(ctx, "sections", "home-promise", HOME_PROMISE);
+      await patchEntry(ctx, "sections", "founder-story", FOUNDER_STORY);
+      // Say plainly what our part was in each experience.
+      for (const [slug, credit] of Object.entries(EXPERIENCE_CREDITS)) await patchEntry(ctx, "experiences", slug, credit);
+      await logActivity(ctx, ACTOR, "Updated", "Website", "New-company positioning", "Homepage hero, homepage sections, experience credits and the founder's note");
+      await scheduleRevalidate(ctx, ["pages", "page:home", "collection:sections", "collection:experiences", "collection:*"]);
+    });
+  },
+});

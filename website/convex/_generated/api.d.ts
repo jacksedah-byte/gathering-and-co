@@ -11,6 +11,7 @@
 import type * as cms from "../cms.js";
 import type * as collections from "../collections.js";
 import type * as content from "../content.js";
+import type * as contentUpdates from "../contentUpdates.js";
 import type * as crm from "../crm.js";
 import type * as crons from "../crons.js";
 import type * as email from "../email.js";
@@ -20,6 +21,7 @@ import type * as forms from "../forms.js";
 import type * as lib from "../lib.js";
 import type * as newsletter from "../newsletter.js";
 import type * as notify from "../notify.js";
+import type * as positioning from "../positioning.js";
 import type * as site from "../site.js";
 import type * as tgcHandlers from "../tgcHandlers.js";
 import type * as tgc from "../tgc.js";
@@ -39,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   cms: typeof cms;
   collections: typeof collections;
   content: typeof content;
+  contentUpdates: typeof contentUpdates;
   crm: typeof crm;
   crons: typeof crons;
   email: typeof email;
@@ -48,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   lib: typeof lib;
   newsletter: typeof newsletter;
   notify: typeof notify;
+  positioning: typeof positioning;
   site: typeof site;
   tgcHandlers: typeof tgcHandlers;
   tgc: typeof tgc;

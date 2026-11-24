@@ -632,3 +632,30 @@ a.partner-mark:hover .partner-mark-arrow { transform: translate(3px, -3px); }
 
 .partner-mark-tier { display: block; margin-top: 3px; color: #2f8d5d; font: 700 8px/1.2 var(--ref-font); letter-spacing: .06em; text-transform: uppercase; font-style: normal; }
 .partner-mark-copy b { display: grid; }
+
+/* Homepage: why organisations work with us */
+.promise-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: clamp(28px, 4vw, 48px); }
+.promise-card { display: grid; align-content: start; gap: 12px; padding: 26px 24px 28px; border-radius: 22px; color: var(--ref-ink); background: #fffdfa; box-shadow: 0 14px 36px rgba(27, 20, 17, .09); }
+.promise-card-number { color: var(--ref-green); font: 700 13px/1 var(--ref-font); letter-spacing: .06em; }
+.promise-card h3 { margin: 0; font: 700 clamp(18px, 1.6vw, 21px)/1.2 var(--ref-display-font, var(--ref-font)); }
+.promise-card p { margin: 0; font-size: 15px; line-height: 1.55; opacity: .86; }
+.promise-section .reference-text-link { margin-top: 26px; display: inline-flex; }
+@media (max-width: 1080px) { .promise-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .promise-grid { grid-template-columns: 1fr; } }
+html[data-theme="dark"] .promise-card { color: rgb(243 238 231); background: rgb(20 36 54); box-shadow: none; border: 1px solid rgba(243, 238, 231, .08); }
+html[data-theme="dark"] .promise-card-number { color: rgb(126 221 172); }
+
+/* Our Team: a note from our founder */
+.founder-story { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: start; margin: clamp(40px, 6vw, 80px) 0; padding: clamp(28px, 4vw, 52px); border-radius: 28px; background: #fffdfa; color: var(--ref-ink); box-shadow: 0 18px 45px rgba(27, 20, 17, .1); position: relative; overflow: hidden; }
+.founder-story-photo { position: sticky; top: 110px; display: grid; gap: 12px; }
+.founder-story-photo img, .founder-story-photo .founder-initials { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 20px; background: var(--ref-navy, #1f3954); }
+.founder-initials { display: grid; place-items: center; color: #faf6f0; font: 700 64px/1 var(--ref-font); }
+.founder-story-photo figcaption { font-size: 14px; line-height: 1.4; opacity: .8; }
+.founder-story-photo figcaption b { display: block; font-size: 16px; opacity: 1; }
+.founder-story h2 { margin: 8px 0 22px; font: 700 clamp(30px, 3.4vw, 46px)/1.05 var(--ref-display-font, var(--ref-font)); letter-spacing: -0.02em; }
+.founder-story-body p { font-size: clamp(16px, 1.25vw, 18px); line-height: 1.7; margin: 0 0 16px; }
+.founder-story-body p:first-child { font-size: clamp(18px, 1.5vw, 21px); font-weight: 600; line-height: 1.55; }
+.founder-signature { margin-top: 22px; font-style: italic; opacity: .85; }
+.founder-story .reference-pill, .founder-story .button { margin-top: 18px; }
+@media (max-width: 820px) { .founder-story { grid-template-columns: 1fr; } .founder-story-photo { position: static; max-width: 320px; } }
+html[data-theme="dark"] .founder-story { background: rgb(20 36 54); color: rgb(243 238 231); box-shadow: none; border: 1px solid rgba(243, 238, 231, .08); }
