@@ -35,6 +35,7 @@ export type SectionId =
   | "redirects"
   | "access"
   | "privacy"
+  | "connections"
   | "bin"
   | "activity";
 
@@ -103,6 +104,7 @@ export const NAV: NavGroup[] = [
       { id: "redirects", label: "Redirects", icon: "↪", area: "redirects" },
       { id: "access", label: "Team & access", icon: "⚿" },
       { id: "privacy", label: "Data & privacy", icon: "⛨", ownerOnly: true },
+      { id: "connections", label: "Connections", icon: "⇄", ownerOnly: true },
       { id: "bin", label: "Bin", icon: "🗑" },
       { id: "activity", label: "Activity", icon: "↺" },
     ],

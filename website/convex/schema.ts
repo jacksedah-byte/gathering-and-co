@@ -566,4 +566,31 @@ export default defineSchema({
   })
     .index("by_storage", ["storageId"])
     .index("by_created_at", ["createdAt"]),
+
+  /** The connection with the Knowledge Hub and GatherOS (see tgc.ts). */
+  tgcSettings: defineTable({
+    key: v.string(),
+    secret: v.optional(v.string()),
+    peers: v.array(v.object({ name: v.string(), url: v.string(), connectedAt: v.optional(v.number()), lastSeenAt: v.optional(v.number()) })),
+  }).index("by_key", ["key"]),
+  tgcOutbox: defineTable({
+    msgId: v.string(),
+    to: v.string(),
+    type: v.string(),
+    payload: v.any(),
+    status: v.union(v.literal("pending"), v.literal("sent"), v.literal("failed")),
+    attempts: v.number(),
+    nextAt: v.number(),
+    lastError: v.optional(v.string()),
+    createdAt: v.number(),
+    sentAt: v.optional(v.number()),
+  }).index("by_status_next", ["status", "nextAt"]),
+  tgcInbox: defineTable({
+    msgId: v.string(),
+    from: v.string(),
+    type: v.string(),
+    receivedAt: v.number(),
+    status: v.union(v.literal("done"), v.literal("failed")),
+    error: v.optional(v.string()),
+  }).index("by_msg", ["msgId"]),
 });

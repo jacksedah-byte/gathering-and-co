@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { emit } from "./tgc";
 import { internalAction, internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -148,6 +149,7 @@ export const register = mutation({
     };
     if (existing) await ctx.db.patch(existing._id, { ...value, createdAt: existing.createdAt, checkedInAt: undefined });
     else await ctx.db.insert("registrations", value);
+    await emit(ctx, "os", "registration.created", { eventTitle: event.title, eventCode: (event.data as Record<string, unknown>)?.gatherosCode ?? null, name: value.name, email: value.email, phone: value.phone, organisation: value.organisation, ticket: value.ticket ?? null });
     if (emailConfigured()) await ctx.scheduler.runAfter(0, internal.events.sendConfirmation, { code });
     return { status, code, duplicate: false };
   },

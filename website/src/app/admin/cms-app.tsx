@@ -27,6 +27,7 @@ import { NewsletterPanel } from "./newsletter-panel";
 import { FormsPanel } from "./forms-panel";
 import { AnalyticsPanel } from "./analytics-panel";
 import { RedirectsPanel, BinPanel, ActivityPanel, PrivacyPanel } from "./admin-panels";
+import ConnectionsPanel from "./connections-panel";
 import { SettingsArea } from "./workspace-settings-panel";
 import MediaPanel from "./media-panel";
 import AccessPanel from "./access-panel";
@@ -235,6 +236,7 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "redirects": return <RedirectsPanel />;
     case "access": return <AccessPanel viewerEmail={viewer.email} viewerRole={role} />;
     case "privacy": return <PrivacyPanel />;
+    case "connections": return <ConnectionsPanel />;
     case "bin": return <BinPanel />;
     case "activity": return <ActivityPanel />;
     default: return null;

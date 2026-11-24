@@ -21,6 +21,13 @@ import type * as lib from "../lib.js";
 import type * as newsletter from "../newsletter.js";
 import type * as notify from "../notify.js";
 import type * as site from "../site.js";
+import type * as tgcHandlers from "../tgcHandlers.js";
+import type * as tgc from "../tgc.js";
+import type * as siteDefaults from "../siteDefaults.js";
+import type * as siteContent from "../siteContent.js";
+import type * as sectionSeeds from "../sectionSeeds.js";
+import type * as roles from "../roles.js";
+import type * as http from "../http.js";
 
 import type {
   ApiFromModules,
@@ -42,6 +49,13 @@ declare const fullApi: ApiFromModules<{
   newsletter: typeof newsletter;
   notify: typeof notify;
   site: typeof site;
+  tgcHandlers: typeof tgcHandlers;
+  tgc: typeof tgc;
+  siteDefaults: typeof siteDefaults;
+  siteContent: typeof siteContent;
+  sectionSeeds: typeof sectionSeeds;
+  roles: typeof roles;
+  http: typeof http;
 }>;
 
 /**

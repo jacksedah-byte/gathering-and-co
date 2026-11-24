@@ -8,4 +8,7 @@ crons.daily("empty the bin after 30 days", { hourUTC: 23, minuteUTC: 0 }, intern
 crons.hourly("remove files uploaded but never sent", { minuteUTC: 15 }, internal.cms.purgeUnsentUploads, {});
 crons.daily("apply data retention rules", { hourUTC: 23, minuteUTC: 30 }, internal.site.applyRetention, {});
 
+// Messages to the Knowledge Hub and GatherOS that are due for another try.
+crons.interval("deliver to connected systems", { minutes: 5 }, internal.tgc.retryDue, {});
+
 export default crons;

@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { emit } from "./tgc";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -1041,6 +1042,7 @@ export const createSubscriber = mutation({
       }
       return { created: false };
     }
+    await emit(ctx, "os", "subscriber.created", { email: normalizedEmail });
     await ctx.db.insert("subscribers", {
       email: normalizedEmail,
       source: cleanText(source, 60) || "Website",
@@ -1228,6 +1230,9 @@ export const createEnquiry = mutation({
       lastActivityAt: now,
       createdAt: now,
     });
+    // GatherOS: applications become applicants, everything else becomes a lead.
+    if (enquiry.kind === "application") await emit(ctx, "os", "application.created", { name: enquiry.name, email: enquiry.email, phone: enquiry.phone, opportunity: opportunityTitle ?? enquiry.type });
+    else await emit(ctx, "os", "lead.created", { kind: enquiry.kind, name: enquiry.name, email: enquiry.email, phone: enquiry.phone, organisation: enquiry.organisation, subject: enquiry.type, message: enquiry.message, landingPath: enquiry.landingPath });
     await ctx.scheduler.runAfter(0, internal.notify.newEnquiry, {
       kind: enquiry.kind,
       name: enquiry.name,
