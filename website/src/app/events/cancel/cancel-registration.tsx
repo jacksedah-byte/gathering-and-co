@@ -1,5 +1,7 @@
 "use client";
 
+import { Md } from "../../cms-render";
+
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -28,11 +30,11 @@ export default function CancelRegistration() {
     }
   };
 
-  if (state.done) return <div className="cms-register-card cms-narrow" role="status"><h2>{state.message}</h2><Link className="text-link" href="/events">See other events</Link></div>;
+  if (state.done) return <div className="cms-register-card cms-narrow" role="status"><h2><Md text={state.message} /></h2><Link className="text-link" href="/events">See other events</Link></div>;
   return <form className="cms-register-card cms-register-form cms-narrow" onSubmit={submit}>
     <label>Registration code<input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} required minLength={6} maxLength={12} autoComplete="off" spellCheck={false} /></label>
     <p className="cms-muted">The code is in your confirmation email.</p>
-    {state.error && <p className="form-error" role="alert">{state.message}</p>}
+    {state.error && <p className="form-error" role="alert"><Md text={state.message} /></p>}
     <button className="button button-dark" type="submit" disabled={busy || !isConvexConfigured}>{busy ? "Cancelling…" : "Cancel my registration"}</button>
   </form>;
 }

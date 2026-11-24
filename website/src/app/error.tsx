@@ -1,8 +1,10 @@
 "use client";
 
+import { Md } from "./cms-render";
+
 import Link from "next/link";
 import { useEffect } from "react";
-import PageFrame from "./page-frame";
+import PageFrame from "./page-frame-client";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
@@ -15,6 +17,6 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <Link className="reference-text-link" href="/">Go to the homepage</Link>
       <Link className="reference-text-link" href="/contact">Contact us</Link>
     </div>
-    {error.digest && <p className="not-found-ref">Reference: {error.digest}</p>}
+    {error.digest && <p className="not-found-ref">Reference: <Md text={error.digest} /></p>}
   </PageFrame>;
 }

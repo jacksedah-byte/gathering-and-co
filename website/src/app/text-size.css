@@ -8,3 +8,10 @@ html body main :is(h3, h4, .eyebrow, .route-large-copy, .leader-title, .member-r
 html body main p:not(.eyebrow, .route-large-copy, .leader-title, .member-role, .reference-kicker, .lead),
 html body main li:not(:has(p, h3, h4, div)),
 html body main :is(summary, figcaption, dd) { zoom: var(--ts-body); }
+
+/* Wording marks from the CMS buttons: A+ (^^larger^^), A++ (^^^largest^^^) and highlight (==words==). */
+.md-larger { font-size: 1.3em; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; color: inherit; }
+.md-largest { font-size: 1.65em; line-height: 1.05; }
+.md-larger .md-larger { font-size: 1em; }
+mark.md-highlight { background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--ref-green, #33cc7a) 38%, transparent) 58%); color: inherit; padding: 0 0.08em; border-radius: 2px; }
+:root[data-theme="dark"] mark.md-highlight { background: linear-gradient(180deg, transparent 58%, color-mix(in srgb, var(--ref-green, #33cc7a) 45%, transparent) 58%); }

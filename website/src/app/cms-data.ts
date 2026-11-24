@@ -12,7 +12,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { api } from "../../convex/_generated/api";
 import { COLLECTIONS, type CollectionKey } from "../../convex/collections";
 import { DEFAULT_FORMS, type FormDef, type FormKey } from "../../convex/formDefaults";
-import type { CmsPageContent } from "./cms-content";
+import type { CmsDesignSettings, CmsPageContent, CmsSiteSettings } from "./cms-content";
+import { plainText } from "./cms-plain";
 import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "../../convex/siteDefaults";
 
 export type PublicEntry = {
@@ -129,6 +130,65 @@ export async function getPageContent(slug: string): Promise<CmsPageContent | nul
   }
 }
 
+/** Every uploaded-image reference (convex-media:…) anywhere in a CMS value. */
+function mediaRefs(value: unknown, found = new Set<string>()): Set<string> {
+  if (typeof value === "string") {
+    if (value.startsWith("convex-media:")) found.add(value);
+  } else if (Array.isArray(value)) {
+    for (const item of value) mediaRefs(item, found);
+  } else if (value && typeof value === "object") {
+    for (const item of Object.values(value)) mediaRefs(item, found);
+  }
+  return found;
+}
+
+/** Web addresses for uploaded images, so the server can put them straight into the page. */
+async function resolveMedia(convex: ConvexHttpClient, value: unknown): Promise<Record<string, string>> {
+  const refs = [...mediaRefs(value)].slice(0, 60);
+  const pairs = await Promise.all(refs.map(async (ref) => {
+    try {
+      const url = await convex.query(api.cms.getMediaUrl, { storageId: ref.slice("convex-media:".length) as never });
+      return url ? ([ref, url] as const) : null;
+    } catch {
+      return null;
+    }
+  }));
+  return Object.fromEntries(pairs.filter((pair): pair is readonly [string, string] => Boolean(pair)));
+}
+
+/** A published CMS page with its image addresses, read on the server so the first paint is already current. */
+export async function getPageBundle(slug: string): Promise<{ page: CmsPageContent | null; media: Record<string, string> }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("pages", `page:${slug}`, "media");
+  const convex = client();
+  if (!convex) return { page: null, media: {} };
+  try {
+    const page = (await convex.query(api.cms.getPublishedPage, { slug })) as CmsPageContent | null;
+    return { page, media: page ? await resolveMedia(convex, page) : {} };
+  } catch {
+    return { page: null, media: {} };
+  }
+}
+
+/** The published design and site settings, read on the server so colours, fonts, logo and sizes are right from the first paint. */
+export async function getDesignBundle(): Promise<{ design: Partial<CmsDesignSettings> | null; settings: Partial<CmsSiteSettings> | null; media: Record<string, string> }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("design", "site", "media");
+  const convex = client();
+  if (!convex) return { design: null, settings: null, media: {} };
+  try {
+    const [design, settings] = await Promise.all([
+      convex.query(api.cms.getPublishedDesign, {}) as Promise<Partial<CmsDesignSettings> | null>,
+      convex.query(api.cms.getSiteSettings, {}) as Promise<Partial<CmsSiteSettings> | null>,
+    ]);
+    return { design, settings, media: await resolveMedia(convex, design) };
+  } catch {
+    return { design: null, settings: null, media: {} };
+  }
+}
+
 export type SiteConfig = {
   footerColumns: { title: string; links: { label: string; href: string }[] }[];
   cookieNoticeEnabled: boolean;
@@ -237,8 +297,9 @@ function fitTitle(name: string, suffix: string) {
 }
 
 export function entryMetadata(entry: PublicEntry, media: Record<string, MediaInfo>, { titleSuffix, description, path }: { titleSuffix: string; description: string; path?: string }) {
-  const title = str(entry.data.seoTitle) || fitTitle(entry.title, titleSuffix);
-  const summary = str(entry.data.seoDescription) || description || `${entry.title}, from The Gathering & Co. in Nairobi, Kenya.`;
+  const name = plainText(entry.title);
+  const title = plainText(str(entry.data.seoTitle)) || fitTitle(name, titleSuffix);
+  const summary = plainText(str(entry.data.seoDescription) || description) || `${name}, from The Gathering & Co. in Nairobi, Kenya.`;
   const image = mediaUrl(media, entry.data.socialImage) ?? mediaUrl(media, entry.data.coverImage) ?? mediaUrl(media, entry.data.image);
   const images = image ? [{ url: image }] : [DEFAULT_SHARE_IMAGE];
   return {
@@ -253,8 +314,8 @@ export function entryMetadata(entry: PublicEntry, media: Record<string, MediaInf
 /** Merges a CMS page's search settings over the page's built-in metadata. */
 export async function pageMetadata(slug: string, fallback: { title: string; description: string }) {
   const page = await getPageContent(slug);
-  const title = page?.seoTitle || fallback.title;
-  const description = page?.seoDescription || fallback.description;
+  const title = plainText(page?.seoTitle) || fallback.title;
+  const description = plainText(page?.seoDescription) || fallback.description;
   const path = slug === "home" ? "/" : `/${slug}`;
   return {
     title,

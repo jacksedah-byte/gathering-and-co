@@ -1,5 +1,7 @@
 "use client";
 
+import { Md } from "./cms-render";
+
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export type TeamTab = { key: string; id: string; label: string; count: number; };
@@ -41,10 +43,10 @@ export default function TeamTabs({ tabs, panels }: { tabs: TeamTab[]; panels: Re
     <div className="team-tabbar">
       <div className="team-tablist" role="tablist" aria-label="Who is on our team">
         {tabs.map((tab, index) => <button key={tab.id} ref={(node) => { refs.current[tab.id] = node; }} type="button" role="tab" id={`tab-${tab.id}`} aria-selected={tab.id === active} aria-controls={`panel-${tab.id}`} tabIndex={tab.id === active ? 0 : -1} className="team-tab" onClick={() => choose(tab.id)} onKeyDown={(event) => onKey(event, index)}>
-          {tab.label}<span className="team-tab-count" aria-label={`${tab.count} people`}>{tab.count}</span>
+          <Md text={tab.label} /><span className="team-tab-count" aria-label={`${tab.count} people`}>{tab.count}</span>
         </button>)}
       </div>
     </div>
-    {tabs.map((tab) => <div key={tab.id} role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`} hidden={tab.id !== active} className="team-panel">{panels[tab.key]}</div>)}
+    {tabs.map((tab) => <div key={tab.id} role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`} hidden={tab.id !== active} className="team-panel"><Md text={panels[tab.key]} /></div>)}
   </div>;
 }

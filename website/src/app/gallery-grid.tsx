@@ -96,8 +96,8 @@ export default function GalleryGrid({ photos, variant = "masonry", label }: { ph
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img key={current.url} src={current.url} alt={current.alt} />
         <figcaption>
-          <span>{current.caption ? <Md text={current.caption} /> : null}{current.album && <>{current.caption ? " · " : ""}{current.albumHref ? <a href={current.albumHref}>{current.album}</a> : current.album}</>}</span>
-          {current.credit && <small>Photo: {current.credit}</small>}
+          <span>{current.caption ? <Md text={current.caption} /> : null}{current.album && <>{current.caption ? " · " : ""}{current.albumHref ? <a href={current.albumHref}><Md text={current.album} /></a> : current.album}</>}</span>
+          {current.credit && <small>Photo: <Md text={current.credit} /></small>}
           <small>{(open ?? 0) + 1} / {photos.length}</small>
         </figcaption>
       </figure>}
@@ -118,7 +118,7 @@ export function PhotoWall({ photos, albums }: { photos: GalleryPhoto[]; albums: 
   return <div className="photo-wall">
     {albums.length > 1 && <div className="photo-wall-filters" role="group" aria-label="Show photos from">
       <button type="button" aria-pressed={!filter} onClick={() => { setFilter(""); setCount(24); }}>All <span>{photos.length}</span></button>
-      {albums.map((a) => <button type="button" key={a} aria-pressed={filter === a} onClick={() => { setFilter(a); setCount(24); }}>{a} <span>{photos.filter((p) => p.album === a).length}</span></button>)}
+      {albums.map((a) => <button type="button" key={a} aria-pressed={filter === a} onClick={() => { setFilter(a); setCount(24); }}><Md text={a} /> <span>{photos.filter((p) => p.album === a).length}</span></button>)}
     </div>}
     <GalleryGrid key={filter} photos={list.slice(0, count)} label={filter || "All photos"} />
     {list.length > count && <div className="photo-wall-more"><button type="button" className="reference-pill" onClick={() => setCount((c) => c + 24)}>Show more photos</button></div>}

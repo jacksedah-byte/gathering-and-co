@@ -844,6 +844,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
           {!editable && (
             <Notice tone="info">You can view this area but not change it. Ask an Owner for access.</Notice>
           )}
+          {(activeSection === "Pages" || activeSection === "Homepage") && <Notice tone="info" title="Changing a hero photo?">Every page&apos;s top photo and headline is under <a href="/admin?s=heroes"><b>Hero images & banners</b></a> in the menu.</Notice>}
           {activeSection === "Pages" && <Notice tone="info" title="Collections now have their own editors.">Services, experiences, platforms, insights and team members are edited from their own sections in the menu. Use Pages for standalone pages and for builder sections on any page.</Notice>}
           {activeSection === "Homepage" ? (
             <>

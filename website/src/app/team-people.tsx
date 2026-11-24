@@ -27,7 +27,7 @@ function Portrait({ person, className }: { person: TeamPerson; className: string
     {person.photo
       // eslint-disable-next-line @next/next/no-img-element
       ? <img src={person.photo.url} alt={person.photo.alt} loading="lazy" decoding="async" style={{ objectPosition: person.photo.focal }} />
-      : <span className="people-initials" aria-hidden="true">{person.initials}</span>}
+      : <span className="people-initials" aria-hidden="true"><Md text={person.initials} /></span>}
   </span>;
 }
 
@@ -86,7 +86,7 @@ export default function TeamPeople({ people, group }: { people: TeamPerson[]; gr
             <Portrait person={person} className="people-photo" />
             <span className="people-body">
               <span className="people-name"><Md text={person.name} /></span>
-              {person.role && <span className="people-role">{person.role}</span>}
+              {person.role && <span className="people-role"><Md text={person.role} /></span>}
               {person.bio[0] && <span className="people-teaser"><Md text={person.bio[0]} /></span>}
             </span>
           </button>
@@ -108,15 +108,15 @@ export default function TeamPeople({ people, group }: { people: TeamPerson[]; gr
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="people-viewer-full" src={current.photo.url} alt={current.photo.alt} decoding="async" onLoad={checkMore} />
             </>
-            : <span className="people-initials" aria-hidden="true">{current.initials}</span>}
+            : <span className="people-initials" aria-hidden="true"><Md text={current.initials} /></span>}
         </span>
         <div className="people-viewer-copy">
           <p className="eyebrow">{group}{people.length > 1 ? ` · ${(open ?? 0) + 1} of ${people.length}` : ""}</p>
           <h2><Md text={current.name} /></h2>
-          {current.role && <p className="people-role">{current.role}</p>}
+          {current.role && <p className="people-role"><Md text={current.role} /></p>}
           <div className="people-viewer-bio">
             {current.bio.length ? current.bio.map((paragraph, index) => <p key={index}><Md text={paragraph} /></p>) : <p className="profile-pending">A full profile is on its way.</p>}
-            {current.note && <p className="profile-pending">{current.note}</p>}
+            {current.note && <p className="profile-pending"><Md text={current.note} /></p>}
           </div>
           <Socials person={current} />
         </div>

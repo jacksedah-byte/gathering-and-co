@@ -646,5 +646,80 @@ export const SECTION_SEEDS = [
       "eyebrow": "Last updated 11 November 2026",
       "body": "## Our commitment\n\nWe want everyone to be able to find out about our work, register for our events and get in touch, whatever device they use and however they use it. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, the standard most widely used around the world.\n\n## What we have done\n\n- A “Skip to content” link at the top of every page, so keyboard and screen reader users can go straight to the main content.\n- Every page can be used with a keyboard alone, with a visible focus outline.\n- Headings, landmarks and labels are set up so screen readers can describe the page and its forms.\n- Text and background colours are chosen for readable contrast, and text can be enlarged to 200% without losing content.\n- Images that carry meaning have text descriptions, and illustrative photographs are labelled as such.\n- Animations are reduced when your device is set to reduce motion.\n- Forms explain what is required, show errors in words rather than colour alone and do not time out.\n- Pages work on phones and tablets as well as computers.\n\n## What we know still needs work\n\n- Some downloadable documents, such as PDFs, may not be fully accessible to screen readers. If you need any document in another format, email [info@thegatheringandco.online](mailto:info@thegatheringandco.online) and we will send it.\n- Videos we publish may not yet have captions or transcripts. We are adding them as we go.\n- Some content we link to, such as booking calendars and partner websites, is run by other organisations and may not meet the same standard.\n\n## At our events\n\nIf you are coming to one of our events and need an adjustment, such as step-free access, seating, a sign language interpreter or materials in advance, tell us when you register or email [info@thegatheringandco.online](mailto:info@thegatheringandco.online). We will do what we can and let you know in advance what is in place.\n\n## Tell us about a problem\n\nIf something on this website does not work for you, please email [info@thegatheringandco.online](mailto:info@thegatheringandco.online) with the page address and a short description of the problem. Tell us what device, browser and any assistive technology you were using if you can. We aim to reply within five working days and, where we can, to provide the information you needed another way in the meantime.\n\n## How we check\n\nWe test pages with automated checks and by hand, using a keyboard and a screen reader, when we make significant changes. We will review this statement at least once a year. See also our [privacy notice](/privacy-policy) and [website terms](/terms-and-conditions)."
     }
+  },
+  {
+    "slug": "home-services",
+    "title": "Homepage: what we do",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, services section",
+      "eyebrow": "02 / What we do",
+      "heading": "From the first idea",
+      "headingAccent": "to the event day.",
+      "intro": "{count} ways we help. Choose one to see more."
+    }
+  },
+  {
+    "slug": "home-work",
+    "title": "Homepage: our work",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, projects section",
+      "eyebrow": "03 / Our work",
+      "heading": "Ideas are important.",
+      "headingAccent": "So is bringing them to life.",
+      "intro": "Conferences, forums and launches we have hosted, delivered and supported."
+    }
+  },
+  {
+    "slug": "home-people",
+    "title": "Homepage: the people behind it",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, team section",
+      "eyebrow": "04 / The people behind it",
+      "heading": "A focused team.",
+      "headingAccent": "Shared responsibility.",
+      "intro": "A leadership team of {count}, with trusted specialists brought in for each project.",
+      "buttonLabel": "Meet the team",
+      "buttonUrl": "/our-team"
+    }
+  },
+  {
+    "slug": "home-platforms",
+    "title": "Homepage: our platforms",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, platforms section",
+      "eyebrow": "05 / Our platforms",
+      "heading": "Gatherings that",
+      "headingAccent": "become something more.",
+      "intro": "Original platform concepts, shown with their current development status."
+    }
+  },
+  {
+    "slug": "home-insights",
+    "title": "Homepage: notes and perspectives",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, insights section",
+      "eyebrow": "08 / Notes & perspectives",
+      "heading": "Ideas worth",
+      "headingAccent": "carrying forward.",
+      "intro": "Perspectives, reflections and notes from the gatherings we help create.",
+      "buttonLabel": "Visit Insights",
+      "buttonUrl": "/insights"
+    }
+  },
+  {
+    "slug": "home-faqs",
+    "title": "Homepage: questions",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, questions section",
+      "eyebrow": "09 / Questions",
+      "heading": "Good to know.",
+      "intro": "Still have a question? [Start a conversation](/contact)."
+    }
   }
 ];

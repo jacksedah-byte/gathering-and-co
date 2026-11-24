@@ -5,7 +5,9 @@ import CmsRuntimeProvider from "./cms-runtime-provider";
 import AnalyticsTracker from "./analytics-tracker";
 import CookieNotice from "./cookie-notice";
 import { JsonLd } from "./cms-render";
-import { contactEmails, getSiteConfig } from "./cms-data";
+import { contactEmails, getDesignBundle, getSiteConfig } from "./cms-data";
+import { CmsSeedProvider } from "./cms-seed";
+import { DEFAULT_CMS_DESIGN } from "./cms-content";
 import { siteUrl } from "./site-url";
 import "./globals.css";
 import "./reference.css";
@@ -86,6 +88,32 @@ async function OrganizationData() {
   }} />;
 }
 
+/** CSS values for the published design, written into the page so colours, fonts and sizes are right before any script runs. */
+function designCss(design: Partial<typeof DEFAULT_CMS_DESIGN> | null) {
+  if (!design) return "";
+  const d = { ...DEFAULT_CMS_DESIGN, ...design };
+  const safe = (value: unknown) => String(value ?? "").replace(/[;{}<>"\\]/g, "");
+  const scale = (value: number | undefined) => String(Math.min(2, Math.max(0.7, (value ?? 100) / 100)));
+  const vars: [string, string][] = [
+    ["--ref-paper", safe(d.paper)], ["--ref-paper-deep", safe(d.paperDeep)], ["--ref-ink", safe(d.ink)], ["--ref-muted", safe(d.muted)],
+    ["--ref-green", safe(d.accent)], ["--ref-accent", safe(d.accent)], ["--ref-blue", safe(d.accentSoft)], ["--ref-navy", safe(d.dark)], ["--ref-dark", safe(d.darkAlt)],
+    ["--ref-font", `'${safe(d.font)}', sans-serif`], ["--ref-display-font", `'${safe(d.displayFont)}', sans-serif`],
+    ["--ref-content-width", `${Number(d.contentWidth) || 1200}px`], ["--ref-radius", `${Number(d.cornerRadius) || 0}px`],
+    ["--ts-heading", scale(d.headingSize)], ["--ts-sub", scale(d.subheadingSize)], ["--ts-body", scale(d.bodySize)],
+  ];
+  return `:root{${vars.filter(([, value]) => value).map(([key, value]) => `${key}:${value}`).join(";")}}`;
+}
+
+/** Reads the published design and site settings on the server and hands them to the page. */
+async function DesignSeed({ children }: { children: ReactNode }) {
+  const { design, settings, media } = await getDesignBundle();
+  const css = designCss(design as Partial<typeof DEFAULT_CMS_DESIGN> | null);
+  return <CmsSeedProvider seed={{ design, settings, media }}>
+    {css && <style id="cms-design-seed" dangerouslySetInnerHTML={{ __html: css }} />}
+    {children}
+  </CmsSeedProvider>;
+}
+
 const THEME_SCRIPT = `try{var d=document.documentElement;if(/^\\/(admin|sign-in|callback)(\\/|$)/.test(location.pathname)){d.dataset.theme="light"}else{var t=localStorage.getItem("tgc-theme");if(t==="light"||t==="dark")d.dataset.theme=t}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -100,7 +128,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip-link" href="#main-content">Skip to content</a>
         <OrganizationData />
         <CmsRuntimeProvider>
-          <CmsDesignProvider>{children}</CmsDesignProvider>
+          <DesignSeed><CmsDesignProvider>{children}</CmsDesignProvider></DesignSeed>
           <Suspense fallback={null}>
             <AnalyticsTracker />
           </Suspense>

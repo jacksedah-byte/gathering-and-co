@@ -44,10 +44,10 @@ function PartnerMark({
       </span>
       <span className="partner-mark-copy">
         <b>
-          {partner.name}
-          {showTier && <em className="partner-mark-tier">{partner.tier}</em>}
+          <Md text={partner.name} />
+          {showTier && <em className="partner-mark-tier"><Md text={partner.tier} /></em>}
         </b>
-        <small>{partner.description || partner.tier}</small>
+        <small><Md text={partner.description || partner.tier} /></small>
       </span>
       {href && (
         <span className="partner-mark-arrow row-button" aria-hidden="true">
@@ -65,10 +65,10 @@ function PartnerMark({
       target={href.startsWith("https://") ? "_blank" : undefined}
       rel={href.startsWith("https://") ? "noreferrer" : undefined}
     >
-      {content}
+      <Md text={content} />
     </Link>
   ) : (
-    <span className="partner-mark">{content}</span>
+    <span className="partner-mark"><Md text={content} /></span>
   );
 }
 
@@ -80,7 +80,7 @@ export function ClientsWall({ eyebrow = "Who we work with", heading = "Organisat
   const clients = partners.filter((partner) => CLIENT_TIERS.includes(partner.tier)).sort((a, b) => a.order - b.order);
   if (loading || clients.length === 0) return null;
   return <section className="clients-wall" aria-labelledby="clients-title">
-    <div className="clients-wall-head"><p className="reference-kicker">{eyebrow}</p><h2 id="clients-title">{heading}</h2></div>
+    <div className="clients-wall-head"><p className="reference-kicker"><Md text={eyebrow} /></p><h2 id="clients-title"><Md text={heading} /></h2></div>
     <div className="clients-wall-grid">{clients.map((client) => <PartnerMark key={client.id} partner={client} copyIndex={0} showTier={false} />)}</div>
   </section>;
 }
@@ -148,7 +148,7 @@ export default function PartnersCarousel() {
         </span>
         <span className="partner-tier-list">
           {tiers.map((tier) => (
-            <i key={tier}>{tier}</i>
+            <i key={tier}><Md text={tier} /></i>
           ))}
         </span>
         <span>Good things happen together</span>

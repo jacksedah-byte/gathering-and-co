@@ -28,16 +28,16 @@ export default function DocShell({ kicker, title, lead, back = { href: "/", labe
         <img className="doc-mark" src="/brand/watermark-circle-on-dark.svg" alt="" aria-hidden="true" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="doc-logo" src="/brand/logo-horizontal-white-green.svg" alt="The Gathering & Co." />
-        <p className="doc-kicker">{kicker}</p>
+        <p className="doc-kicker"><Md text={kicker} /></p>
         <h1>{title}</h1>
-        {lead && <p className="doc-lead">{lead}</p>}
+        {lead && <p className="doc-lead"><Md text={lead} /></p>}
       </header>
       <div className="doc-body">{children}</div>
-      <footer className="doc-footer"><span>{footer}</span><span>thegatheringandco.online</span></footer>
+      <footer className="doc-footer"><span><Md text={footer} /></span><span>thegatheringandco.online</span></footer>
     </main>
   </div>;
 }
 
 export function DocSection({ kicker, title, children }: { kicker?: string; title?: ReactNode; children: ReactNode }) {
-  return <section className="doc-section">{kicker && <p className="doc-section-kicker">{kicker}</p>}{title && <h2>{title}</h2>}{children}</section>;
+  return <section className="doc-section">{kicker && <p className="doc-section-kicker"><Md text={kicker} /></p>}{title && <h2>{title}</h2>}{children}</section>;
 }

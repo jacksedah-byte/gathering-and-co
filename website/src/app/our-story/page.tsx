@@ -15,7 +15,7 @@ export default async function OurStoryPage() {
   const process = section(sections, "process");
   const ambition = section(sections, "our-story-ambition");
   return <PageFrame pageKey="our-story" section="Our Story" variant="forest" title={<>Every gathering<br />begins with <em>a reason.</em></>} description="The right gathering can create something that did not exist before: a relationship, a new perspective, an opportunity or a conversation that moves something forward.">
-    {!opening.hidden && <section className="story-opening" data-motion="rise"><p className="route-large-copy"><Md text={opening.intro} /></p><div className="story-opening-aside"><span>{opening.eyebrow.toUpperCase()}</span>{paragraphs(opening.body).map((text) => <p key={text}><Md text={text} /></p>)}</div></section>}
+    {!opening.hidden && <section className="story-opening" data-motion="rise"><p className="route-large-copy"><Md text={opening.intro} /></p><div className="story-opening-aside"><span><Md text={opening.eyebrow.toUpperCase()} /></span>{paragraphs(opening.body).map((text) => <p key={text}><Md text={text} /></p>)}</div></section>}
     <SectionText s={section(sections, "our-story-started")} />
     <SectionStats s={section(sections, "track-record")} />
     {!principles.hidden && <section className="principle-section"><div className="route-section-heading"><p className="eyebrow"><Md text={principles.eyebrow} /></p><h2><SectionHeading s={principles} /></h2></div><div className="principle-list">{principles.items.map((item, index) => <article className="principle-row" key={item.title} data-motion="rise"><span>{item.label ?? String(index + 1).padStart(2, "0")}</span><h3><Md text={item.title} /></h3><p><Md text={item.text} /></p></article>)}</div></section>}

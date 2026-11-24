@@ -6,6 +6,7 @@ import { useCmsMediaUrl } from "./cms-media";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { isConvexConfigured } from "./cms-runtime-provider";
+import { useCmsSeed } from "./cms-seed";
 
 function readPage(slug: string): CmsPageContent | undefined {
   const preview = new URLSearchParams(window.location.search).get("cmsPreview") === "1"
@@ -40,7 +41,11 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
   const isEditorPreview = isMounted && new URLSearchParams(window.location.search).get("cmsPreview") === "1";
   const remotePage = useQuery(api.cms.getPublishedPage, isConvexConfigured && !isEditorPreview ? { slug } : "skip");
   const localPage = isMounted ? JSON.parse(serialized) as CmsPageContent | null : null;
-  const page = isConvexConfigured && !isEditorPreview ? remotePage ?? undefined : localPage ?? undefined;
+  // Until the live query answers, use what the server already read, so nothing flashes.
+  const seeded = useCmsSeed().pages[slug];
+  const page = isConvexConfigured && !isEditorPreview
+    ? (remotePage === undefined ? seeded ?? undefined : remotePage ?? undefined)
+    : localPage ?? undefined;
   const socialImageUrl = useCmsMediaUrl(page?.status === "Published" ? page.socialImage : undefined);
 
   useEffect(() => {
@@ -74,6 +79,6 @@ export function useCmsPage(slug: string): CmsPageContent | undefined {
     };
   }, [isMounted, page?.status, page?.seoTitle, page?.seoDescription, page?.socialImage, slug, socialImageUrl]);
 
-  if (!isMounted) return undefined;
+  if (!isMounted) return seeded ?? undefined;
   return page;
 }

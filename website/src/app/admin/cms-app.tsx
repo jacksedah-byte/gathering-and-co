@@ -34,6 +34,7 @@ import AccessPanel from "./access-panel";
 import SubscribersPanel from "./subscribers-panel";
 import PartnersPanel from "./partners-panel";
 import { PagesWorkspace } from "./legacy-pages";
+import HeroesPanel from "./heroes-panel";
 
 function readLocation(): { section: SectionId; itemId: string | null } {
   if (typeof window === "undefined") return { section: "overview", itemId: null };
@@ -223,6 +224,7 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "homepage":
     case "design":
       return <PagesWorkspace key={section} viewer={viewer} section={section === "pages" ? "Pages" : section === "homepage" ? "Homepage" : "Design & Identity"} />;
+    case "heroes": return <HeroesPanel />;
     case "registrations": return <RegistrationsPanel />;
     case "partners": return <PartnersPanel />;
     case "media": return <MediaPanel />;

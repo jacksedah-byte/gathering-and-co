@@ -8,7 +8,8 @@ type Theme = "dark" | "light";
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>("dark");
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+    const frame = requestAnimationFrame(() => setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark"));
+    return () => cancelAnimationFrame(frame);
   }, []);
   const next: Theme = theme === "dark" ? "light" : "dark";
   return <button

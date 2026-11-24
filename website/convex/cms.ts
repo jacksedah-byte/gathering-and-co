@@ -1361,3 +1361,100 @@ export const deleteEnquiry = mutation({
     await logActivity(ctx, identity.email, "Deleted", "Enquiry", "Enquiry record");
   },
 });
+
+/* ---------------- Page heroes: the photo and wording at the top of every page ---------------- */
+
+const heroFields = v.object({
+  image: v.optional(v.string()),
+  title: v.optional(v.string()),
+  lead: v.optional(v.string()),
+  heroEyebrow: v.optional(v.string()),
+  primaryActionLabel: v.optional(v.string()),
+  primaryActionUrl: v.optional(v.string()),
+  secondaryActionLabel: v.optional(v.string()),
+  secondaryActionUrl: v.optional(v.string()),
+  heroProofPoints: v.optional(v.array(v.string())),
+  heroCaptionOne: v.optional(v.string()),
+  heroCaptionTwo: v.optional(v.string()),
+  heroBottomLeft: v.optional(v.string()),
+  heroBottomRight: v.optional(v.string()),
+});
+
+/** The saved hero of every page that has one, keyed by its address. */
+export const listHeroes = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx);
+    const records = (await ctx.db.query("cmsRecords").collect()).filter((record) => !record.deletedAt && record.slug);
+    return Object.fromEntries(records.map((record) => [record.slug!, {
+      recordId: record.recordId,
+      status: record.status,
+      updatedAt: record.updatedAt,
+      updatedBy: record.updatedBy,
+      content: record.content,
+    }]));
+  },
+});
+
+/**
+ * Saves a page's hero and puts it live. Only the hero changes: the page's other wording,
+ * builder sections and search settings stay as they are. Empty fields fall back to the built-in hero.
+ */
+export const saveHero = mutation({
+  args: { slug: v.string(), pageName: v.string(), hero: heroFields },
+  handler: async (ctx, { slug, pageName, hero }) => {
+    const identity = await adminIdentity(ctx, "Editor", "pages");
+    const cleanSlug = slug.trim().replace(/^\/+|\/+$/g, "") || "home";
+    if (!/^[a-z0-9][a-z0-9/-]*$/.test(cleanSlug)) throw new Error("That page address is not valid.");
+    const tidy = (value: string | undefined) => (value && value.trim() ? value.trim() : undefined);
+    const fields = {
+      image: tidy(hero.image),
+      title: tidy(hero.title),
+      lead: tidy(hero.lead),
+      heroEyebrow: tidy(hero.heroEyebrow),
+      primaryActionLabel: tidy(hero.primaryActionLabel),
+      primaryActionUrl: tidy(hero.primaryActionUrl),
+      secondaryActionLabel: tidy(hero.secondaryActionLabel),
+      secondaryActionUrl: tidy(hero.secondaryActionUrl),
+      heroProofPoints: hero.heroProofPoints?.map((point) => point.trim()).filter(Boolean),
+      heroCaptionOne: tidy(hero.heroCaptionOne),
+      heroCaptionTwo: tidy(hero.heroCaptionTwo),
+      heroBottomLeft: tidy(hero.heroBottomLeft),
+      heroBottomRight: tidy(hero.heroBottomRight),
+    };
+    if (fields.heroProofPoints && !fields.heroProofPoints.length) fields.heroProofPoints = undefined;
+    const existing = await ctx.db.query("cmsRecords").withIndex("by_slug", (q) => q.eq("slug", cleanSlug)).first();
+    const settings = await getCmsSettings(ctx);
+    if (settings.requireApproval && identity.role !== "Owner") {
+      throw new Error("Publishing needs an Owner's approval. Ask an Owner to update this hero.");
+    }
+    const now = Date.now();
+    if (existing && !existing.deletedAt) {
+      await saveRevision(ctx, { recordId: existing.recordId, title: existing.title, status: existing.status, content: existing.content }, identity.email);
+      const content = { ...existing.content };
+      for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined) delete (content as Record<string, unknown>)[key];
+        else (content as Record<string, unknown>)[key] = value;
+      }
+      await ctx.db.patch(existing._id, { content: { ...content, status: "Published" }, status: "Published", updated: "Just now", updatedAt: now, updatedBy: identity.email });
+    } else {
+      if (existing?.deletedAt) throw new Error("This page is in the bin. Restore it first, or delete it for good.");
+      const content: Record<string, unknown> = { status: "Published" };
+      for (const [key, value] of Object.entries(fields)) if (value !== undefined) content[key] = value;
+      await ctx.db.insert("cmsRecords", {
+        recordId: `hero-${cleanSlug.replace(/\//g, "-")}`,
+        slug: cleanSlug,
+        title: pageName.trim().slice(0, 120) || cleanSlug,
+        type: "Page",
+        status: "Published",
+        updated: "Just now",
+        updatedAt: now,
+        updatedBy: identity.email,
+        content: content as Doc<"cmsRecords">["content"],
+      });
+    }
+    await logActivity(ctx, identity.email, "Updated hero", "Page", pageName, cleanSlug);
+    await scheduleRevalidate(ctx, ["pages", `page:${cleanSlug}`]);
+    return { slug: cleanSlug };
+  },
+});

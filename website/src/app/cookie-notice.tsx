@@ -1,5 +1,7 @@
 "use client";
 
+import { Md } from "./cms-render";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery } from "convex/react";
@@ -34,7 +36,7 @@ export default function CookieNotice() {
     }
   };
   return <div className="cms-cookie-notice" role="region" aria-label="Privacy notice">
-    <p>{config.cookieNoticeText} <Link href="/privacy-policy">Privacy notice</Link></p>
+    <p><Md text={config.cookieNoticeText} /> <Link href="/privacy-policy">Privacy notice</Link></p>
     <button type="button" onClick={close}>OK</button>
   </div>;
 }

@@ -33,7 +33,7 @@ export default function SpeakingSection({ appearances, team, copy, booking }: { 
           <div className="speaker-portrait">{photo ? <CmsImage media={team.media} reference={member.data.photo} alt={member.title} /> : <span>{initials(member.title)}</span>}</div>
           <div>
             <h3><Md text={member.title} /></h3>
-            <p className="speaker-role">{str(member.data.role)}</p>
+            <p className="speaker-role"><Md text={str(member.data.role)} /></p>
             <p className="speaker-tags">Available to moderate, speak or join a panel</p>
             {count > 0 && <p className="speaker-count">{count} {count === 1 ? "appearance" : "appearances"} below</p>}
           </div>
@@ -47,17 +47,17 @@ export default function SpeakingSection({ appearances, team, copy, booking }: { 
         const link = str(item.data.link);
         const meta = [str(item.data.organiser), str(item.data.place), formatDate(item.data.date)].filter(Boolean).join(" · ");
         const body = <>
-          <div className="appearance-top"><IconBadge name={str(item.data.role) === "MC / Host" ? "megaphone" : "mic"} /><span className="appearance-role">{str(item.data.role)}</span></div>
+          <div className="appearance-top"><IconBadge name={str(item.data.role) === "MC / Host" ? "megaphone" : "mic"} /><span className="appearance-role"><Md text={str(item.data.role)} /></span></div>
           {item.data.photo ? <CmsImage className="appearance-photo" media={appearances.media} reference={item.data.photo} alt={`${person?.title ?? "Our team"} at ${item.title}`} /> : null}
           <h3><Md text={item.title} /></h3>
           {str(item.data.topic) && <p className="appearance-topic">“{str(item.data.topic)}”</p>}
-          {str(item.data.summary) && <p>{str(item.data.summary)}</p>}
-          <p className="appearance-meta">{person && <b><Md text={person.title} /></b>}{meta && <span>{meta}</span>}</p>
+          {str(item.data.summary) && <p><Md text={str(item.data.summary)} /></p>}
+          <p className="appearance-meta">{person && <b><Md text={person.title} /></b>}{meta && <span><Md text={meta} /></span>}</p>
           {link && <span className="info-more">View</span>}
         </>;
         return link
-          ? <a className="appearance-card" href={link} target="_blank" rel="noopener noreferrer" key={item.id}>{body}</a>
-          : <article className="appearance-card" key={item.id}>{body}</article>;
+          ? <a className="appearance-card" href={link} target="_blank" rel="noopener noreferrer" key={item.id}><Md text={body} /></a>
+          : <article className="appearance-card" key={item.id}><Md text={body} /></article>;
       })}
     </div> : (copy.intro ? <p className="appearance-empty"><Md text={copy.intro} /></p> : null)}
 

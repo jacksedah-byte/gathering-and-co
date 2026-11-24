@@ -1,3 +1,4 @@
+import { Md } from "../../../cms-render";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -27,9 +28,9 @@ async function RoleDocument({ params }: { params: Promise<{ slug: string }> }) {
   return <DocShell kicker={`Role description · ${str(d.kind) || "Collaborator"}`} title={item.title} lead={str(d.summary)} back={{ href: `/opportunities/${item.slug}`, label: "Back to the role" }} footer={`The Gathering & Co. · ${item.title}`}>
     <DocSection>
       <dl className="doc-facts">
-        {str(d.kind) && <><dt>Type</dt><dd>{str(d.kind)}</dd></>}
-        {str(d.location) && <><dt>Location</dt><dd>{str(d.location)}</dd></>}
-        {str(d.commitment) && <><dt>Commitment</dt><dd>{str(d.commitment)}</dd></>}
+        {str(d.kind) && <><dt>Type</dt><dd><Md text={str(d.kind)} /></dd></>}
+        {str(d.location) && <><dt>Location</dt><dd><Md text={str(d.location)} /></dd></>}
+        {str(d.commitment) && <><dt>Commitment</dt><dd><Md text={str(d.commitment)} /></dd></>}
         {str(d.deadline) && <><dt>Apply by</dt><dd>{formatDate(d.deadline)}</dd></>}
       </dl>
     </DocSection>

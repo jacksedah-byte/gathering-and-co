@@ -43,7 +43,7 @@ export default async function MediaKitPage() {
         <blockquote className="media-kit-quote"><Md text={about.body} /></blockquote>
         <dl className="media-kit-facts">
           <div><dt>Name</dt><dd>The Gathering &amp; Co.</dd></div>
-          <div><dt>Based in</dt><dd>{site?.location || "Nairobi, Kenya"}</dd></div>
+          <div><dt>Based in</dt><dd><Md text={site?.location || "Nairobi, Kenya"} /></dd></div>
           <div><dt>What we do</dt><dd>Event strategy, conferences and convenings, event production, brand experiences, partnerships and event communications</dd></div>
           <div><dt>Website</dt><dd><Link href="/">thegatheringandco.online</Link></dd></div>
           <div><dt>Tagline</dt><dd>Good things happen when people come together.</dd></div>
@@ -80,8 +80,8 @@ export default async function MediaKitPage() {
               {person.data.photo ? <CmsImage className="media-kit-portrait" media={team.media} reference={person.data.photo} alt={`Portrait of ${person.title}`} /> : <div className="media-kit-portrait media-kit-monogram" aria-hidden="true">{initials(person.title)}</div>}
               <div>
                 <h3><Md text={person.title} /></h3>
-                <p className="leader-title">{str(person.data.role)}</p>
-                <p>{str(person.data.shortBio)}</p>
+                <p className="leader-title"><Md text={str(person.data.role)} /></p>
+                <p><Md text={str(person.data.shortBio)} /></p>
                 {photo ? <p><a href={photo} download target="_blank" rel="noopener noreferrer">Download portrait</a></p> : <p className="cms-muted">Portrait available on request.</p>}
               </div>
             </article>;
@@ -93,9 +93,9 @@ export default async function MediaKitPage() {
         <p className="eyebrow">04 · Contact</p>
         <h2 id="mk-contact">Press contact</h2>
         <dl className="media-kit-facts">
-          <div><dt>Press and interviews</dt><dd><a href={`mailto:${general}?subject=Press%20enquiry`}>{general}</a></dd></div>
-          <div><dt>Partnerships and sponsorship</dt><dd><a href={`mailto:${partnerships}`}>{partnerships}</a></dd></div>
-          {site?.phone && <div><dt>Phone</dt><dd><a href={`tel:${site.phone.replace(/\s+/g, "")}`}>{site.phone}</a></dd></div>}
+          <div><dt>Press and interviews</dt><dd><a href={`mailto:${general}?subject=Press%20enquiry`}><Md text={general} /></a></dd></div>
+          <div><dt>Partnerships and sponsorship</dt><dd><a href={`mailto:${partnerships}`}><Md text={partnerships} /></a></dd></div>
+          {site?.phone && <div><dt>Phone</dt><dd><a href={`tel:${site.phone.replace(/\s+/g, "")}`}><Md text={site.phone} /></a></dd></div>}
         </dl>
         <p>For our latest announcements, see <Link href="/press">press releases</Link>. Company documents, including our capability statement, are on the <Link href="/resources">downloads page</Link>.</p>
       </section>

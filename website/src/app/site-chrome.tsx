@@ -34,10 +34,10 @@ export function SiteHeader() {
     {showAnnouncement && (
       <div className="announcement-bar">
         <span className="announcement-dot" aria-hidden="true" />
-        <p>{settings.announcementText}</p>
+        <p><Md text={settings.announcementText} /></p>
         {announcementHref && (
           <Link className="announcement-link" href={announcementHref}>
-            {settings.announcementLabel || "Read more"}
+            <Md text={settings.announcementLabel || "Read more"} />
           </Link>
         )}
         <button
@@ -55,12 +55,12 @@ export function SiteHeader() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
       </Link>
-      <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(({ label, href }) => <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>)}</nav>
+      <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(({ label, href }) => <Link key={`${label}-${href}`} href={safeCmsHref(href)}><Md text={label} /></Link>)}</nav>
       <ThemeToggle />
-      <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}>{design.headerActionLabel}</Link>
+      <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}><Md text={design.headerActionLabel} /></Link>
       <button className="menu-toggle route-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
     </header>
-    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map(({ label, href }, index) => <Link key={`${label}-${href}`} href={safeCmsHref(href)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span>{label}</Link>)}</nav>
+    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map(({ label, href }, index) => <Link key={`${label}-${href}`} href={safeCmsHref(href)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span><Md text={label} /></Link>)}</nav>
   </>;
 }
 
@@ -101,8 +101,8 @@ function FooterNewsletter() {
     <form className="footer-newsletter" id="newsletter" onSubmit={submit}>
       <div>
         <p className="footer-newsletter-kicker">STAY IN THE ROOM</p>
-        <h3>{settings.newsletterHeading}</h3>
-        <p>{settings.newsletterCopy}</p>
+        <h3><Md text={settings.newsletterHeading} /></h3>
+        <p><Md text={settings.newsletterCopy} /></p>
       </div>
       <div className="footer-newsletter-form">
         <label className="sr-only" htmlFor="footer-newsletter-email">
@@ -121,10 +121,10 @@ function FooterNewsletter() {
           {status === "sending" ? "Joining…" : "Join the list"}
         </button>
       </div>
-      <p className="footer-newsletter-consent">{NEWSLETTER_CONSENT} <Link href="/privacy-policy">Privacy notice</Link>.</p>
+      <p className="footer-newsletter-consent"><Md text={NEWSLETTER_CONSENT} /> <Link href="/privacy-policy">Privacy notice</Link>.</p>
       {message && (
         <p className={`footer-newsletter-message${status === "error" ? " footer-newsletter-error" : ""}`} role="status">
-          {message}
+          <Md text={message} />
         </p>
       )}
     </form>
@@ -149,9 +149,9 @@ export function SiteFooter() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="footer-logo-official" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={300} height={118} loading="lazy" />
         </Link>
-        <p className="footer-tagline">{design.footerTagline}</p>
+        <p className="footer-tagline"><Md text={design.footerTagline} /></p>
         <Link className="footer-cta" href={contactAction}>
-          {design.headerActionLabel}
+          <Md text={design.headerActionLabel} />
         </Link>
       </div>
       <div className="footer-directory">
@@ -160,7 +160,7 @@ export function SiteFooter() {
             <p className="footer-column-title"><Md text={column.title} /></p>
             <div className="footer-nav-links">
               {column.links.filter((link) => safeCmsHref(link.href)).map(({ label, href }) => (
-                <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>
+                <Link key={`${label}-${href}`} href={safeCmsHref(href)}><Md text={label} /></Link>
               ))}
             </div>
           </nav>
@@ -169,16 +169,16 @@ export function SiteFooter() {
             <p className="footer-column-title">Explore</p>
             <div className="footer-nav-links">
               {navigation.map(({ label, href }) => (
-                <Link key={`${label}-${href}`} href={safeCmsHref(href)}>{label}</Link>
+                <Link key={`${label}-${href}`} href={safeCmsHref(href)}><Md text={label} /></Link>
               ))}
             </div>
           </nav>
         )}
         <div className="footer-column footer-contact">
           <p className="footer-column-title">Connect</p>
-          {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
-          {settings.partnershipsEmail && <a href={`mailto:${settings.partnershipsEmail}`}>{settings.partnershipsEmail}</a>}
-          {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
+          {settings.email && <a href={`mailto:${settings.email}`}><Md text={settings.email} /></a>}
+          {settings.partnershipsEmail && <a href={`mailto:${settings.partnershipsEmail}`}><Md text={settings.partnershipsEmail} /></a>}
+          {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}><Md text={settings.phone} /></a>}
           {settings.whatsappNumber && whatsappHref(settings.whatsappNumber) && <a href={whatsappHref(settings.whatsappNumber)} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
           {!settings.email && !settings.phone && <Link href="/contact">Send an enquiry</Link>}
           {socials.length > 0 && (
@@ -202,12 +202,12 @@ export function SiteFooter() {
       <FooterNewsletter />
       <div className="footer-visit">
         <p className="footer-column-title">Visit</p>
-        {settings.location && <p className="footer-location">{settings.location}</p>}
-        {settings.hours && <p>{settings.hours}</p>}
+        {settings.location && <p className="footer-location"><Md text={settings.location} /></p>}
+        {settings.hours && <p><Md text={settings.hours} /></p>}
       </div>
     </div>
     <div className="footer-bottom">
-      <span>{design.footerCopyright}</span>
+      <span><Md text={design.footerCopyright} /></span>
       <div className="footer-legal">
         {safeCmsHref(design.footerPrivacyUrl) && <Link href={safeCmsHref(design.footerPrivacyUrl)}>Privacy</Link>}
         {safeCmsHref(design.footerTermsUrl) && <Link href={safeCmsHref(design.footerTermsUrl)}>Terms</Link>}

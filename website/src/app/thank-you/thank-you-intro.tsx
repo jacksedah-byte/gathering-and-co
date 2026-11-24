@@ -1,5 +1,7 @@
 "use client";
 
+import { Md } from "../cms-render";
+
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -30,6 +32,6 @@ export default function ThankYouIntro() {
   return <div className="thank-you-intro" role="status">
     <p className="eyebrow">Received</p>
     <h2>{saved?.title || `Your ${label} is with us.`}</h2>
-    <p className="route-large-copy">{saved?.message || "A member of the team will read it properly and reply personally, usually within two working days."}</p>
+    <p className="route-large-copy"><Md text={saved?.message || "A member of the team will read it properly and reply personally, usually within two working days."} /></p>
   </div>;
 }

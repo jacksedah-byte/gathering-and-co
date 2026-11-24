@@ -16,12 +16,12 @@ function EventRow({ event, bundle, now }: { event: PublicEntry; bundle: ContentB
   const state = eventState(event.data, now);
   const where = [str(event.data.venue), str(event.data.city)].filter(Boolean).join(", ") || str(event.data.format);
   return <Link className="cms-event-row" href={`/events/${event.slug}`}>
-    <span className="cms-event-date"><b>{parts.day}</b><span>{parts.month} {parts.year}</span></span>
+    <span className="cms-event-date"><b><Md text={parts.day} /></b><span><Md text={parts.month} /> <Md text={parts.year} /></span></span>
     <span className="cms-event-row-copy">
       <span className="cms-event-row-meta">{formatEventWhen(event.data.startsAt, event.data.endsAt)}{where && ` · ${where}`}</span>
       <h3><Md text={event.title} /></h3>
-      <span className="cms-event-row-summary">{str(event.data.summary)}</span>
-      <span className="cms-event-row-tags">{state !== "Upcoming" && state !== "Past" && <span className={`cms-badge cms-badge-${state.toLowerCase()}`}>{state}</span>}{state === "Upcoming" && str(event.data.registration) !== "None" && <span className="cms-badge cms-badge-open">Registration open</span>}</span>
+      <span className="cms-event-row-summary"><Md text={str(event.data.summary)} /></span>
+      <span className="cms-event-row-tags">{state !== "Upcoming" && state !== "Past" && <span className={`cms-badge cms-badge-${state.toLowerCase()}`}><Md text={state} /></span>}{state === "Upcoming" && str(event.data.registration) !== "None" && <span className="cms-badge cms-badge-open">Registration open</span>}</span>
     </span>
     <span className={`cms-event-action${state === "Upcoming" && str(event.data.registration) !== "None" ? "" : " cms-event-action-quiet"}`} aria-hidden="true">{state === "Upcoming" && str(event.data.registration) !== "None" ? "Register" : state === "Past" ? "See the event" : "Details"}</span>
     {event.data.coverImage ? <CmsImage className="cms-event-row-image" media={bundle.media} reference={event.data.coverImage} alt="" /> : <span className="cms-event-row-image cms-card-image-empty" aria-hidden="true">◷</span>}

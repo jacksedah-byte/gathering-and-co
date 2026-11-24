@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { isConvexConfigured } from "./cms-runtime-provider";
+import { useCmsSeed } from "./cms-seed";
 
 const DATABASE_NAME = "gathering-co-cms-media-v1";
 const STORE_NAME = "assets";
@@ -144,6 +145,7 @@ export function useCmsMediaUrl(source?: string): string {
     ? source.slice(CONVEX_MEDIA_REFERENCE_PREFIX.length) as Id<"_storage">
     : undefined;
   const convexUrl = useQuery(api.cms.getMediaUrl, isConvexConfigured && convexStorageId ? { storageId: convexStorageId } : "skip");
+  const seededUrl = useCmsSeed().media[source ?? ""];
 
   useEffect(() => {
     let active = true;
@@ -163,7 +165,7 @@ export function useCmsMediaUrl(source?: string): string {
   }, [source]);
 
   if (!source) return "";
-  if (source.startsWith(CONVEX_MEDIA_REFERENCE_PREFIX)) return convexUrl ?? "";
+  if (source.startsWith(CONVEX_MEDIA_REFERENCE_PREFIX)) return convexUrl ?? seededUrl ?? "";
   if (!source.startsWith(CMS_MEDIA_REFERENCE_PREFIX)) return source;
   return resolvedMedia?.source === source ? resolvedMedia.url : "";
 }

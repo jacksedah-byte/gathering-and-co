@@ -8,6 +8,7 @@ import CmsMediaField, { MediaPicker } from "../cms-media-field";
 import { useCmsMediaUrl } from "../cms-media";
 import { FieldShell, StatusPill, fromLocalInput, toLocalInput } from "./cms-ui";
 import { checkFile, uploadMedia } from "./upload";
+import { Md, RichText } from "../cms-render";
 
 export type EntryData = Record<string, unknown>;
 type Change = (value: unknown) => void;
@@ -30,6 +31,7 @@ export function EntryField({ field, value, onChange, disabled, error }: { field:
           <input id={id} aria-describedby={describedBy} type={field.type === "text" ? "text" : field.type} inputMode={field.type === "url" ? "url" : field.type === "email" ? "email" : undefined}
             value={str(value)} maxLength={field.max ? field.max + 20 : undefined} placeholder={field.placeholder ?? (field.type === "url" ? "https://" : undefined)} disabled={disabled}
             onChange={(event) => onChange(event.target.value)} />
+          {formatted && <FormatPreview value={str(value)} />}
         </>}
       </FieldShell>;
     case "textarea":
@@ -37,6 +39,7 @@ export function EntryField({ field, value, onChange, disabled, error }: { field:
         {(id, describedBy) => <>
           {formatted && <FormatBar id={id} label={field.label} value={str(value)} onChange={onChange} disabled={disabled} />}
           <textarea id={id} aria-describedby={describedBy} rows={field.max && field.max <= 300 ? 3 : 5} value={str(value)} placeholder={field.placeholder} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+          {formatted && <FormatPreview value={str(value)} />}
         </>}
       </FieldShell>;
     case "richtext":
@@ -97,42 +100,68 @@ function FieldFrame({ field, error, children, action }: { field: FieldDef; error
   </fieldset>;
 }
 
-/** Bold, italic and link buttons for a single-line or short text field. They wrap the selected words in the marks the website understands. */
-function FormatBar({ id, label, value, onChange, disabled }: { id: string; label: string; value: string; onChange: Change; disabled?: boolean }) {
+/**
+ * Wraps the selected words in a mark, or takes the mark off when the selection already has it.
+ * Spaces selected at either end stay outside the mark, so the website never shows a stray asterisk.
+ */
+export function applyMark(value: string, start: number, end: number, before: string, after = before) {
+  let from = start;
+  let to = end;
+  while (from < to && /\s/.test(value[from])) from += 1;
+  while (to > from && /\s/.test(value[to - 1])) to -= 1;
+  const selected = value.slice(from, to);
+  // Already marked just outside the selection: remove the mark.
+  if (selected && value.slice(from - before.length, from) === before && value.slice(to, to + after.length) === after) {
+    const next = value.slice(0, from - before.length) + selected + value.slice(to + after.length);
+    return { value: next, start: from - before.length, end: to - before.length };
+  }
+  // Marked inside the selection: remove the mark.
+  if (selected.length > before.length + after.length && selected.startsWith(before) && selected.endsWith(after)) {
+    const inner = selected.slice(before.length, selected.length - after.length);
+    return { value: value.slice(0, from) + inner + value.slice(to), start: from, end: from + inner.length };
+  }
+  const words = selected || "text";
+  return { value: value.slice(0, from) + before + words + after + value.slice(to), start: from + before.length, end: from + before.length + words.length };
+}
+
+const MARK_BUTTONS: { label: ReactNode; title: string; before: string; after?: string }[] = [
+  { label: <b>B</b>, title: "Bold: select words, then press. Press again to remove.", before: "**" },
+  { label: <i>I</i>, title: "Italic: select words, then press. Press again to remove.", before: "*" },
+  { label: <span style={{ fontWeight: 700 }}>A<sup>+</sup></span>, title: "Larger: makes the selected key words bigger. Press again to remove.", before: "^^" },
+  { label: <span style={{ fontWeight: 800 }}>A<sup>++</sup></span>, title: "Largest: makes the selected key words much bigger.", before: "^^^" },
+  { label: <span style={{ background: "#33cc7a55", padding: "0 3px" }}>H</span>, title: "Highlight the selected words in brand green.", before: "==" },
+  { label: "↗", title: "Link: select words, then press and replace https:// with the address.", before: "[", after: "](https://)" },
+];
+
+/** Bold, italic, larger, highlight and link buttons for a text field, with a live preview of how the website shows it. */
+export function FormatBar({ id, label, value, onChange, disabled }: { id: string; label: string; value: string; onChange: Change; disabled?: boolean }) {
   const wrap = (before: string, after = before) => {
     const element = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
     if (!element) return;
-    const start = element.selectionStart ?? value.length;
-    const end = element.selectionEnd ?? value.length;
-    const selected = value.slice(start, end) || "text";
-    onChange(value.slice(0, start) + before + selected + after + value.slice(end));
-    requestAnimationFrame(() => { element.focus(); element.setSelectionRange(start + before.length, start + before.length + selected.length); });
+    const result = applyMark(value, element.selectionStart ?? value.length, element.selectionEnd ?? value.length, before, after);
+    onChange(result.value);
+    requestAnimationFrame(() => { element.focus(); element.setSelectionRange(result.start, result.end); });
   };
   return <div className="cms-format-bar" role="toolbar" aria-label={`${label} formatting`}>
-    <button type="button" onClick={() => wrap("**")} disabled={disabled} title="Bold: select words, then press"><b>B</b></button>
-    <button type="button" onClick={() => wrap("*")} disabled={disabled} title="Italic: select words, then press"><i>I</i></button>
-    <button type="button" onClick={() => wrap("[", "](https://)")} disabled={disabled} title="Link">↗</button>
-    {/\*|\[/.test(value) && <span className="cms-format-note">Bold and italic show on the website, not here.</span>}
+    {MARK_BUTTONS.map((button) => <button key={button.title} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => wrap(button.before, button.after)} disabled={disabled} title={button.title} aria-label={button.title.split(":")[0]}>{button.label}</button>)}
   </div>;
+}
+
+/** How the website will show this wording, under the field, whenever it has formatting. */
+export function FormatPreview({ value }: { value: string }) {
+  if (!/\*|\^\^|==|\[[^\]]+\]\(/.test(value)) return null;
+  return <div className="cms-format-preview" aria-live="polite"><small>On the website:</small> <span><Md text={value} /></span></div>;
 }
 
 function RichTextField({ field, value, onChange, disabled, error }: { field: FieldDef; value: string; onChange: Change; disabled?: boolean; error?: string }) {
   const [preview, setPreview] = useState(false);
   const id = useId();
   const words = value.trim() ? value.trim().split(/\s+/).length : 0;
-  const wrap = (before: string, after = before) => {
-    const element = document.getElementById(id) as HTMLTextAreaElement | null;
-    if (!element) return;
-    const { selectionStart: start, selectionEnd: end } = element;
-    const selected = value.slice(start, end) || "text";
-    onChange(value.slice(0, start) + before + selected + after + value.slice(end));
-    requestAnimationFrame(() => { element.focus(); element.setSelectionRange(start + before.length, start + before.length + selected.length); });
-  };
   const linePrefix = (prefix: string) => {
     const element = document.getElementById(id) as HTMLTextAreaElement | null;
     if (!element) return;
     const start = value.lastIndexOf("\n", element.selectionStart - 1) + 1;
-    onChange(value.slice(0, start) + prefix + value.slice(start));
+    onChange(value.startsWith(prefix, start) ? value.slice(0, start) + value.slice(start + prefix.length) : value.slice(0, start) + prefix + value.slice(start));
     requestAnimationFrame(() => element.focus());
   };
   return <div className={`cms-field cms-rte${error ? " cms-field-invalid" : ""}`}>
@@ -140,35 +169,17 @@ function RichTextField({ field, value, onChange, disabled, error }: { field: Fie
       <label htmlFor={id}>{field.label}{field.required && <span className="cms-required" aria-hidden="true"> *</span>}</label>
       <div className="cms-rte-tools" role="toolbar" aria-label={`${field.label} formatting`}>
         <button type="button" onClick={() => linePrefix("## ")} disabled={disabled || preview} title="Heading">H</button>
-        <button type="button" onClick={() => wrap("**")} disabled={disabled || preview} title="Bold"><b>B</b></button>
         <button type="button" onClick={() => linePrefix("- ")} disabled={disabled || preview} title="Bullet">•</button>
         <button type="button" onClick={() => linePrefix("> ")} disabled={disabled || preview} title="Quote">❝</button>
-        <button type="button" onClick={() => wrap("[", "](https://)")} disabled={disabled || preview} title="Link">↗</button>
         <button type="button" className={preview ? "cms-rte-on" : ""} aria-pressed={preview} onClick={() => setPreview((value) => !value)}>Preview</button>
       </div>
     </div>
-    {preview ? <div className="cms-rte-preview">{renderRich(value)}</div>
+    {!preview && <FormatBar id={id} label={field.label} value={value} onChange={onChange} disabled={disabled} />}
+    {preview ? <div className="cms-rte-preview"><RichText text={value} /></div>
       : <textarea id={id} rows={12} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} aria-describedby={`${id}-help`} />}
-    <div className="cms-field-meta"><small id={`${id}-help`}>{field.help ?? "Blank line between paragraphs · ## heading · - bullet · **bold** · [link](https://…)"}</small><small className="cms-counter">{words} words · {Math.max(1, Math.round(words / 220))} min read</small></div>
+    <div className="cms-field-meta"><small id={`${id}-help`}>{field.help ?? "Blank line between paragraphs · ## heading · - bullet · select words and use B, I, A+ or H"}</small><small className="cms-counter">{words} words · {Math.max(1, Math.round(words / 220))} min read</small></div>
     {error && <p className="cms-field-error" role="alert">{error}</p>}
   </div>;
-}
-
-/** A light preview matching the public renderer closely enough to check structure. */
-function renderRich(text: string) {
-  const inline = (line: string) => line.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g).map((part, index) => {
-    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={index}>{part.slice(2, -2)}</strong>;
-    const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (link) return <a key={index} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
-    return part;
-  });
-  return text.split(/\n{2,}/).map((block, index) => {
-    const lines = block.split("\n");
-    if (block.startsWith("## ")) return <h3 key={index}>{inline(block.slice(3))}</h3>;
-    if (block.startsWith("> ")) return <blockquote key={index}>{inline(lines.map((line) => line.replace(/^>\s?/, "")).join(" "))}</blockquote>;
-    if (lines.every((line) => /^[-*]\s/.test(line))) return <ul key={index}>{lines.map((line, item) => <li key={item}>{inline(line.slice(2))}</li>)}</ul>;
-    return <p key={index}>{inline(block)}</p>;
-  });
 }
 
 function TagsField({ field, value, onChange, disabled, error }: { field: FieldDef; value: string[]; onChange: Change; disabled?: boolean; error?: string }) {

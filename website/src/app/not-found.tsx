@@ -20,7 +20,7 @@ export default function NotFound() {
     <section className="not-found-links" aria-label="Places to go next">
       {PLACES.map((place) => <Link className="not-found-card" href={place.href} key={place.href}>
         <b><Md text={place.label} /></b>
-        <span>{place.copy}</span>
+        <span><Md text={place.copy} /></span>
         <span className="row-button" aria-hidden="true">Open</span>
       </Link>)}
     </section>

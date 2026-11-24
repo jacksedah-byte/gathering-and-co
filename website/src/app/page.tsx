@@ -1,5 +1,6 @@
 import HomeExperience, { type HomeBlock, type HomeData } from "./home-experience";
-import { getCollection, mediaUrl, pageMetadata, str, strings } from "./cms-data";
+import { getCollection, getPageBundle, mediaUrl, pageMetadata, str, strings } from "./cms-data";
+import { CmsSeedProvider } from "./cms-seed";
 import { eventDateParts, formatEventWhen, initials } from "./cms-render";
 import { cachedNow } from "./cms-data";
 import { eventState } from "./entry-views";
@@ -40,6 +41,7 @@ export default async function HomePage() {
   const [services, experiences, team, platforms, faqs, sections, events] = await Promise.all([
     getCollection("services"), getCollection("experiences"), getCollection("team"), getCollection("platforms"), getCollection("faqs"), getSections(), getCollection("events"),
   ]);
+  const home = await getPageBundle("home");
   const now = await cachedNow();
   const upcoming = events.items
     .filter((event) => eventState(event.data, now) === "Upcoming")
@@ -94,7 +96,15 @@ export default async function HomePage() {
     purpose: block(section(sections, "home-purpose")),
     approach: block(section(sections, "home-approach")),
     cta: block(section(sections, "home-cta")),
+    heads: {
+      services: block(section(sections, "home-services")),
+      work: block(section(sections, "home-work")),
+      people: block(section(sections, "home-people")),
+      platforms: block(section(sections, "home-platforms")),
+      insights: block(section(sections, "home-insights")),
+      faqs: block(section(sections, "home-faqs")),
+    },
     upcoming,
   };
-  return <HomeExperience data={data} />;
+  return <CmsSeedProvider seed={{ pages: { home: home.page }, media: home.media }}><HomeExperience data={data} /></CmsSeedProvider>;
 }

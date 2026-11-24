@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
   }
   if (!Array.isArray(tags)) return Response.json({ ok: false, error: "tags must be a list" }, { status: 400 });
   const clean = tags.filter((tag): tag is string => typeof tag === "string" && tag.length > 0 && tag.length <= 200).slice(0, 50);
-  for (const tag of clean) revalidateTag(tag, "max");
+  // Expire straight away, so the next visit gets the new version rather than the old one first.
+  for (const tag of clean) revalidateTag(tag, { expire: 0 });
   return Response.json({ ok: true, revalidated: clean });
 }

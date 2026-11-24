@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import type { MediaInfo } from "./cms-data";
 import { safeLink } from "../../convex/collections";
+import { dropStrayMarks, normaliseMarks, plainText } from "./cms-plain";
 
 /** An uploaded image, framed around its focal point. */
 export function CmsImage({ media, reference, alt, className, sizes, priority }: { media: Record<string, MediaInfo>; reference: unknown; alt?: string; className?: string; sizes?: string; priority?: boolean }) {
@@ -28,34 +29,69 @@ export function CmsImage({ media, reference, alt, className, sizes, priority }: 
   );
 }
 
+type Mark = { pattern: RegExp; render: (inner: string, key: string, match: RegExpMatchArray) => ReactNode };
+
+/**
+ * The wording marks the CMS buttons write. Checked in this order when two start at the same place,
+ * so ***both*** wins over **bold**, and ^^ (larger) over plain text.
+ */
+const MARKS: Mark[] = [
+  {
+    pattern: /\[([^\]]+)\]\(([^)\s]+)\)/,
+    render: (_inner, key, match) => {
+      const label = match[1];
+      const safe = safeLink(match[2]);
+      if (!safe) return label;
+      if (safe.startsWith("/")) return <Link key={key} href={safe}>{inline(label, key)}</Link>;
+      return <a key={key} href={safe} rel="noopener noreferrer" target={safe.startsWith("https://") ? "_blank" : undefined}>{inline(label, key)}</a>;
+    },
+  },
+  { pattern: /\^\^\^([\s\S]+?)\^\^\^/, render: (inner, key) => <span key={key} className="md-larger md-largest">{inline(inner, key)}</span> },
+  { pattern: /\^\^([\s\S]+?)\^\^/, render: (inner, key) => <span key={key} className="md-larger">{inline(inner, key)}</span> },
+  { pattern: /==([\s\S]+?)==/, render: (inner, key) => <mark key={key} className="md-highlight">{inline(inner, key)}</mark> },
+  { pattern: /\*\*\*([\s\S]+?)\*\*\*/, render: (inner, key) => <strong key={key}><em>{inline(inner, key)}</em></strong> },
+  { pattern: /\*\*([\s\S]+?)\*\*/, render: (inner, key) => <strong key={key}>{inline(inner, key)}</strong> },
+  { pattern: /__([^_]+?)__/, render: (inner, key) => <strong key={key}>{inline(inner, key)}</strong> },
+  { pattern: /\*(?=\S)([^*]+?)\*/, render: (inner, key) => <em key={key}>{inline(inner, key)}</em> },
+];
+
 function inline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)\s]+\))/g;
-  let last = 0;
+  let rest = normaliseMarks(text);
   let index = 0;
-  for (const match of text.matchAll(pattern)) {
-    const token = match[0];
-    const start = match.index ?? 0;
-    if (start > last) nodes.push(text.slice(last, start));
+  while (rest) {
+    let best: { mark: Mark; match: RegExpMatchArray } | null = null;
+    for (const mark of MARKS) {
+      const match = rest.match(mark.pattern);
+      if (match && match.index !== undefined && (!best || match.index < best.match.index!)) best = { mark, match };
+    }
+    if (!best) {
+      nodes.push(dropStrayMarks(rest));
+      break;
+    }
+    const start = best.match.index!;
+    if (start > 0) nodes.push(dropStrayMarks(rest.slice(0, start)));
     const key = `${keyPrefix}-${index++}`;
-    if (token.startsWith("**")) nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>);
-    else if (token.startsWith("[")) {
-      const [, label, href] = token.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/) ?? [];
-      const safe = safeLink(href);
-      if (!safe) nodes.push(label ?? token);
-      else if (safe.startsWith("/")) nodes.push(<Link key={key} href={safe}>{label}</Link>);
-      else nodes.push(<a key={key} href={safe} rel="noopener noreferrer" target={safe.startsWith("https://") ? "_blank" : undefined}>{label}</a>);
-    } else nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
-    last = start + token.length;
+    const inner = best.match[1] ?? "";
+    // Keep spaces that were selected along with the words outside the styling.
+    const lead = inner.match(/^\s*/)?.[0] ?? "";
+    const trail = inner.match(/\s*$/)?.[0] ?? "";
+    if (lead) nodes.push(lead);
+    nodes.push(best.mark.render(inner.trim(), key, best.match));
+    if (trail && trail !== inner) nodes.push(trail);
+    rest = rest.slice(start + best.match[0].length);
   }
-  if (last < text.length) nodes.push(text.slice(last));
-  return nodes;
+  return nodes.filter((node) => node !== "");
 }
 
-/** One line of CMS wording with **bold**, *italic* and [links](https://...) shown properly. Plain text passes straight through. */
-export function Md({ text }: { text: unknown }) {
-  if (typeof text !== "string" || !text) return <>{typeof text === "number" ? text : null}</>;
-  if (!/[*[]/.test(text)) return <>{text}</>;
+export { plainText };
+
+/** One line of CMS wording with **bold**, *italic*, ^^larger^^, ==highlight== and [links](https://...) shown properly. Anything that isn't text passes straight through. */
+export function Md({ text }: { text: ReactNode }) {
+  if (typeof text === "number") return <>{text}</>;
+  if (typeof text !== "string") return <>{text ?? null}</>;
+  if (!text) return null;
+  if (!/[*[^=_]/.test(text)) return <>{text}</>;
   return <>{inline(text, "md")}</>;
 }
 

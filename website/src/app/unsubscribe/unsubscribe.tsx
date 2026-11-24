@@ -1,5 +1,7 @@
 "use client";
 
+import { Md } from "../cms-render";
+
 import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -26,10 +28,10 @@ export default function Unsubscribe() {
   };
 
   if (!token) return <div className="cms-register-card cms-narrow"><p>This page needs the unsubscribe link from one of our emails.</p></div>;
-  if (state === "done") return <div className="cms-register-card cms-narrow" role="status"><h2>You&apos;ve been unsubscribed.</h2><p>{message}</p><Link className="text-link" href="/">Back to the homepage</Link></div>;
+  if (state === "done") return <div className="cms-register-card cms-narrow" role="status"><h2>You&apos;ve been unsubscribed.</h2><p><Md text={message} /></p><Link className="text-link" href="/">Back to the homepage</Link></div>;
   return <div className="cms-register-card cms-narrow">
     <h2>Unsubscribe from the newsletter?</h2>
-    {state === "error" && <p className="form-error" role="alert">{message}</p>}
+    {state === "error" && <p className="form-error" role="alert"><Md text={message} /></p>}
     <button className="button button-dark" type="button" onClick={confirm} disabled={state === "busy" || !isConvexConfigured}>{state === "busy" ? "Unsubscribing…" : "Yes, unsubscribe me"}</button>
   </div>;
 }

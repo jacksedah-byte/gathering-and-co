@@ -47,9 +47,9 @@ async function Content({ params }: Params) {
         <h2 className="apply-lead">{open ? <>Tell us what you would <em>bring.</em></> : <>This opportunity has <em>closed.</em></>}</h2>
         <dl className="cms-plain-facts apply-facts">
           <div><dt>Opportunity</dt><dd><Md text={entry.title} /></dd></div>
-          {str(d.kind) && <div><dt>Type</dt><dd>{str(d.kind)}</dd></div>}
-          {str(d.location) && <div><dt>Location</dt><dd>{str(d.location)}</dd></div>}
-          {str(d.commitment) && <div><dt>Commitment</dt><dd>{str(d.commitment)}</dd></div>}
+          {str(d.kind) && <div><dt>Type</dt><dd><Md text={str(d.kind)} /></dd></div>}
+          {str(d.location) && <div><dt>Location</dt><dd><Md text={str(d.location)} /></dd></div>}
+          {str(d.commitment) && <div><dt>Commitment</dt><dd><Md text={str(d.commitment)} /></dd></div>}
           {deadline && <div><dt>Apply by</dt><dd>{formatDate(deadline)}</dd></div>}
         </dl>
         <p><Link className="text-link" href={`/opportunities/${entry.slug}`}>Read the full description</Link></p>

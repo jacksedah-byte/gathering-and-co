@@ -24,15 +24,15 @@ export default async function PartnershipsPage() {
           {item.data.highlighted === true && <span className="cms-badge cms-badge-open">Most popular</span>}
           <h3><Md text={item.title} /></h3>
           <p className="cms-package-price">{str(item.data.price) || "On request"}</p>
-          <p>{str(item.data.summary)}</p>
-          <ul>{strings(item.data.benefits).map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
+          <p><Md text={str(item.data.summary)} /></p>
+          <ul>{strings(item.data.benefits).map((benefit) => <li key={benefit}><Md text={benefit} /></li>)}</ul>
           <div className="cms-package-actions"><a className="button button-dark" href={`#partnership-form`}>{str(item.data.ctaLabel) || "Discuss this package"}</a>{prospectus && <a className="text-link" href={`/resources/download/${prospectus.id}`}>Download the prospectus</a>}</div>
         </article>;
       })}</div>
     </section>}
     <SectionText s={section(sections, "partnerships-why")} />
     <SectionGrid s={section(sections, "partnerships-steps")} tone="navy" columns={4} />
-    <div className="contact-page-grid" id="partnership-form"><div>{types.intro && <p className="route-large-copy"><Md text={types.intro} /></p>}{!types.hidden && types.items.length > 0 && <div className="partnership-types">{types.items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span><Md text={item.title} /></div>)}</div>}<p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}>{partnerships}</a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
+    <div className="contact-page-grid" id="partnership-form"><div>{types.intro && <p className="route-large-copy"><Md text={types.intro} /></p>}{!types.hidden && types.items.length > 0 && <div className="partnership-types">{types.items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span><Md text={item.title} /></div>)}</div>}<p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}><Md text={partnerships} /></a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
     <Testimonials items={testimonials.items.slice(0, 6)} bundle={testimonials} heading="What partners say" />
   </PageFrame>;
 }

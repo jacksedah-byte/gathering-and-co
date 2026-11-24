@@ -15,7 +15,7 @@ export function InfoGrid({ eyebrow, title, intro, items, tone = "light", columns
 }) {
   return <section className={`info-section info-section-${tone}`}>
     <div className="info-head">
-      <p className="eyebrow">{eyebrow}</p>
+      <p className="eyebrow"><Md text={eyebrow} /></p>
       <h2>{title}</h2>
       {intro && <p className="info-intro">{intro}</p>}
     </div>
@@ -23,7 +23,7 @@ export function InfoGrid({ eyebrow, title, intro, items, tone = "light", columns
       {items.map((item, index) => {
         const number = <span className="info-index">{String(index + 1).padStart(2, "0")}</span>;
         const body = <>{item.icon ? <div className="info-card-top"><IconBadge name={item.icon} tone={tone === "navy" ? "dark" : "light"} />{number}</div> : number}<h3><Md text={item.title} /></h3><p><Md text={item.text} /></p>{item.href && <span className="info-more">Read more</span>}</>;
-        return item.href ? <Link className="info-card" href={item.href} key={item.title}>{body}</Link> : <article className="info-card" key={item.title}>{body}</article>;
+        return item.href ? <Link className="info-card" href={item.href} key={item.title}><Md text={body} /></Link> : <article className="info-card" key={item.title}><Md text={body} /></article>;
       })}
     </div>
   </section>;
@@ -32,8 +32,8 @@ export function InfoGrid({ eyebrow, title, intro, items, tone = "light", columns
 /** Large figures in a row, used for the track record. */
 export function StatsBand({ eyebrow, title, stats, note }: { eyebrow: string; title: ReactNode; stats: [string, string, IconName?][]; note?: ReactNode }) {
   return <section className="stats-band">
-    <div className="stats-head"><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div>
-    <div className="stats-grid">{stats.map(([value, label, icon]) => <div className="stats-item" key={label}>{icon && <IconBadge name={icon} tone="dark" />}<b>{value}</b><span>{label}</span></div>)}</div>
+    <div className="stats-head"><p className="eyebrow"><Md text={eyebrow} /></p><h2>{title}</h2></div>
+    <div className="stats-grid">{stats.map(([value, label, icon]) => <div className="stats-item" key={label}>{icon && <IconBadge name={icon} tone="dark" />}<b><Md text={value} /></b><span><Md text={label} /></span></div>)}</div>
     {note && <p className="stats-note">{note}</p>}
   </section>;
 }
@@ -41,7 +41,7 @@ export function StatsBand({ eyebrow, title, stats, note }: { eyebrow: string; ti
 /** Two-column editorial text block. */
 export function TextBlock({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children: ReactNode }) {
   return <section className="text-block">
-    <div><p className="eyebrow">{eyebrow}</p><h2>{title}</h2></div>
+    <div><p className="eyebrow"><Md text={eyebrow} /></p><h2>{title}</h2></div>
     <div className="text-block-body">{children}</div>
   </section>;
 }

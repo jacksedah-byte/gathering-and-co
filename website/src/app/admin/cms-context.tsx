@@ -20,6 +20,7 @@ export type SectionId =
   | "overview"
   | "pages"
   | "homepage"
+  | "heroes"
   | CollectionKey
   | "registrations"
   | "partners"
@@ -49,6 +50,7 @@ export const NAV: NavGroup[] = [
     items: [
       { id: "pages", label: "Pages", icon: "▤", area: "pages" },
       { id: "homepage", label: "Homepage", icon: "◫", area: "pages" },
+      { id: "heroes", label: "Hero images & banners", icon: "◩", area: "pages" },
       { id: "services", label: "Services", icon: "✳", area: "services" },
       { id: "experiences", label: "Experiences", icon: "◌", area: "experiences" },
       { id: "platforms", label: "Platforms", icon: "⌑", area: "platforms" },

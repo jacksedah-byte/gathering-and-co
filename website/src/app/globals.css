@@ -1447,3 +1447,4 @@ body {
 
 .social-repeater-row input { min-height: 38px; padding: 0 10px; border: 1px solid #dfe5df; border-radius: 4px; color: #2b3a31; background: #fff; font: 12px var(--sans); outline: none; }
 .social-repeater-row input:focus { border-color: #79a58a; box-shadow: 0 0 0 3px rgba(58,139,90,.1); }
+[hidden] { display: none !important; }

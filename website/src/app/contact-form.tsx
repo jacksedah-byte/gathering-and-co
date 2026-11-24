@@ -40,7 +40,7 @@ function Field({ field }: { field: FormFieldDef }) {
   return <label className={field.width === "half" ? "route-form-half" : "route-form-full"}>
     <Md text={field.label} />
     {control}
-    {field.help && <small id={`${field.id}-help`} className="route-form-help">{field.help}</small>}
+    {field.help && <small id={`${field.id}-help`} className="route-form-help"><Md text={field.help} /></small>}
   </label>;
 }
 
@@ -60,10 +60,10 @@ function DirectContact({ heading }: { heading: string }) {
   const settings = useCmsSiteSettings();
   const wa = settings.whatsappNumber ? whatsappHref(settings.whatsappNumber, "Hello The Gathering & Co., I'd like to talk about an event.") : "";
   return <div className="form-direct" role="note">
-    <p><b>{heading}</b></p>
+    <p><b><Md text={heading} /></b></p>
     <div className="form-direct-links">
-      {settings.email && <a className="reference-pill" href={`mailto:${settings.email}`}>Email {settings.email}</a>}
-      {settings.phone && <a className="reference-text-link" href={`tel:${settings.phone.replace(/\s+/g, "")}`}>Call {settings.phone}</a>}
+      {settings.email && <a className="reference-pill" href={`mailto:${settings.email}`}>Email <Md text={settings.email} /></a>}
+      {settings.phone && <a className="reference-text-link" href={`tel:${settings.phone.replace(/\s+/g, "")}`}>Call <Md text={settings.phone} /></a>}
       {wa && <a className="reference-text-link" href={wa} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
     </div>
   </div>;
@@ -169,7 +169,7 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
     }
   };
 
-  if (submitted) return <div className="form-response" role="status"><h2>{form.successTitle}</h2><p>{form.successMessage}</p></div>;
+  if (submitted) return <div className="form-response" role="status"><h2><Md text={form.successTitle} /></h2><p><Md text={form.successMessage} /></p></div>;
 
   const steps = STEP_NAMES.map((name, index) => {
     const own = fields.filter((field) => stepOf(field) === index && field.type !== "file");
@@ -204,9 +204,9 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
       <div className="form-steps-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Required details completed"><i style={{ width: `${percent}%` }} /></div>
     </div>}
     <div className="route-form-grid">{fields.map((field) => <Field key={field.id} field={field} />)}</div>
-    <label className="form-consent"><input type="checkbox" name="consent" required /><span>{form.consentText}</span></label>
+    <label className="form-consent"><input type="checkbox" name="consent" required /><span><Md text={form.consentText} /></span></label>
     <label className="contact-honey-field" aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" name="website" /></label>
-    {error && <><p className="form-error" role="alert">{error}</p>{/break|couldn|unable|try again/i.test(error) && <DirectContact heading="If it keeps happening, reach us directly:" />}</>}
+    {error && <><p className="form-error" role="alert"><Md text={error} /></p>{/break|couldn|unable|try again/i.test(error) && <DirectContact heading="If it keeps happening, reach us directly:" />}</>}
     <button className="button button-dark" type="submit" disabled={submitting}>{submitting ? "Sending…" : form.submitLabel}</button>
     <p className="form-reassurance">{kind === "application" ? "We read every application and reply to everyone. " : "We aim to reply within two working days. "}See how we handle your information in our <Link href="/privacy-policy">privacy notice</Link>.</p>
   </form>;

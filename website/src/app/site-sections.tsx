@@ -58,7 +58,7 @@ export function SectionHeading({ s, fallback }: { s: Section; fallback?: ReactNo
   if (!s.heading && !s.headingAccent) return <>{fallback}</>;
   const zoom = ({ Larger: 1.15, Large: 1.3, "Extra large": 1.5 } as Record<string, number>)[s.headingSize];
   const heading = <><Md text={s.heading} />{s.headingAccent && <>{s.heading && <br />}<em><Md text={s.headingAccent} /></em></>}</>;
-  return zoom ? <span style={{ display: "inline-block", zoom }}>{heading}</span> : heading;
+  return zoom ? <span style={{ display: "inline-block", zoom }}><Md text={heading} /></span> : heading;
 }
 
 export function SectionButton({ s, className = "button button-light" }: { s: Section; className?: string }) {
