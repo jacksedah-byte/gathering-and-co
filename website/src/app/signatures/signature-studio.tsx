@@ -9,10 +9,10 @@ const TEAM: Person[] = [
   { key: "jack", name: "Jack Sedah Jr.", title: "Founder & Chief Executive Officer", email: "jack@thegatheringandco.online" },
   { key: "adrian", name: "Adrian Ebiachu", title: "Administration, Governance & Coordination Lead", email: "adrian@thegatheringandco.online" },
   { key: "becky", name: "Rebecca Muiruri", title: "Director of Communications, Production & Public Relations", email: "becky@thegatheringandco.online" },
-  { key: "lavender", name: "Lavender", title: "", email: "lavender@thegatheringandco.online" },
+  { key: "lavender", name: "Lavender Njenga", title: "", email: "lavender@thegatheringandco.online" },
   { key: "loraine", name: "Loraine (LoLo) Sagini", title: "Head of Partnerships & Sponsorships", email: "loraine@thegatheringandco.online" },
   { key: "marvin", name: "Marvin Denis Omondi Oyoo", title: "Director of Operations & Chief Technical Officer", email: "marvin@thegatheringandco.online" },
-  { key: "yvonne", name: "Yvonne", title: "", email: "yvonne@thegatheringandco.online" },
+  { key: "yvonne", name: "Yvonne Karanja", title: "", email: "yvonne@thegatheringandco.online" },
 ];
 
 const SITE = "https://thegatheringandco.online";
