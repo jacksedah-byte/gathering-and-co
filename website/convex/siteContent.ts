@@ -143,7 +143,7 @@ export const PLATFORM_DETAILS: Record<string, Data> = {
   },
   "fuckup-nights-nairobi": {
     overview:
-      "FuckUp Nights is a global movement in which entrepreneurs and professionals share stories of failure and what those failures taught them. We are working to bring a licensed chapter to Nairobi.\n\nEach night features three or four speakers, each with a few minutes to tell the story of something that did not work out, followed by questions from the audience and time to connect. The format is candid, often funny and always useful.\n\n## Who it is for\n- Founders and entrepreneurs at every stage\n- Professionals and creatives who have taken risks\n- Anyone who wants to learn from what did not go to plan\n\n## Get involved\nIf you would like to speak at, host or partner on an edition in Nairobi, write to info@thegatheringandco.online.",
+      "FuckUp Nights is a global movement in which entrepreneurs and professionals share stories of failure and what those failures taught them. We are working to bring a licensed chapter to Nairobi.\n\nEach night features three or four speakers, each with a few minutes to tell the story of something that did not work out, followed by questions from the audience and time to connect. The format is candid, often funny and always useful.\n\n## Who it is for\n- Founders and entrepreneurs at every stage\n- Professionals and creatives who have taken risks\n- Anyone who wants to learn from what did not go to plan\n\n## Get involved\nIf you would like to speak at, host or partner on an edition in Nairobi, write to hello@thegatheringandco.online.",
   },
   "tedx-countdown": {
     overview:

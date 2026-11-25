@@ -31,9 +31,32 @@ async function patchEntry(ctx: MutationCtx, collection: string, slug: string, da
   return true;
 }
 
+const OLD_EMAIL = "info@thegatheringandco.online";
+const NEW_EMAIL = "hello@thegatheringandco.online";
+
+/** Replaces the old general address in every saved value of a table. */
+async function replaceEmailIn(ctx: MutationCtx, table: "siteSettings" | "cmsRecords" | "entries" | "forms" | "cmsDesign" | "partnerSettings" | "replyTemplates" | "cmsSettings") {
+  let changed = 0;
+  for (const doc of await ctx.db.query(table).collect()) {
+    const { _id, _creationTime, ...rest } = doc as unknown as Record<string, unknown> & { _id: never; _creationTime: number };
+    void _creationTime;
+    const text = JSON.stringify(rest);
+    if (!text.includes(OLD_EMAIL)) continue;
+    await ctx.db.patch(_id, JSON.parse(text.split(OLD_EMAIL).join(NEW_EMAIL)));
+    changed++;
+  }
+  return changed;
+}
+
 export const apply = internalMutation({
   args: {},
   handler: async (ctx) => {
+    await once(ctx, "content-update:2026-11-26:hello-email", async () => {
+      let changed = 0;
+      for (const table of ["siteSettings", "cmsRecords", "entries", "forms", "cmsDesign", "partnerSettings", "replyTemplates", "cmsSettings"] as const) changed += await replaceEmailIn(ctx, table);
+      await logActivity(ctx, ACTOR, "Updated", "Website", "General email address", `info@ changed to hello@ in ${changed} saved item(s)`);
+      await scheduleRevalidate(ctx, ["site", "design", "pages", "forms", "partners", "collection:*"]);
+    });
     await once(ctx, "content-update:2026-11-24:new-company-positioning", async () => {
       // Homepage hero: say what we do and for whom.
       const home = await ctx.db.query("cmsRecords").withIndex("by_slug", (q) => q.eq("slug", "home")).first();

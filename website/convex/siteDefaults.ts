@@ -1,5 +1,5 @@
 /** Public contact addresses, used until different ones are saved in Settings. */
-export const DEFAULT_CONTACT_EMAIL = "info@thegatheringandco.online";
+export const DEFAULT_CONTACT_EMAIL = "hello@thegatheringandco.online";
 /** Cal.com booking page used for "Book a call" until a different link is saved in Settings. */
 export const DEFAULT_BOOKING_URL = "https://cal.com/thegathering-co";
 

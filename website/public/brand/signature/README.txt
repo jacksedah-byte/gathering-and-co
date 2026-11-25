@@ -3,7 +3,9 @@ The Gathering & Co. — email signature kit
 Files
 - gathering-and-co-signature-logo.png              Main signature logo (440 x 173, white background). Use this one.
 - gathering-and-co-signature-logo-transparent.png  Same logo with a transparent background, for light designs only.
-- gathering-and-co-signature-mark.png              The circular mark (180 x 180), for a compact signature.
+- gathering-and-co-signature-mark.png              The circular mark (180 x 180).
+- gathering-and-co-signature-mark-small.png        The circular mark (120 x 120), used by the Compact design.
+- gathering-and-co-signature-logo-navy.png         The logo on navy, used by the Banner design.
 
 How to set up your signature in SiteBoma
 1. Go to https://workspace.siteboma.com and sign in with your @thegatheringandco.online address.

@@ -269,7 +269,7 @@ export type CmsSiteSettings = {
 export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
   companyName: "The Gathering & Co.",
   tagline: "Good things happen when people come together.",
-  email: "info@thegatheringandco.online",
+  email: "hello@thegatheringandco.online",
   partnershipsEmail: "partnerships@thegatheringandco.online",
   whatsappNumber: "",
   bookingUrl: DEFAULT_BOOKING_URL,

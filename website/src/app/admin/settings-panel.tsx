@@ -110,7 +110,7 @@ export default function SettingsPanel() {
                 type="email"
                 value={settings.email}
                 onChange={(event) => setSettings({ ...settings, email: event.target.value })}
-                placeholder="info@thegatheringandco.online"
+                placeholder="hello@thegatheringandco.online"
               />
             </label>
             <label className="admin-field">

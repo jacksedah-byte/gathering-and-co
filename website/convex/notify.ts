@@ -9,9 +9,9 @@ import { internal } from "./_generated/api";
  *
  * Set these on the Convex deployment to turn it on:
  *   npx convex env set RESEND_API_KEY re_...
- *   npx convex env set ENQUIRY_FROM_EMAIL "The Gathering & Co. <info@thegatheringandco.online>"
+ *   npx convex env set ENQUIRY_FROM_EMAIL "The Gathering & Co. <hello@thegatheringandco.online>"
  *
- * Alerts go to info@ (project and collaborator enquiries) and partnerships@
+ * Alerts go to hello@ (project and collaborator enquiries) and partnerships@
  * (partnership enquiries). Override with ENQUIRY_NOTIFY_EMAIL and
  * PARTNERSHIPS_NOTIFY_EMAIL (comma-separate several).
  *

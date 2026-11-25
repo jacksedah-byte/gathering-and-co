@@ -2,7 +2,7 @@
  * Shared Resend helpers. Email features switch on when these are set on the
  * Convex deployment:
  *   RESEND_API_KEY        Resend API key
- *   ENQUIRY_FROM_EMAIL    Sender, e.g. "The Gathering & Co. <info@thegatheringandco.online>"
+ *   ENQUIRY_FROM_EMAIL    Sender, e.g. "The Gathering & Co. <hello@thegatheringandco.online>"
  *                         (the domain must be verified in Resend)
  *   SITE_URL              Public site address, used for links in emails
  */
