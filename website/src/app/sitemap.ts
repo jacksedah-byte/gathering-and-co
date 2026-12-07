@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getCollection } from "./cms-data";
+import { getCollection, getSitemapPages } from "./cms-data";
 import { siteUrl } from "./site-url";
 import { COLLECTIONS, type CollectionKey } from "../../convex/collections";
 
@@ -32,7 +32,9 @@ const DETAIL_COLLECTIONS: CollectionKey[] = ["services", "experiences", "events"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
-  const entries: MetadataRoute.Sitemap = STATIC_ROUTES.map(({ path, priority }) => ({
+  const pages = await getSitemapPages();
+  const hidden = new Set(pages.hidden.map((slug) => (slug === "home" ? "/" : `/${slug}`)));
+  const entries: MetadataRoute.Sitemap = STATIC_ROUTES.filter(({ path }) => !hidden.has(path)).map(({ path, priority }) => ({
     url: `${base}${path === "/" ? "" : path}`,
     changeFrequency: "weekly",
     priority,
@@ -49,6 +51,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: key === "events" || key === "services" ? 0.7 : 0.6,
       });
     }
+  }
+  for (const page of pages.custom) {
+    entries.push({ url: `${base}/${page.slug}`, lastModified: new Date(page.updatedAt), changeFrequency: "monthly", priority: 0.6 });
   }
   return entries;
 }

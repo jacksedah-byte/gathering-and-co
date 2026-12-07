@@ -956,3 +956,15 @@ button.cms-stat:hover { border-color: var(--c-navy-100); transform: translateY(-
 .cms-form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 @media (max-width: 720px) { .cms-form-pair { grid-template-columns: 1fr; } }
 .hero-editor-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--c-line, #d9cfc6); }
+
+/* Menu link options and dropdown links */
+.cms-app .nav-item-extras { grid-column: 1 / -1; display: grid; gap: 8px; padding: 10px 0 4px; }
+.cms-app .nav-item-extras .nav-check { display: inline-flex; align-items: center; gap: 8px; margin-right: 16px; font: 500 13px/1.4 var(--c-font); }
+.cms-app .nav-children { display: grid; gap: 6px; padding-left: 14px; border-left: 2px solid var(--c-line, #e3dccf); }
+.cms-app .nav-child { display: grid; grid-template-columns: 1fr 1.4fr auto auto; gap: 6px; align-items: center; }
+.cms-app .nav-child input:not([type="checkbox"]) { min-width: 0; }
+.cms-app .nav-add-child { justify-self: start; }
+.cms-app .builder-item-card { position: relative; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--c-line, #e3dccf); border-radius: 10px; }
+.cms-app .builder-item-tools { display: flex; gap: 4px; justify-content: flex-end; }
+.cms-app .editor-warning { color: #b42318; }
+@media (max-width: 720px) { .cms-app .nav-child { grid-template-columns: 1fr; } }

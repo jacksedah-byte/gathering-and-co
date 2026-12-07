@@ -1,9 +1,9 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { emit } from "./tgc";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { cmsDesign, cmsPageContent } from "./schema";
+import { cmsDesign, cmsPageContent, siteExtras } from "./schema";
 import { internal } from "./_generated/api";
 import {
   adminEmails,
@@ -84,7 +84,34 @@ const siteSettingsInput = v.object({
   newsletterHeading: v.string(),
   newsletterCopy: v.string(),
   newsletterSuccess: v.string(),
+  extras: v.optional(siteExtras),
 });
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+function cleanExtras(extras: Infer<typeof siteExtras> | undefined): Infer<typeof siteExtras> {
+  if (!extras) return {};
+  const date = (value?: string) => (value && DATE_ONLY.test(value) ? value : undefined);
+  const num = (value: number | undefined, min: number, max: number) => (typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : undefined);
+  const code = cleanText(extras.searchConsoleCode, 120).replace(/^.*content=["']?([^"' >]+).*$/i, "$1").replace(/[^A-Za-z0-9_-]/g, "");
+  return {
+    announcementStart: date(extras.announcementStart),
+    announcementEnd: date(extras.announcementEnd),
+    popupEnabled: !!extras.popupEnabled,
+    popupTitle: cleanText(extras.popupTitle, 120),
+    popupBody: cleanText(extras.popupBody, 600),
+    popupImage: cleanText(extras.popupImage, 500) || undefined,
+    popupButtonLabel: cleanText(extras.popupButtonLabel, 40),
+    popupButtonHref: safeHref(extras.popupButtonHref ?? "") ?? "",
+    popupDelaySeconds: num(extras.popupDelaySeconds, 0, 120) ?? 6,
+    popupPages: cleanText(extras.popupPages, 400) || "all",
+    popupFrequencyDays: num(extras.popupFrequencyDays, 0, 365) ?? 7,
+    popupStart: date(extras.popupStart),
+    popupEnd: date(extras.popupEnd),
+    floatingContact: extras.floatingContact ?? "off",
+    searchConsoleCode: code || undefined,
+    structuredData: extras.structuredData !== false,
+  };
+}
 
 /** Maximum public submissions (per form) accepted in any 10-minute window. */
 const PUBLIC_FLOOD_LIMIT = 30;
@@ -716,6 +743,7 @@ export const getSiteSettings = query({
       newsletterHeading: settings.newsletterHeading,
       newsletterCopy: settings.newsletterCopy,
       newsletterSuccess: settings.newsletterSuccess,
+      extras: settings.extras ?? {},
     };
   },
 });
@@ -772,6 +800,7 @@ export const saveSiteSettings = mutation({
       newsletterHeading: cleanText(settings.newsletterHeading, 120),
       newsletterCopy: cleanText(settings.newsletterCopy, 300),
       newsletterSuccess: cleanText(settings.newsletterSuccess, 200),
+      extras: cleanExtras(settings.extras),
       updatedAt: Date.now(),
       updatedBy: identity.email,
     };

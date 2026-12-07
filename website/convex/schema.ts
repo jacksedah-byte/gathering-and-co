@@ -53,6 +53,11 @@ const pageBlock = v.object({
     v.literal("stats"),
     v.literal("video"),
     v.literal("tabs"),
+    v.literal("gallery"),
+    v.literal("logos"),
+    v.literal("steps"),
+    v.literal("embed"),
+    v.literal("contact"),
   ),
   eyebrow: v.optional(v.string()),
   title: v.optional(v.string()),
@@ -87,6 +92,8 @@ export const cmsPageContent = v.object({
   seoTitle: v.optional(v.string()),
   seoDescription: v.optional(v.string()),
   socialImage: v.optional(v.string()),
+  /** Keeps this page out of search engines and the sitemap. */
+  hideFromSearch: v.optional(v.boolean()),
   sections: v.optional(v.array(pageBlock)),
   replaceDefaultSections: v.optional(v.boolean()),
 });
@@ -106,7 +113,16 @@ export const cmsDesign = v.object({
   logoText: v.optional(v.string()),
   logoImageUrl: v.string(),
   faviconUrl: v.string(),
-  navigation: v.array(v.object({ label: v.string(), href: v.string() })),
+  navigation: v.array(v.object({
+    label: v.string(),
+    href: v.string(),
+    /** Opens in a new browser tab. */
+    newTab: v.optional(v.boolean()),
+    /** Shown as an outlined button in the menu. */
+    highlight: v.optional(v.boolean()),
+    /** Links shown in a dropdown under this item. */
+    children: v.optional(v.array(v.object({ label: v.string(), href: v.string(), newTab: v.optional(v.boolean()) }))),
+  })),
   headerActionLabel: v.string(),
   headerActionUrl: v.string(),
   footerTagline: v.string(),
@@ -176,6 +192,26 @@ export const formField = v.object({
   placeholder: v.optional(v.string()),
   options: v.optional(v.array(v.string())),
   width: v.optional(v.union(v.literal("full"), v.literal("half"))),
+});
+
+/** Pop-up, announcement schedule and floating contact button. All optional. */
+export const siteExtras = v.object({
+  announcementStart: v.optional(v.string()),
+  announcementEnd: v.optional(v.string()),
+  popupEnabled: v.optional(v.boolean()),
+  popupTitle: v.optional(v.string()),
+  popupBody: v.optional(v.string()),
+  popupImage: v.optional(v.string()),
+  popupButtonLabel: v.optional(v.string()),
+  popupButtonHref: v.optional(v.string()),
+  popupDelaySeconds: v.optional(v.number()),
+  popupPages: v.optional(v.string()),
+  popupFrequencyDays: v.optional(v.number()),
+  popupStart: v.optional(v.string()),
+  popupEnd: v.optional(v.string()),
+  floatingContact: v.optional(v.union(v.literal("off"), v.literal("whatsapp"), v.literal("booking"), v.literal("both"))),
+  searchConsoleCode: v.optional(v.string()),
+  structuredData: v.optional(v.boolean()),
 });
 
 export const footerColumn = v.object({
@@ -437,6 +473,7 @@ export default defineSchema({
     newsletterHeading: v.string(),
     newsletterCopy: v.string(),
     newsletterSuccess: v.string(),
+    extras: v.optional(siteExtras),
     updatedAt: v.number(),
     updatedBy: v.string(),
   }).index("by_key", ["key"]),

@@ -17,6 +17,7 @@ import {
   type CmsPageBlockType,
 } from "../cms-content";
 import CmsMediaField from "../cms-media-field";
+import BuilderExtraFields, { EXTRA_BLOCK_DEFAULTS, NavItemExtras } from "./builder-extra-fields";
 import { migrateCmsMediaTree, useCmsMediaUrl } from "../cms-media";
 import { useCms, type CmsViewer } from "./cms-context";
 import { Notice, errorMessage, useUi } from "./cms-ui";
@@ -65,6 +66,7 @@ type ContentRecord = {
   seoTitle?: string;
   seoDescription?: string;
   socialImage?: string;
+  hideFromSearch?: boolean;
 };
 
 const serviceSlugs = [
@@ -334,6 +336,7 @@ function pageContentFromRecord(record: ContentRecord, status?: CmsPageContent["s
     seoTitle: record.seoTitle,
     seoDescription: record.seoDescription,
     socialImage: record.socialImage,
+    hideFromSearch: record.hideFromSearch,
     status: status ?? (record.status === "Published" ? "Published" : "Draft"),
   };
 }
@@ -390,6 +393,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
       stats: { eyebrow: "By the numbers", title: "A little perspective.", items: [{ value: "01", label: "Add a metric" }] },
       video: { eyebrow: "Watch", title: "A moment from the gathering.", videoUrl: "" },
       tabs: { eyebrow: "Explore", title: "Choose a perspective.", items: [{ label: "01", title: "First option", body: "Describe this option." }, { label: "02", title: "Second option", body: "Describe this option." }] },
+      ...EXTRA_BLOCK_DEFAULTS,
     };
     const block: CmsPageBlock = { id: crypto.randomUUID(), type, ...defaults[type] };
     setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current);
@@ -452,6 +456,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
           seoTitle: page.seoTitle,
           seoDescription: page.seoDescription,
           socialImage: page.socialImage,
+          hideFromSearch: page.hideFromSearch,
           status: page.status ?? record.status,
         } : record;
         return {
@@ -505,6 +510,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
           seoTitle: page.seoTitle,
           seoDescription: page.seoDescription,
           socialImage: page.socialImage,
+          hideFromSearch: page.hideFromSearch,
           status: page.status ?? record.status,
         } : record;
         const content = await migrateCmsMediaTree(pageContentFromRecord(hydrated), generateMediaUploadUrl, mediaCache);
@@ -678,6 +684,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
               seoTitle: restored.seoTitle,
               seoDescription: restored.seoDescription,
               socialImage: restored.socialImage,
+              hideFromSearch: restored.hideFromSearch,
             }
           : current,
       );
@@ -1006,6 +1013,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                       <label><span>Label</span><input value={item.label} onChange={(event) => setDesign({ ...design, navigation: design.navigation.map((navItem, i) => i === index ? { ...navItem, label: event.target.value } : navItem) })} /></label>
                       <label><span>URL</span><input value={item.href} onChange={(event) => setDesign({ ...design, navigation: design.navigation.map((navItem, i) => i === index ? { ...navItem, href: event.target.value } : navItem) })} placeholder="/pages/your-page" /></label>
                       <div><button type="button" aria-label="Move link up" disabled={index === 0} onClick={() => setDesign({ ...design, navigation: design.navigation.map((navItem, i, all) => i === index - 1 ? all[index] : i === index ? all[index - 1] : navItem) })}>↑</button><button type="button" aria-label="Move link down" disabled={index === design.navigation.length - 1} onClick={() => setDesign({ ...design, navigation: design.navigation.map((navItem, i, all) => i === index + 1 ? all[index] : i === index ? all[index + 1] : navItem) })}>↓</button><button type="button" aria-label={`Remove ${item.label || "navigation"} link`} onClick={() => setDesign({ ...design, navigation: design.navigation.filter((_, i) => i !== index) })}>×</button></div>
+                      <NavItemExtras item={item} onChange={(patch) => setDesign({ ...design, navigation: design.navigation.map((navItem, i) => i === index ? { ...navItem, ...patch } : navItem) })} />
                     </div>)}
                   </div>
                 </section>
@@ -1220,9 +1228,9 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                 </div>
                 <div className="builder-layout">
                   <div className="builder-controls">
-                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["tabs", "Tabs"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
+                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["tabs", "Tabs"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["gallery", "Photo gallery"], ["logos", "Logo strip"], ["steps", "Process steps"], ["embed", "Embed (video, map, booking)"], ["contact", "Contact form"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
                     {(editing.sections ?? []).map((block, index) => <article className="builder-block-card" key={block.id}>
-                      <div className="builder-block-heading"><span><i>{String(index + 1).padStart(2, "0")}</i>{block.type.replaceAll("-", " ")}</span><div><button type="button" aria-label="Move section up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button><button type="button" aria-label="Move section down" disabled={index === (editing.sections?.length ?? 0) - 1} onClick={() => moveBlock(index, 1)}>↓</button><button type="button" aria-label="Remove section" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).filter((item) => item.id !== block.id) })}>×</button></div></div>
+                      <div className="builder-block-heading"><span><i>{String(index + 1).padStart(2, "0")}</i>{block.type.replaceAll("-", " ")}</span><div><button type="button" aria-label="Move section up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button><button type="button" aria-label="Move section down" disabled={index === (editing.sections?.length ?? 0) - 1} onClick={() => moveBlock(index, 1)}>↓</button><button type="button" aria-label="Duplicate section" title="Duplicate" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).flatMap((item) => item.id === block.id ? [item, { ...structuredClone(item), id: crypto.randomUUID() }] : [item]) })}>⧉</button><button type="button" aria-label="Remove section" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).filter((item) => item.id !== block.id) })}>×</button></div></div>
                       {block.type !== "divider" && <div className="builder-block-fields">
                         {block.type !== "quote" && <label>Section label<input value={block.eyebrow ?? ""} onChange={(event) => updateBlock(block.id, { eyebrow: event.target.value })} /></label>}
                         {block.type !== "quote" && <label>Heading<input value={block.title ?? ""} onChange={(event) => updateBlock(block.id, { title: event.target.value })} /></label>}
@@ -1236,6 +1244,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                         {block.type === "stats" && <div className="builder-faq-fields"><span>Metrics</span>{(block.items ?? []).map((item, itemIndex) => <div className="builder-link-fields" key={`${block.id}-metric-${itemIndex}`}><label>Value<input value={item.value ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((metric, i) => i === itemIndex ? { ...metric, value: event.target.value } : metric) })} /></label><label>Label<input value={item.label ?? ""} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((metric, i) => i === itemIndex ? { ...metric, label: event.target.value } : metric) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove metric</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { value: "00", label: "New metric" }] })}>+ Add metric</button></div>}
                         {block.type === "faq" && <div className="builder-faq-fields"><span>Questions</span>{(block.items ?? []).map((item, itemIndex) => <div key={`${block.id}-faq-${itemIndex}`}><label>Question<input value={item.question} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((faq, i) => i === itemIndex ? { ...faq, question: event.target.value } : faq) })} /></label><label>Answer<textarea rows={2} value={item.answer} onChange={(event) => updateBlock(block.id, { items: (block.items ?? []).map((faq, i) => i === itemIndex ? { ...faq, answer: event.target.value } : faq) })} /></label><button type="button" onClick={() => updateBlock(block.id, { items: (block.items ?? []).filter((_, i) => i !== itemIndex) })}>Remove question</button></div>)}<button type="button" className="builder-add-faq" onClick={() => updateBlock(block.id, { items: [...(block.items ?? []), { question: "", answer: "" }] })}>+ Add question</button></div>}
                         {(block.type === "rich-text" || block.type === "callout") && <div className="builder-link-fields"><label>Link label<input value={block.linkLabel ?? ""} onChange={(event) => updateBlock(block.id, { linkLabel: event.target.value })} /></label><label>Link URL<input value={block.linkUrl ?? ""} onChange={(event) => updateBlock(block.id, { linkUrl: event.target.value })} placeholder="/contact" /></label></div>}
+                        <BuilderExtraFields block={block} update={(patch) => updateBlock(block.id, patch)} />
                         <div className="builder-style-fields"><label>Text alignment<select value={block.textAlign ?? "left"} onChange={(event) => updateBlock(block.id, { textAlign: event.target.value as CmsPageBlock["textAlign"] })}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label><label>Section spacing<select value={block.spacing ?? "standard"} onChange={(event) => updateBlock(block.id, { spacing: event.target.value as CmsPageBlock["spacing"] })}><option value="compact">Compact</option><option value="standard">Standard</option><option value="generous">Generous</option></select></label></div>
                         <div className="builder-background-field"><label>Background<input aria-label="Section background" type="color" value={block.background ?? "#faf5f0"} onChange={(event) => updateBlock(block.id, { background: event.target.value })} /></label><button type="button" onClick={() => updateBlock(block.id, { background: undefined })}>Use site default</button><label>Text color<input aria-label="Section text color" type="color" value={block.textColor ?? "#1b1411"} onChange={(event) => updateBlock(block.id, { textColor: event.target.value })} /></label><button type="button" onClick={() => updateBlock(block.id, { textColor: undefined })}>Default text</button></div>
                       </div>}
@@ -1244,7 +1253,7 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                   </div>
                 </div>
               </div>}
-              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><CmsMediaField label="Social sharing image" kind="image" value={editing.socialImage} onChange={(socialImage) => setEditing({ ...editing, socialImage })} /><p className="editor-note">Metadata is applied to the published page and used for search and social previews.</p></div>}
+              {editorTab === "SEO" && <div className="editor-fields editor-seo-fields"><p className="admin-kicker">SEARCH & SOCIAL SHARING</p><h3>Search appearance</h3><label>Browser title<input value={editing.seoTitle ?? ""} onChange={(event) => setEditing({ ...editing, seoTitle: event.target.value })} placeholder={editing.title || "Page title"} /></label><label>Search description<textarea rows={4} value={editing.seoDescription ?? ""} onChange={(event) => setEditing({ ...editing, seoDescription: event.target.value })} placeholder="A clear summary for search results and link previews." /></label><CmsMediaField label="Social sharing image" kind="image" value={editing.socialImage} onChange={(socialImage) => setEditing({ ...editing, socialImage })} /><label className="admin-toggle"><input type="checkbox" checked={!!editing.hideFromSearch} onChange={(event) => setEditing({ ...editing, hideFromSearch: event.target.checked || undefined })} /> Hide this page from search engines (it stays visible to anyone with the link)</label><p className="editor-note">Metadata is applied to the published page and used for search and social previews.</p></div>}
               <div className="editor-actions">
                 <button
                   type="button"

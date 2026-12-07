@@ -207,6 +207,8 @@ export type SiteConfig = {
   location: string | null;
   socials: { label: string; href: string }[];
   logoUrl: string | null;
+  searchConsoleCode?: string | null;
+  structuredData?: boolean;
 };
 
 /** The public contact addresses, falling back to the defaults when nothing is saved. */
@@ -313,17 +315,35 @@ export function entryMetadata(entry: PublicEntry, media: Record<string, MediaInf
 
 /** Merges a CMS page's search settings over the page's built-in metadata. */
 export async function pageMetadata(slug: string, fallback: { title: string; description: string }) {
-  const page = await getPageContent(slug);
-  const title = plainText(page?.seoTitle) || fallback.title;
-  const description = plainText(page?.seoDescription) || fallback.description;
+  const { page, media } = await getPageBundle(slug);
+  const title = plainText(page?.seoTitle) || plainText(page?.title) && slug.startsWith("pages/") && `${plainText(page?.title)} | The Gathering & Co.` || fallback.title;
+  const description = plainText(page?.seoDescription) || plainText(page?.lead) && slug.startsWith("pages/") && plainText(page?.lead) || fallback.description;
   const path = slug === "home" ? "/" : `/${slug}`;
+  const ref = page?.socialImage;
+  const custom = typeof ref === "string" ? (ref.startsWith("convex-media:") ? media[ref] : /^https:\/\//.test(ref) ? ref : undefined) : undefined;
+  const image = custom ? { url: custom, width: 1200, height: 630, alt: title } : DEFAULT_SHARE_IMAGE;
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, images: [DEFAULT_SHARE_IMAGE] },
-    twitter: { card: "summary_large_image" as const, title, description, images: [DEFAULT_SHARE_IMAGE.url] },
+    ...(page?.hideFromSearch ? { robots: { index: false, follow: true } } : {}),
+    openGraph: { title, description, url: path, images: [image] },
+    twitter: { card: "summary_large_image" as const, title, description, images: [image.url] },
   };
+}
+
+/** Pages made in the CMS and pages hidden from search, for the sitemap. */
+export async function getSitemapPages(): Promise<{ custom: { slug: string; updatedAt: number }[]; hidden: string[] }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("pages");
+  const convex = client();
+  if (!convex) return { custom: [], hidden: [] };
+  try {
+    return await convex.query(api.site.sitemapPages, {});
+  } catch {
+    return { custom: [], hidden: [] };
+  }
 }
 
 /** Slugs to prerender. Cache Components needs at least one, so an empty collection yields a placeholder that 404s. */

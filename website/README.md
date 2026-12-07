@@ -1070,10 +1070,10 @@ New enquiries are always saved to the CMS inbox. To also receive an email for ea
 
 ```bash
 npx convex env set RESEND_API_KEY re_...
-# Optional: alerts already go to info@ and partnerships@thegatheringandco.online
-# npx convex env set ENQUIRY_NOTIFY_EMAIL info@thegatheringandco.online
+# Optional: alerts already go to hello@ and partnerships@thegatheringandco.online
+# npx convex env set ENQUIRY_NOTIFY_EMAIL hello@thegatheringandco.online
 # npx convex env set PARTNERSHIPS_NOTIFY_EMAIL partnerships@thegatheringandco.online
-npx convex env set ENQUIRY_FROM_EMAIL "The Gathering & Co. <info@thegatheringandco.online>"
+npx convex env set ENQUIRY_FROM_EMAIL "The Gathering & Co. <hello@thegatheringandco.online>"
 ```
 
 The sender address must use a domain verified in Resend. Replies go straight to the person who enquired.

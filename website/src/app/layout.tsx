@@ -48,6 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       images: [image.url],
     },
+    ...(config?.searchConsoleCode ? { verification: { google: config.searchConsoleCode } } : {}),
   };
 }
 
@@ -60,6 +61,7 @@ async function OrganizationData() {
   const url = siteUrl();
   const location = config?.location || "Nairobi, Kenya";
   const [locality] = location.split(",").map((part) => part.trim());
+  if (config?.structuredData === false) return null;
   return <JsonLd data={{
     "@context": "https://schema.org",
     "@type": "ProfessionalService",

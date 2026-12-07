@@ -6,6 +6,8 @@ import type { CmsPageBlock } from "./cms-content";
 import { safeCmsHref } from "./cms-content";
 import { useCmsMediaUrl } from "./cms-media";
 import { Md } from "./cms-render";
+import ContactForm from "./contact-form";
+import { embedSrc } from "./cms-embeds";
 
 function paragraphs(text?: string) {
   return (text ?? "").split(/\n\s*\n/).filter(Boolean);
@@ -54,6 +56,26 @@ function CmsVideoSection({ section, style }: { section: CmsPageBlock; style: Rea
   return <section className="cms-builder-section cms-builder-video" style={style}><p className="reference-kicker"><Md text={section.eyebrow} /></p>{section.title && <h2><Md text={section.title} /></h2>}{video && <video controls preload="metadata" poster={poster}><source src={video} />Your browser does not support embedded video.</video>}{paragraphs(section.body).map((paragraph, index) => <p key={`${section.id}-${index}`}><Md text={paragraph} /></p>)}</section>;
 }
 
+function CmsGalleryImage({ item, sectionId, index }: { item: NonNullable<CmsPageBlock["items"]>[number]; sectionId: string; index: number }) {
+  const image = useCmsMediaUrl(item.image);
+  if (!image) return null;
+  return <figure key={`${sectionId}-g-${index}`}><div role="img" aria-label={item.imageAlt || item.title || "Gallery image"} style={{ backgroundImage: `url("${image}")` }} />{item.title && <figcaption><Md text={item.title} /></figcaption>}</figure>;
+}
+
+function CmsLogo({ item }: { item: NonNullable<CmsPageBlock["items"]>[number] }) {
+  const image = useCmsMediaUrl(item.image);
+  // eslint-disable-next-line @next/next/no-img-element
+  const inner = image ? <img src={image} alt={item.title || "Logo"} loading="lazy" /> : <span>{item.title}</span>;
+  const href = safeCmsHref(item.href ?? "");
+  return href ? <a href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer">{inner}</a> : <div>{inner}</div>;
+}
+
+function SectionHead({ section }: { section: CmsPageBlock }) {
+  return <>{section.eyebrow && <p className="reference-kicker"><Md text={section.eyebrow} /></p>}{section.title && <h2><Md text={section.title} /></h2>}{paragraphs(section.body).map((paragraph, index) => <p className="cms-builder-intro" key={`${section.id}-intro-${index}`}><Md text={paragraph} /></p>)}</>;
+}
+
+const CONTACT_KINDS = ["project", "partnership", "collaborator"] as const;
+
 export default function CmsPageBuilder({ sections }: { sections: CmsPageBlock[] }) {
   return <div className="cms-builder-content">
     {sections.map((section) => {
@@ -63,6 +85,11 @@ export default function CmsPageBuilder({ sections }: { sections: CmsPageBlock[] 
         ...(section.textAlign ? { textAlign: section.textAlign } : {}),
         ...(section.spacing === "compact" ? { paddingBlock: "32px" } : section.spacing === "generous" ? { paddingBlock: "clamp(72px, 10vw, 130px)" } : {}),
       };
+      if (section.type === "gallery") return <section className="cms-builder-section cms-builder-gallery" key={section.id} style={style}><SectionHead section={section} /><div className="cms-builder-gallery-grid">{(section.items ?? []).map((item, index) => <CmsGalleryImage key={`${section.id}-g-${index}`} item={item} sectionId={section.id} index={index} />)}</div></section>;
+      if (section.type === "logos") return <section className="cms-builder-section cms-builder-logos" key={section.id} style={style}><SectionHead section={section} /><div className="cms-builder-logo-row">{(section.items ?? []).map((item, index) => <CmsLogo key={`${section.id}-l-${index}`} item={item} />)}</div></section>;
+      if (section.type === "steps") return <section className="cms-builder-section cms-builder-steps" key={section.id} style={style}><SectionHead section={section} /><ol className="cms-builder-step-list">{(section.items ?? []).map((item, index) => <li key={`${section.id}-s-${index}`}><b>{item.label || String(index + 1).padStart(2, "0")}</b><div>{item.title && <h3><Md text={item.title} /></h3>}{paragraphs(item.body).map((paragraph, i) => <p key={i}><Md text={paragraph} /></p>)}</div></li>)}</ol>{section.linkLabel && safeCmsHref(section.linkUrl ?? "") && <Link className="reference-pill" href={safeCmsHref(section.linkUrl ?? "")}><Md text={section.linkLabel} /></Link>}</section>;
+      if (section.type === "embed") { const src = embedSrc(section.linkUrl ?? ""); return <section className="cms-builder-section cms-builder-embed" key={section.id} style={style}><SectionHead section={section} />{src ? <div className={`cms-builder-embed-frame cms-embed-${src.kind}`}><iframe src={src.url} title={section.title || "Embedded content"} loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div> : null}</section>; }
+      if (section.type === "contact") { const kind = (CONTACT_KINDS as readonly string[]).includes(section.linkLabel ?? "") ? section.linkLabel as (typeof CONTACT_KINDS)[number] : "project"; return <section className="cms-builder-section cms-builder-contact" key={section.id} style={style}><SectionHead section={section} /><ContactForm kind={kind} /></section>; }
       if (section.type === "divider") return <div className="cms-builder-divider" key={section.id} aria-hidden="true" />;
       if (section.type === "tabs") return <CmsTabsSection key={section.id} section={section} style={style} />;
       if (section.type === "stats") return <section className="cms-builder-section cms-builder-stats-section" key={section.id} style={style}><p className="reference-kicker"><Md text={section.eyebrow} /></p>{section.title && <h2><Md text={section.title} /></h2>}<div className="cms-builder-stats">{(section.items ?? []).map((item, index) => <article key={`${section.id}-${index}`}><b>{item.value}</b><span><Md text={item.label} /></span></article>)}</div></section>;

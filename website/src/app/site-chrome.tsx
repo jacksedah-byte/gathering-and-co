@@ -7,7 +7,8 @@ import { api } from "../../convex/_generated/api";
 import { useCmsDesign } from "./use-cms-design";
 import { useCmsSiteSettings } from "./use-cms-site-settings";
 import { isConvexConfigured } from "./cms-runtime-provider";
-import { safeCmsHref } from "./cms-content";
+import { safeCmsHref, withinDates, type CmsNavigationItem } from "./cms-content";
+import { FloatingContact, SitePopup } from "./site-extras";
 import { useCmsMediaUrl } from "./cms-media";
 import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
 import { WhatsAppButton, MobileActionBar } from "./contact-links";
@@ -17,6 +18,22 @@ import { Md } from "./cms-render";
 import ThemeToggle from "./theme-toggle";
 
 const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
+
+function newTabProps(newTab?: boolean) {
+  return newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+}
+
+function DesktopNavItem({ item }: { item: CmsNavigationItem }) {
+  const children = (item.children ?? []).filter((child) => child.label.trim() && safeCmsHref(child.href));
+  const link = <Link className={item.highlight ? "nav-highlight" : undefined} href={safeCmsHref(item.href)} {...newTabProps(item.newTab)}><Md text={item.label} />{children.length > 0 && <span className="nav-caret" aria-hidden="true">▾</span>}</Link>;
+  if (!children.length) return link;
+  return <div className="nav-dropdown">
+    {link}
+    <div className="nav-dropdown-menu" role="group" aria-label={`${item.label} links`}>
+      {children.map((child) => <Link key={`${child.label}-${child.href}`} href={safeCmsHref(child.href)} {...newTabProps(child.newTab)}><Md text={child.label} /></Link>)}
+    </div>
+  </div>;
+}
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -28,7 +45,7 @@ export function SiteHeader() {
   const navigation = design.navigation.filter((item) => item.label.trim() && safeCmsHref(item.href));
   const announcementHref = safeCmsHref(settings.announcementHref);
   const showAnnouncement =
-    settings.announcementEnabled && Boolean(settings.announcementText.trim()) && announcementOpen;
+    settings.announcementEnabled && Boolean(settings.announcementText.trim()) && announcementOpen && withinDates(settings.extras?.announcementStart, settings.extras?.announcementEnd);
 
   return <>
     {showAnnouncement && (
@@ -55,12 +72,12 @@ export function SiteHeader() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
       </Link>
-      <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(({ label, href }) => <Link key={`${label}-${href}`} href={safeCmsHref(href)}><Md text={label} /></Link>)}</nav>
+      <nav className="desktop-nav" aria-label="Main navigation">{navigation.map((item) => <DesktopNavItem key={`${item.label}-${item.href}`} item={item} />)}</nav>
       <ThemeToggle />
       <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}><Md text={design.headerActionLabel} /></Link>
       <button className="menu-toggle route-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
     </header>
-    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map(({ label, href }, index) => <Link key={`${label}-${href}`} href={safeCmsHref(href)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span><Md text={label} /></Link>)}</nav>
+    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map((item, index) => <div className="menu-panel-group" key={`${item.label}-${item.href}`}><Link href={safeCmsHref(item.href)} {...newTabProps(item.newTab)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span><Md text={item.label} /></Link>{!!item.children?.length && <div className="menu-panel-sub">{item.children.filter((child) => child.label.trim() && safeCmsHref(child.href)).map((child) => <Link key={`${child.label}-${child.href}`} href={safeCmsHref(child.href)} {...newTabProps(child.newTab)} onClick={() => setMenuOpen(false)}><Md text={child.label} /></Link>)}</div>}</div>)}</nav>
   </>;
 }
 
@@ -142,7 +159,7 @@ export function SiteFooter() {
   const config = useQuery(api.site.publicConfig, isConvexConfigured ? {} : "skip");
   const columns = (config?.footerColumns ?? DEFAULT_FOOTER_COLUMNS).filter((column) => column.links.length);
 
-  return <footer className="route-footer">
+  return <><footer className="route-footer">
     <div className="footer-main">
       <div className="footer-brand">
         <Link className="footer-wordmark footer-wordmark-official" href="/" aria-label={`${brandText} home`}>
@@ -222,5 +239,5 @@ export function SiteFooter() {
     <BrandWatermark tone="dark" position="bottom-left" className="footer-watermark" />
     <WhatsAppButton />
     <MobileActionBar />
-  </footer>;
+  </footer><SitePopup /><FloatingContact /></>;
 }

@@ -3,7 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { DEFAULT_SITE_SETTINGS, type CmsSiteSettings } from "../cms-content";
+import { DEFAULT_SITE_SETTINGS, type CmsSiteExtras, type CmsSiteSettings } from "../cms-content";
+import SettingsExtras, { AnnouncementDates } from "./settings-extras";
 
 export default function SettingsPanel() {
   const remote = useQuery(api.cms.getAdminSiteSettings);
@@ -36,6 +37,7 @@ export default function SettingsPanel() {
       newsletterHeading: remote.newsletterHeading,
       newsletterCopy: remote.newsletterCopy,
       newsletterSuccess: remote.newsletterSuccess,
+      extras: remote.extras ?? {},
     });
   }
 
@@ -44,6 +46,8 @@ export default function SettingsPanel() {
     const timer = window.setTimeout(() => setNotice(""), 2600);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  const setExtras = (patch: Partial<CmsSiteExtras>) => setSettings((current) => ({ ...current, extras: { ...(current.extras ?? {}), ...patch } }));
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -272,6 +276,7 @@ export default function SettingsPanel() {
                 placeholder="Read more"
               />
             </label>
+            <AnnouncementDates extras={settings.extras ?? {}} onChange={setExtras} />
           </div>
         </section>
 
@@ -329,6 +334,7 @@ export default function SettingsPanel() {
             </button>
           </div>
         </section>
+        <SettingsExtras extras={settings.extras ?? {}} onChange={setExtras} saving={saving} />
       </form>
     </>
   );

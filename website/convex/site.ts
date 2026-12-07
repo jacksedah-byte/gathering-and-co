@@ -81,6 +81,21 @@ export const publicConfig = query({
       location: site?.location ?? null,
       socials: site?.socials ?? [],
       logoUrl: await mediaUrl(ctx, design?.settings.logoImageUrl),
+      searchConsoleCode: site?.extras?.searchConsoleCode ?? null,
+      structuredData: site?.extras?.structuredData !== false,
+    };
+  },
+});
+
+/** Published pages for the sitemap: pages made in the CMS, and any page hidden from search. */
+export const sitemapPages = query({
+  args: {},
+  handler: async (ctx) => {
+    const records = await ctx.db.query("cmsRecords").withIndex("by_status", (q) => q.eq("status", "Published")).collect();
+    const live = records.filter((r) => !r.deletedAt && r.slug);
+    return {
+      custom: live.filter((r) => r.slug!.startsWith("pages/") && !r.content.hideFromSearch).map((r) => ({ slug: r.slug!, updatedAt: r.updatedAt })),
+      hidden: live.filter((r) => r.content.hideFromSearch).map((r) => r.slug!),
     };
   },
 });

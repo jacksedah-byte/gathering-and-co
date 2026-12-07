@@ -1,6 +1,6 @@
 import { DEFAULT_BOOKING_URL } from "../../convex/siteDefaults";
 
-export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs";
+export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs" | "gallery" | "logos" | "steps" | "embed" | "contact";
 
 export type CmsPageBlockItem = {
   question?: string;
@@ -33,7 +33,8 @@ export type CmsPageBlock = {
   items?: CmsPageBlockItem[];
 };
 
-export type CmsNavigationItem = { label: string; href: string };
+export type CmsNavigationLink = { label: string; href: string; newTab?: boolean };
+export type CmsNavigationItem = CmsNavigationLink & { highlight?: boolean; children?: CmsNavigationLink[] };
 
 export type CmsDesignSettings = {
   paper: string;
@@ -124,6 +125,8 @@ export type CmsPageContent = {
   seoTitle?: string;
   seoDescription?: string;
   socialImage?: string;
+  /** Keeps this page out of search engines and the sitemap. */
+  hideFromSearch?: boolean;
   sections?: CmsPageBlock[];
   replaceDefaultSections?: boolean;
 };
@@ -264,7 +267,36 @@ export type CmsSiteSettings = {
   newsletterHeading: string;
   newsletterCopy: string;
   newsletterSuccess: string;
+  extras?: CmsSiteExtras;
 };
+
+export type CmsSiteExtras = {
+  announcementStart?: string;
+  announcementEnd?: string;
+  popupEnabled?: boolean;
+  popupTitle?: string;
+  popupBody?: string;
+  popupImage?: string;
+  popupButtonLabel?: string;
+  popupButtonHref?: string;
+  popupDelaySeconds?: number;
+  /** "all", or paths one per line / comma-separated (a trailing * matches a section). */
+  popupPages?: string;
+  popupFrequencyDays?: number;
+  popupStart?: string;
+  popupEnd?: string;
+  floatingContact?: "off" | "whatsapp" | "booking" | "both";
+  searchConsoleCode?: string;
+  structuredData?: boolean;
+};
+
+/** True when today (in Nairobi) is within the optional start and end dates (YYYY-MM-DD). */
+export function withinDates(start?: string, end?: string, now = new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  if (start && today < start) return false;
+  if (end && today > end) return false;
+  return true;
+}
 
 export const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
   companyName: "The Gathering & Co.",
