@@ -288,6 +288,8 @@ export type CmsSiteExtras = {
   floatingContact?: "off" | "whatsapp" | "booking" | "both";
   searchConsoleCode?: string;
   structuredData?: boolean;
+  /** Shows the Search link in the header and mobile menu. On unless switched off. */
+  searchEnabled?: boolean;
 };
 
 /** True when today (in Nairobi) is within the optional start and end dates (YYYY-MM-DD). */

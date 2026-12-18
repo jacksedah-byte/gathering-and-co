@@ -14,7 +14,7 @@ const CONSENT = "I agree that The Gathering & Co. can use my details to manage m
 
 export type TicketOption = { title: string; price: string; details: string };
 
-export default function RegistrationPanel({ eventId, preview, tickets = [], paymentInstructions = "", paymentLink = "" }: { eventId: string; preview?: boolean; tickets?: TicketOption[]; paymentInstructions?: string; paymentLink?: string }) {
+export default function RegistrationPanel({ eventId, preview, tickets = [], paymentInstructions = "", paymentLink = "", joiningLink = "", joiningPasscode = "" }: { eventId: string; preview?: boolean; tickets?: TicketOption[]; paymentInstructions?: string; paymentLink?: string; joiningLink?: string; joiningPasscode?: string }) {
   const live = isConvexConfigured && !eventId.startsWith("seed:") && !preview;
   const status = useQuery(api.events.registrationStatus, live ? { eventId } : "skip");
   const register = useMutation(api.events.register);
@@ -54,8 +54,11 @@ export default function RegistrationPanel({ eventId, preview, tickets = [], paym
       <h2>{result.duplicate ? "You were already registered." : result.status === "Waitlist" ? "We'll let you know if a place opens up." : "See you there."}</h2>
       {result.code && <p>Your registration code is <b className="cms-code"><Md text={result.code} /></b>. Keep it for check-in.</p>}
       {result.ticket && <p>Ticket: <b><Md text={result.ticket.title} /></b>{result.ticket.price ? ` · ${result.ticket.price}` : ""}</p>}
-      {result.ticket && !isFree(result.ticket.price) && result.status === "Confirmed" && (paymentInstructions || paymentLink) && <div className="cms-payment-box"><p className="eyebrow">How to pay</p>{paymentInstructions && <p><Md text={paymentInstructions} /></p>}<p className="cms-muted">Use your code <Md text={result.code} /> as the payment reference.</p>{paymentLink && <a className="button button-dark" href={paymentLink} target="_blank" rel="noopener noreferrer">Pay online</a>}</div>}
+      {result.status === "Confirmed" && joiningLink && <div className="cms-joining-box"><p className="eyebrow">Joining details</p><p><a href={joiningLink} target="_blank" rel="noopener noreferrer">{joiningLink}</a></p>{joiningPasscode && <p>Passcode: <b><Md text={joiningPasscode} /></b></p>}
+        <p className="cms-muted">These details are private to registered guests. Please don&apos;t share them publicly.</p></div>}
+      {result.ticket && !isFree(result.ticket.price) && result.status === "Confirmed" && (paymentInstructions || paymentLink || status?.onlinePayments) && <div className="cms-payment-box"><p className="eyebrow">How to pay</p>{paymentInstructions && <p><Md text={paymentInstructions} /></p>}<p className="cms-muted">Use your code <Md text={result.code} /> as the payment reference.</p>{status?.onlinePayments && result.code && <a className="button button-dark" href={`/events/pay?code=${encodeURIComponent(result.code)}`}>Pay online by card or M-Pesa</a>}{paymentLink && <a className="button button-dark" href={paymentLink} target="_blank" rel="noopener noreferrer">Pay online</a>}</div>}
       <p className="cms-muted">A confirmation email is on its way if email is set up for this site.</p>
+      {result.status === "Confirmed" && <p className="cms-muted">Keep your code safe. You can also cancel your place from the link in the confirmation email.</p>}
     </div>;
   }
 

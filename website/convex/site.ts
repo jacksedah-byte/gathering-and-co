@@ -16,6 +16,7 @@ import {
   scheduleRevalidate,
 } from "./lib";
 import { DEFAULT_BOOKING_URL, DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
+import { STATIC_ROUTES } from "./siteRoutes";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BIN_DAYS = 30;
@@ -115,6 +116,11 @@ export const saveCmsSettings = mutation({
       requireApproval: v.boolean(),
       enquiryRetentionMonths: v.number(),
       registrationRetentionMonths: v.number(),
+      subscriberRetentionMonths: v.optional(v.number()),
+      emailLogRetentionMonths: v.optional(v.number()),
+      cookieConsentRetentionMonths: v.optional(v.number()),
+      analyticsRetentionMonths: v.optional(v.number()),
+      goalLabels: v.optional(v.array(v.object({ goal: v.string(), label: v.string() }))),
       analyticsEnabled: v.boolean(),
       cookieNoticeEnabled: v.boolean(),
       cookieNoticeText: v.string(),
@@ -131,6 +137,10 @@ export const saveCmsSettings = mutation({
       settings.requireApproval !== current.requireApproval ||
       settings.enquiryRetentionMonths !== current.enquiryRetentionMonths ||
       settings.registrationRetentionMonths !== current.registrationRetentionMonths ||
+      settings.subscriberRetentionMonths !== current.subscriberRetentionMonths ||
+      settings.emailLogRetentionMonths !== current.emailLogRetentionMonths ||
+      settings.cookieConsentRetentionMonths !== current.cookieConsentRetentionMonths ||
+      settings.analyticsRetentionMonths !== current.analyticsRetentionMonths ||
       settings.analyticsEnabled !== current.analyticsEnabled;
     if (ownerOnlyChanged && identity.role !== "Owner") {
       throw new Error("Only an Owner can change approval, retention or analytics settings.");
@@ -141,6 +151,11 @@ export const saveCmsSettings = mutation({
       requireApproval: settings.requireApproval,
       enquiryRetentionMonths: months(settings.enquiryRetentionMonths),
       registrationRetentionMonths: months(settings.registrationRetentionMonths),
+      subscriberRetentionMonths: months(settings.subscriberRetentionMonths ?? current.subscriberRetentionMonths),
+      emailLogRetentionMonths: months(settings.emailLogRetentionMonths ?? current.emailLogRetentionMonths),
+      cookieConsentRetentionMonths: months(settings.cookieConsentRetentionMonths ?? current.cookieConsentRetentionMonths),
+      analyticsRetentionMonths: Math.min(60, Math.max(1, Math.round(settings.analyticsRetentionMonths ?? current.analyticsRetentionMonths))),
+      goalLabels: cleanGoalLabels(settings.goalLabels ?? current.goalLabels),
       analyticsEnabled: settings.analyticsEnabled,
       cookieNoticeEnabled: settings.cookieNoticeEnabled,
       cookieNoticeText: cleanText(settings.cookieNoticeText, 500) || DEFAULT_CMS_SETTINGS.cookieNoticeText,
@@ -163,6 +178,26 @@ export const saveCmsSettings = mutation({
     else await ctx.db.insert("cmsSettings", value);
     await logActivity(ctx, identity.email, "Updated", "Settings", "Workspace settings");
     await scheduleRevalidate(ctx, ["site"]);
+  },
+});
+
+/** Saves the names the team gives to the goals counted on the website. */
+export const saveGoalLabels = mutation({
+  args: { labels: v.array(v.object({ goal: v.string(), label: v.string() })) },
+  handler: async (ctx, { labels }) => {
+    const identity = await adminIdentity(ctx, "Editor");
+    const current = await getCmsSettings(ctx);
+    const goalLabels = cleanGoalLabels(labels);
+    const existing = await ctx.db.query("cmsSettings").withIndex("by_key", (q) => q.eq("key", "global")).first();
+    if (existing) await ctx.db.patch(existing._id, { goalLabels, updatedAt: Date.now(), updatedBy: identity.email });
+    else {
+      const { goalLabels: _old, ...defaults } = DEFAULT_CMS_SETTINGS;
+      void _old;
+      void current;
+      await ctx.db.insert("cmsSettings", { key: "global", ...defaults, goalLabels, updatedAt: Date.now(), updatedBy: identity.email });
+    }
+    await logActivity(ctx, identity.email, "Updated", "Analytics", "Goal names");
+    return goalLabels;
   },
 });
 
@@ -300,6 +335,10 @@ export const saveRedirect = mutation({
     } else {
       await ctx.db.insert("redirects", { ...value, hits: 0, createdAt: Date.now() });
     }
+    // The broken address is fixed now, so it leaves the 404 list.
+    for (const missing of await ctx.db.query("notFound").withIndex("by_path", (q) => q.eq("path", fromPath)).collect()) {
+      await ctx.db.delete(missing._id);
+    }
     await logActivity(ctx, identity.email, id ? "Updated" : "Created", "Redirect", `${fromPath} → ${target}`);
   },
 });
@@ -312,6 +351,169 @@ export const deleteRedirect = mutation({
     if (!row) return;
     await ctx.db.delete(id);
     await logActivity(ctx, identity.email, "Deleted", "Redirect", `${row.from} → ${row.to}`);
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/* Broken links (404s) and redirect suggestions                        */
+/* ------------------------------------------------------------------ */
+
+/** Remembers an address a visitor asked for that does not exist, so the CMS can suggest a redirect. */
+export const recordNotFound = mutation({
+  args: { path: v.string(), agent: v.optional(v.string()) },
+  handler: async (ctx, { path, agent }) => {
+    if (agent && BOT_PATTERN.test(agent)) return;
+    const cleanPath = normalisePath(path);
+    if (!cleanPath) return;
+    if (/^\/(admin|preview|sign-in|callback|api|_next|newsletter|errors|payments|resend)(\/|$)/.test(cleanPath)) return;
+    // Missing files (images, scripts) are not pages, so they make poor redirects.
+    if (/\.[a-z0-9]{2,5}$/.test(cleanPath) && !/\.(html?|php|aspx?)$/.test(cleanPath)) return;
+    const now = Date.now();
+    const existing = await ctx.db.query("notFound").withIndex("by_path", (q) => q.eq("path", cleanPath)).first();
+    if (existing) {
+      await ctx.db.patch(existing._id, { hits: existing.hits + 1, lastAt: now });
+      return;
+    }
+    const recent = await ctx.db.query("notFound").withIndex("by_last_at", (q) => q.gte("lastAt", now - DAY_MS)).take(101);
+    if (recent.length >= 100) {
+      // Keep the list small: drop the oldest addresses that only appeared once.
+      const oldest = await ctx.db.query("notFound").withIndex("by_last_at").order("asc").take(25);
+      const quiet = oldest.filter((row) => row.hits <= 1);
+      if (!quiet.length) return;
+      for (const row of quiet) await ctx.db.delete(row._id);
+    }
+    await ctx.db.insert("notFound", { path: cleanPath, hits: 1, firstAt: now, lastAt: now });
+    const total = await ctx.db.query("notFound").withIndex("by_last_at").take(301);
+    if (total.length > 300) for (const row of total.slice(300)) await ctx.db.delete(row._id);
+  },
+});
+
+function editDistance(a: string, b: string) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+function pageWords(value: string) {
+  return value
+    .replace(/\.(html?|php|aspx?)$/i, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/\b(index|home|page|old|new|en|www)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** How close a missing address is to a real page, with a short reason for the suggestion. */
+function matchScore(missing: string, target: string) {
+  const a = missing.replace(/^\/+|\/+$/g, "").toLowerCase();
+  const b = target.replace(/^\/+|\/+$/g, "").toLowerCase();
+  if (!a || !b) return null;
+  if (a === b) return { score: 1, reason: "Same address" };
+  const aLast = a.split("/").pop() ?? "";
+  const bLast = b.split("/").pop() ?? "";
+  if (aLast && aLast === bLast) return { score: 0.95, reason: "Same page name" };
+  const aWords = pageWords(aLast);
+  const bWords = pageWords(bLast);
+  if (aWords && aWords === bWords) return { score: 0.9, reason: "Same words" };
+  if (aWords && bWords) {
+    const longest = Math.max(aWords.length, bWords.length);
+    const distance = editDistance(aWords, bWords);
+    if (longest >= 5 && (distance <= 2 || distance / longest <= 0.18)) return { score: 0.82, reason: "Close spelling" };
+    const setA = new Set(aWords.split(" "));
+    const setB = new Set(bWords.split(" "));
+    const shared = [...setA].filter((word) => setB.has(word) && word.length > 2).length;
+    if (shared > 0 && shared / Math.max(setA.size, setB.size) >= 0.5) return { score: 0.68, reason: "Similar words" };
+    if (Math.min(aWords.length, bWords.length) >= 4 && (bWords.startsWith(aWords) || aWords.startsWith(bWords))) return { score: 0.6, reason: "Name starts the same" };
+  }
+  const aParent = a.includes("/") ? a.slice(0, a.lastIndexOf("/")) : "";
+  const bParent = b.includes("/") ? b.slice(0, b.lastIndexOf("/")) : "";
+  if (aParent && aParent === bParent && aLast.length > 2 && bLast.length > 2) return { score: 0.35, reason: "Same section" };
+  return null;
+}
+
+type RedirectTarget = { path: string; label: string };
+
+async function redirectTargets(ctx: QueryCtx): Promise<RedirectTarget[]> {
+  const targets: RedirectTarget[] = [];
+  const seen = new Set<string>();
+  const add = (path: string, label: string) => {
+    const clean = normalisePath(path);
+    if (!clean || seen.has(clean)) return;
+    seen.add(clean);
+    targets.push({ path: clean, label });
+  };
+  const hiddenPaths = new Set<string>();
+  for (const record of await ctx.db.query("cmsRecords").collect()) {
+    if (record.status !== "Published" || record.deletedAt) continue;
+    const slug = (record.slug ?? "").replace(/^\/+/, "");
+    const path = !slug || slug === "home" ? "/" : `/${slug}`;
+    if (record.content.hideFromSearch) {
+      hiddenPaths.add(path);
+      continue;
+    }
+    add(path, record.title || "Page");
+  }
+  for (const route of STATIC_ROUTES) if (!hiddenPaths.has(route.path)) add(route.path, route.path === "/" ? "Homepage" : route.path.slice(1).replace(/-/g, " "));
+  for (const [key, def] of Object.entries(COLLECTIONS)) {
+    if (!def.routeBase) continue;
+    const entries = await ctx.db.query("entries").withIndex("by_collection_status", (q) => q.eq("collection", key).eq("status", "Published")).collect();
+    for (const entry of entries) {
+      if (!entry.deletedAt) add(`${def.routeBase}/${entry.slug}`, `${def.singular}: ${entry.title}`);
+    }
+  }
+  return targets;
+}
+
+/** Addresses visitors asked for that don't exist, busiest first, each with up to three suggested redirect targets. */
+export const listNotFound = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx);
+    const rows = await ctx.db.query("notFound").withIndex("by_last_at").order("desc").take(200);
+    if (!rows.length) return { rows: [], total: 0, targets: 0 };
+    const targets = await redirectTargets(ctx);
+    const scored = rows.map((row) => {
+      const suggestions = targets
+        .map((target) => {
+          const scored = matchScore(row.path, target.path);
+          return scored ? { ...scored, path: target.path, label: target.label } : null;
+        })
+        .filter((item): item is { score: number; reason: string; path: string; label: string } => Boolean(item))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+      return { id: row._id, path: row.path, hits: row.hits, firstAt: row.firstAt, lastAt: row.lastAt, suggestions };
+    });
+    scored.sort((a, b) => b.hits - a.hits || b.lastAt - a.lastAt);
+    return { rows: scored, total: rows.length, targets: targets.length };
+  },
+});
+
+export const dismissNotFound = mutation({
+  args: { id: v.id("notFound") },
+  handler: async (ctx, { id }) => {
+    await adminIdentity(ctx, "Editor", "redirects");
+    const row = await ctx.db.get(id);
+    if (row) await ctx.db.delete(id);
+  },
+});
+
+export const clearNotFound = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await adminIdentity(ctx, "Editor", "redirects");
+    const rows = await ctx.db.query("notFound").withIndex("by_last_at").take(300);
+    for (const row of rows) await ctx.db.delete(row._id);
+    await logActivity(ctx, identity.email, "Cleared", "Broken links", `${rows.length} addresses`);
+    return rows.length;
   },
 });
 
@@ -374,7 +576,44 @@ export const GOAL_LABELS: Record<string, string> = {
   download: "Downloads",
 };
 
+/** Keeps one name for every goal, falling back to the built-in name when it is blank. */
+function cleanGoalLabels(rows: { goal: string; label: string }[] | undefined) {
+  const map = new Map((rows ?? []).map((row) => [row.goal, cleanText(row.label, 60)]));
+  return GOALS.map((goal) => ({ goal, label: map.get(goal) || GOAL_LABELS[goal] }));
+}
+
 /** Counts one goal action (no personal data: only the goal, the page and the day). */
+/** Saves a visitor's cookie choice on the public site. No personal details are kept. */
+export const recordCookieConsent = mutation({
+  args: { analytics: v.boolean(), chat: v.boolean(), sourcePath: v.optional(v.string()) },
+  handler: async (ctx, { analytics, chat, sourcePath }) => {
+    const now = Date.now();
+    const recent = await ctx.db.query("cookieConsents").withIndex("by_created_at", (q) => q.gte("createdAt", now - 60_000)).take(31);
+    if (recent.length > 30) return;
+    await ctx.db.insert("cookieConsents", {
+      analytics,
+      chat,
+      sourcePath: cleanText(sourcePath, 300) || undefined,
+      createdAt: now,
+    });
+  },
+});
+
+/** Recent cookie choices, shown to Owners under Data & privacy. */
+export const cookieConsentSummary = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx, "Owner");
+    const recent = await ctx.db.query("cookieConsents").withIndex("by_created_at").order("desc").take(200);
+    return {
+      shown: recent.length,
+      analytics: recent.filter((row) => row.analytics).length,
+      chat: recent.filter((row) => row.chat).length,
+      recent: recent.slice(0, 20),
+    };
+  },
+});
+
 export const trackGoal = mutation({
   args: { goal: v.string(), path: v.string(), agent: v.optional(v.string()) },
   handler: async (ctx, { goal, path, agent }) => {
@@ -398,6 +637,8 @@ export const analyticsSummary = query({
   args: { days: v.number() },
   handler: async (ctx, { days }) => {
     await adminIdentity(ctx);
+    const goalLabelSettings = (await getCmsSettings(ctx)).goalLabels;
+    const customGoalLabels = new Map(goalLabelSettings.map((row) => [row.goal, row.label]));
     const span = Math.min(365, Math.max(7, Math.round(days)));
     const now = Date.now();
     const dayKeys = Array.from({ length: span }, (_, index) => nairobiDay(now - (span - 1 - index) * DAY_MS));
@@ -449,8 +690,14 @@ export const analyticsSummary = query({
       enquirySources: top(enquirySources),
       enquiryPages: top(enquiryPages),
       landingPages: top(landingPages),
-      goals: GOALS.map((goal) => ({ goal, label: GOAL_LABELS[goal], count: goalTotals.get(goal) ?? 0 })),
+      goals: GOALS.map((goal) => ({ goal, label: customGoalLabels.get(goal) || GOAL_LABELS[goal], count: goalTotals.get(goal) ?? 0 })),
       goalPages: top(goalPages),
+      funnel: [
+        { label: "Page views", count: totalViews },
+        { label: "Registration clicks", count: goalTotals.get("register") ?? 0 },
+        { label: "Registrations", count: registrations.length },
+        { label: "Enquiries", count: enquiries.length },
+      ],
     };
   },
 });
@@ -749,6 +996,8 @@ export const erasePersonalData = mutation({
   },
 });
 
+const monthMs = (months: number) => months * 30 * DAY_MS;
+
 export const applyRetention = internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -756,7 +1005,7 @@ export const applyRetention = internalMutation({
     const now = Date.now();
     let removed = 0;
     if (settings.enquiryRetentionMonths > 0) {
-      const cutoff = now - settings.enquiryRetentionMonths * 30 * DAY_MS;
+      const cutoff = now - monthMs(settings.enquiryRetentionMonths);
       const old = await ctx.db.query("enquiries").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(200);
       for (const enquiry of old) {
         if ((enquiry.lastActivityAt ?? enquiry.createdAt) >= cutoff) continue;
@@ -768,7 +1017,7 @@ export const applyRetention = internalMutation({
       }
     }
     if (settings.registrationRetentionMonths > 0) {
-      const cutoff = now - settings.registrationRetentionMonths * 30 * DAY_MS;
+      const cutoff = now - monthMs(settings.registrationRetentionMonths);
       const old = await ctx.db.query("registrations").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500);
       for (const registration of old) {
         const event = await ctx.db.get(registration.eventId);
@@ -779,11 +1028,81 @@ export const applyRetention = internalMutation({
         removed += 1;
       }
     }
+    if (settings.subscriberRetentionMonths > 0) {
+      const cutoff = now - monthMs(settings.subscriberRetentionMonths);
+      const old = await ctx.db.query("subscribers").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500);
+      for (const subscriber of old) {
+        if (subscriber.status === "Subscribed") continue;
+        if (subscriber.updatedAt >= cutoff) continue;
+        await ctx.db.delete(subscriber._id);
+        removed += 1;
+      }
+    }
+    if (settings.emailLogRetentionMonths > 0) {
+      const cutoff = now - monthMs(settings.emailLogRetentionMonths);
+      for (const row of await ctx.db.query("emailLog").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500)) await ctx.db.delete(row._id);
+      for (const row of await ctx.db.query("messageLog").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500)) await ctx.db.delete(row._id);
+    }
+    if (settings.cookieConsentRetentionMonths > 0) {
+      const cutoff = now - monthMs(settings.cookieConsentRetentionMonths);
+      for (const row of await ctx.db.query("cookieConsents").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500)) await ctx.db.delete(row._id);
+    }
     if (removed) await logActivity(ctx, "Retention rule", "Deleted", "Personal data", `${removed} old records`, "Automatic retention");
-    // Keep a year of daily analytics.
-    const oldestDay = nairobiDay(now - 400 * DAY_MS);
+    // Keep the chosen number of months of anonymous daily analytics.
+    const oldestDay = nairobiDay(now - Math.max(1, settings.analyticsRetentionMonths) * 30 * DAY_MS);
     for (const row of await ctx.db.query("pageViews").withIndex("by_day", (q) => q.lt("day", oldestDay)).take(500)) await ctx.db.delete(row._id);
     for (const row of await ctx.db.query("trafficSources").withIndex("by_day", (q) => q.lt("day", oldestDay)).take(500)) await ctx.db.delete(row._id);
+  },
+});
+
+/** What each retention rule would remove tonight, shown in Data & privacy. */
+export const retentionSummary = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx, "Owner");
+    const settings = await getCmsSettings(ctx);
+    const now = Date.now();
+    const monthsAgo = (months: number) => now - monthMs(months);
+    const capped = (count: number, limit: number): string => (count >= limit ? `${limit}+` : String(count));
+    const rules: { key: string; label: string; months: number; candidates: string; note: string }[] = [];
+
+    if (settings.enquiryRetentionMonths > 0) {
+      const cutoff = monthsAgo(settings.enquiryRetentionMonths);
+      const rows = await ctx.db.query("enquiries").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500);
+      const due = rows.filter((row) => (row.lastActivityAt ?? row.createdAt) < cutoff).length;
+      rules.push({ key: "enquiries", label: "Enquiries", months: settings.enquiryRetentionMonths, candidates: capped(due, 500), note: "after the last activity" });
+    } else rules.push({ key: "enquiries", label: "Enquiries", months: 0, candidates: "Kept", note: "until deleted by hand" });
+
+    if (settings.registrationRetentionMonths > 0) {
+      const cutoff = monthsAgo(settings.registrationRetentionMonths);
+      const rows = await ctx.db.query("registrations").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500);
+      rules.push({ key: "registrations", label: "Event registrations", months: settings.registrationRetentionMonths, candidates: capped(rows.length, 500), note: "after the event ends" });
+    } else rules.push({ key: "registrations", label: "Event registrations", months: 0, candidates: "Kept", note: "until deleted by hand" });
+
+    if (settings.subscriberRetentionMonths > 0) {
+      const cutoff = monthsAgo(settings.subscriberRetentionMonths);
+      const rows = await ctx.db.query("subscribers").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500);
+      const due = rows.filter((row) => row.status !== "Subscribed" && row.updatedAt < cutoff).length;
+      rules.push({ key: "subscribers", label: "Unsubscribed or unconfirmed subscribers", months: settings.subscriberRetentionMonths, candidates: capped(due, 500), note: "after they left or last changed" });
+    } else rules.push({ key: "subscribers", label: "Unsubscribed or unconfirmed subscribers", months: 0, candidates: "Kept", note: "until deleted by hand" });
+
+    if (settings.emailLogRetentionMonths > 0) {
+      const cutoff = monthsAgo(settings.emailLogRetentionMonths);
+      const mails = (await ctx.db.query("emailLog").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500)).length;
+      const texts = (await ctx.db.query("messageLog").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500)).length;
+      rules.push({ key: "logs", label: "Email and message delivery logs", months: settings.emailLogRetentionMonths, candidates: capped(mails + texts, 1000), note: "older log rows" });
+    } else rules.push({ key: "logs", label: "Email and message delivery logs", months: 0, candidates: "Kept", note: "until deleted by hand" });
+
+    if (settings.cookieConsentRetentionMonths > 0) {
+      const cutoff = monthsAgo(settings.cookieConsentRetentionMonths);
+      const rows = await ctx.db.query("cookieConsents").withIndex("by_created_at", (q) => q.lt("createdAt", cutoff)).take(500);
+      rules.push({ key: "cookies", label: "Cookie choices", months: settings.cookieConsentRetentionMonths, candidates: capped(rows.length, 500), note: "anonymous, no names" });
+    } else rules.push({ key: "cookies", label: "Cookie choices", months: 0, candidates: "Kept", note: "until deleted by hand" });
+
+    rules.push({ key: "analytics", label: "Daily visit counts and goal counts", months: settings.analyticsRetentionMonths, candidates: "Automatic", note: "older days drop off nightly" });
+    rules.push({ key: "bin", label: "Deleted content in the Bin", months: 0, candidates: "Automatic", note: "removed after 30 days" });
+    rules.push({ key: "consent", label: "Enquiry and registration consent records", months: 0, candidates: "With the record", note: "kept while the enquiry or registration is kept" });
+    return { rules, runsAt: "Every night at 02:30 Nairobi time" };
   },
 });
 

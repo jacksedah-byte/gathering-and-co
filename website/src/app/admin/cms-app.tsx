@@ -21,13 +21,17 @@ import {
 import { CollectionPanel } from "./collection-panel";
 import { OverviewPanel } from "./overview-panel";
 import { EnquiriesPanel } from "./enquiries-panel";
+import PeoplePanel from "./people-panel";
 import { ApplicationsPanel } from "./applications-panel";
 import { RegistrationsPanel } from "./registrations-panel";
 import { NewsletterPanel } from "./newsletter-panel";
 import { FormsPanel } from "./forms-panel";
 import { AnalyticsPanel } from "./analytics-panel";
 import { RedirectsPanel, BinPanel, ActivityPanel, PrivacyPanel } from "./admin-panels";
+import HealthPanel from "./health-panel";
+import SitemapPanel from "./sitemap-panel";
 import ConnectionsPanel from "./connections-panel";
+import { readStaffChoice, writeStaffChoice } from "../staff-visit";
 import { SettingsArea } from "./workspace-settings-panel";
 import MediaPanel from "./media-panel";
 import AccessPanel from "./access-panel";
@@ -54,10 +58,21 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
   const [navOpen, setNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [excludeVisits, setExcludeVisits] = useState(true);
   const dirtyRef = useRef(false);
   const role = viewer.role ?? "Viewer";
   const isOwner = role === "Owner";
   const sections = viewer.sections ?? null;
+
+  // Staff visits are not counted in the analytics. The account menu can switch this off.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const choice = readStaffChoice();
+      if (choice === null) writeStaffChoice("exclude");
+      setExcludeVisits(choice !== "count");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setLocation(readLocation()));
@@ -200,6 +215,7 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
                 <div className="cms-menu-who"><b>{userName}</b><small>{viewer.email}</small><small>{role} access</small></div>
                 <a role="menuitem" href="/" target="_blank" rel="noopener noreferrer">View website</a>
                 <button role="menuitem" type="button" onClick={() => void go("access", null)}>Team & access</button>
+                <label className="cms-menu-check"><input type="checkbox" checked={excludeVisits} onChange={(event) => { const next = event.target.checked; setExcludeVisits(next); writeStaffChoice(next ? "exclude" : "count"); }} />Don&apos;t count my visits</label>
                 <button role="menuitem" type="button" onClick={() => void signOut()}>Sign out</button>
               </div>}
             </div>
@@ -210,7 +226,7 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
           <footer className="cms-footer"><span>The Gathering & Co. · Content workspace</span><span>Changes are saved securely and logged in Activity.</span></footer>
         </main>
       </div>
-      {paletteOpen && <JumpMenu onClose={() => setPaletteOpen(false)} onGo={(id) => { setPaletteOpen(false); void go(id, null); }} isOwner={isOwner} />}
+      {paletteOpen && <JumpMenu onClose={() => setPaletteOpen(false)} onGo={(id, itemId) => { setPaletteOpen(false); void go(id, itemId ?? null); }} isOwner={isOwner} />}
     </div>
   </CmsContext.Provider>;
 }
@@ -229,6 +245,7 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "partners": return <PartnersPanel />;
     case "media": return <MediaPanel />;
     case "enquiries": return <EnquiriesPanel />;
+    case "people": return <PeoplePanel />;
     case "applications": return <ApplicationsPanel />;
     case "subscribers": return <SubscribersPanel />;
     case "newsletter": return <NewsletterPanel />;
@@ -236,6 +253,8 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "analytics": return <AnalyticsPanel />;
     case "settings": return <SettingsArea />;
     case "redirects": return <RedirectsPanel />;
+    case "sitemap": return <SitemapPanel />;
+    case "health": return <HealthPanel />;
     case "access": return <AccessPanel viewerEmail={viewer.email} viewerRole={role} />;
     case "privacy": return <PrivacyPanel />;
     case "connections": return <ConnectionsPanel />;
@@ -245,28 +264,51 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
   }
 }
 
-function JumpMenu({ onClose, onGo, isOwner }: { onClose: () => void; onGo: (id: SectionId) => void; isOwner: boolean }) {
+type ContentHit = { kind: string; title: string; subtitle: string; section: string; itemId: string | null };
+
+function JumpMenu({ onClose, onGo, isOwner }: { onClose: () => void; onGo: (id: SectionId, itemId?: string | null) => void; isOwner: boolean }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const items = ALL_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && item.label.toLowerCase().includes(query.trim().toLowerCase()));
+  const trimmed = query.trim();
+  const content = useQuery(api.content.adminSearch, trimmed.length >= 2 ? { query: trimmed } : "skip") as ContentHit[] | undefined;
+  const items = ALL_ITEMS.filter((item) => (!item.ownerOnly || isOwner) && item.label.toLowerCase().includes(trimmed.toLowerCase()));
+  const hits = (content ?? []).filter((hit) => isSectionId(hit.section) && (!ALL_ITEMS.find((item) => item.id === hit.section)?.ownerOnly || isOwner));
+  const total = items.length + hits.length;
+  const choose = (position: number) => {
+    if (position < items.length) onGo(items[position].id);
+    else {
+      const hit = hits[position - items.length];
+      if (hit && isSectionId(hit.section)) onGo(hit.section, hit.itemId);
+    }
+  };
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
-  return <dialog ref={dialogRef} className="cms-dialog cms-jump-dialog" aria-label="Jump to a section" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialogRef.current) onClose(); }}>
-    <div className="cms-search"><span aria-hidden="true">⌕</span><input autoFocus value={query} placeholder="Go to…" aria-label="Section name" onChange={(event) => { setQuery(event.target.value); setIndex(0); }} onKeyDown={(event) => {
-      if (event.key === "ArrowDown") { event.preventDefault(); setIndex((value) => Math.min(items.length - 1, value + 1)); }
+  return <dialog ref={dialogRef} className="cms-dialog cms-jump-dialog" aria-label="Search the CMS" onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialogRef.current) onClose(); }}>
+    <div className="cms-search"><span aria-hidden="true">⌕</span><input autoFocus value={query} placeholder="Search sections, events, pages, media and people…" aria-label="Search the CMS" onChange={(event) => { setQuery(event.target.value); setIndex(0); }} onKeyDown={(event) => {
+      if (event.key === "ArrowDown") { event.preventDefault(); setIndex((value) => Math.min(total - 1, value + 1)); }
       if (event.key === "ArrowUp") { event.preventDefault(); setIndex((value) => Math.max(0, value - 1)); }
-      if (event.key === "Enter" && items[index]) onGo(items[index].id);
+      if (event.key === "Enter" && total > 0) { event.preventDefault(); choose(Math.min(index, total - 1)); }
     }} /></div>
-    <ul className="cms-jump-list" role="listbox" aria-label="Sections">
+    <ul className="cms-jump-list" role="listbox" aria-label="Results">
       {items.map((item, itemIndex) => <li key={item.id} role="option" aria-selected={itemIndex === index}>
-        <button type="button" className={itemIndex === index ? "cms-jump-active" : ""} onMouseEnter={() => setIndex(itemIndex)} onClick={() => onGo(item.id)}>
+        <button type="button" className={itemIndex === index ? "cms-jump-active" : ""} onMouseEnter={() => setIndex(itemIndex)} onClick={() => choose(itemIndex)}>
           <span aria-hidden="true">{item.icon}</span>{item.label}<small>{NAV.find((group) => group.items.includes(item))?.label ?? ""}</small>
         </button>
       </li>)}
-      {!items.length && <li className="cms-quiet">No matching section.</li>}
+      {hits.map((hit, hitIndex) => {
+        const position = items.length + hitIndex;
+        return <li key={`${hit.kind}-${hit.itemId ?? hit.title}-${hitIndex}`} role="option" aria-selected={position === index}>
+          <button type="button" className={position === index ? "cms-jump-active" : ""} onMouseEnter={() => setIndex(position)} onClick={() => choose(position)}>
+            <span aria-hidden="true">↗</span>{hit.title}<small>{hit.subtitle}</small>
+          </button>
+        </li>;
+      })}
+      {trimmed.length >= 2 && content === undefined && <li className="cms-quiet">Searching…</li>}
+      {total === 0 && trimmed.length >= 2 && content !== undefined && <li className="cms-quiet">Nothing matches “{trimmed}”.</li>}
+      {!items.length && hits.length === 0 && trimmed.length < 2 && <li className="cms-quiet">No matching section. Type two or more letters to search content.</li>}
     </ul>
   </dialog>;
 }

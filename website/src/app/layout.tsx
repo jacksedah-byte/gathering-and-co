@@ -3,7 +3,9 @@ import { Suspense, type ReactNode } from "react";
 import CmsDesignProvider from "./cms-design-provider";
 import CmsRuntimeProvider from "./cms-runtime-provider";
 import AnalyticsTracker from "./analytics-tracker";
+import ErrorWatch from "./error-watch";
 import CookieNotice from "./cookie-notice";
+import ChatwootWidget from "./chatwoot-widget";
 import { JsonLd } from "./cms-render";
 import { contactEmails, getDesignBundle, getSiteConfig } from "./cms-data";
 import { CmsSeedProvider } from "./cms-seed";
@@ -134,7 +136,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <AnalyticsTracker />
           </Suspense>
+          <ErrorWatch />
           <CookieNotice />
+          <ChatwootWidget />
         </CmsRuntimeProvider>
       </body>
     </html>

@@ -1,9 +1,9 @@
 import HomeExperience, { type HomeBlock, type HomeData } from "./home-experience";
 import { getCollection, getPageBundle, mediaUrl, pageMetadata, str, strings } from "./cms-data";
 import { CmsSeedProvider } from "./cms-seed";
-import { eventDateParts, formatEventWhen, initials } from "./cms-render";
+import { initials } from "./cms-render";
 import { cachedNow } from "./cms-data";
-import { eventState } from "./entry-views";
+import { upcomingEventItems } from "./event-cards";
 import { getSections, section, type Section } from "./site-sections";
 
 export function generateMetadata() {
@@ -44,22 +44,8 @@ export default async function HomePage() {
   ]);
   const home = await getPageBundle("home");
   const now = await cachedNow();
-  const upcoming = events.items
-    .filter((event) => eventState(event.data, now) === "Upcoming")
-    .sort((a, b) => Number(a.data.startsAt ?? 0) - Number(b.data.startsAt ?? 0))
-    .slice(0, 3)
-    .map((event) => {
-      const parts = eventDateParts(event.data.startsAt);
-      return {
-        slug: event.slug,
-        title: event.title,
-        day: String(parts.day ?? ""),
-        month: [parts.month, parts.year].filter(Boolean).join(" "),
-        when: formatEventWhen(event.data.startsAt, event.data.endsAt),
-        where: [str(event.data.venue), str(event.data.city)].filter(Boolean).join(", ") || str(event.data.format),
-        register: str(event.data.registration) !== "None",
-      };
-    });
+  const featuredEvents = events.items.filter((item) => item.data.featuredOnHome === true);
+  const upcoming = upcomingEventItems({ ...events, items: featuredEvents.length ? featuredEvents : events.items }, now);
   const featuredFaqs = faqs.items.filter((item) => item.data.showOnHomepage === true);
   const data: HomeData = {
     services: services.items.map((item) => ({
@@ -70,7 +56,7 @@ export default async function HomePage() {
       href: `/what-we-do/${item.slug}`,
       photo: mediaUrl(services.media, item.data.image) ?? SERVICE_PHOTOS[item.slug] ?? FALLBACK_PHOTO,
     })),
-    projects: experiences.items.map((item) => {
+    projects: (experiences.items.some((item) => item.data.featuredOnHome === true) ? experiences.items.filter((item) => item.data.featuredOnHome === true) : experiences.items).map((item) => {
       const outcomes = strings(item.data.verifiedOutcomes).slice(0, 3);
       const detail = outcomes.length ? outcomes.join(" · ") : [str(item.data.place), str(item.data.date)].filter(Boolean).join(" · ");
       const cover = typeof item.data.coverImage === "string" ? experiences.media[item.data.coverImage] : undefined;
@@ -105,6 +91,7 @@ export default async function HomePage() {
       platforms: block(section(sections, "home-platforms")),
       insights: block(section(sections, "home-insights")),
       faqs: block(section(sections, "home-faqs")),
+      upcoming: block(section(sections, "home-upcoming")),
     },
     upcoming,
   };

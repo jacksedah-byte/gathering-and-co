@@ -212,6 +212,8 @@ export const siteExtras = v.object({
   floatingContact: v.optional(v.union(v.literal("off"), v.literal("whatsapp"), v.literal("booking"), v.literal("both"))),
   searchConsoleCode: v.optional(v.string()),
   structuredData: v.optional(v.boolean()),
+  /** Shows the Search link in the header and mobile menu. On unless switched off. */
+  searchEnabled: v.optional(v.boolean()),
 });
 
 export const footerColumn = v.object({
@@ -228,6 +230,7 @@ export default defineSchema({
     addedBy: v.string(),
     createdAt: v.number(),
     lastSeenAt: v.optional(v.number()),
+    inviteExpiresAt: v.optional(v.number()),
     /** CMS areas this member may change. Empty or missing means every area. */
     sections: v.optional(v.array(v.string())),
   }).index("by_email", ["email"]),
@@ -304,6 +307,16 @@ export default defineSchema({
     requireApproval: v.boolean(),
     enquiryRetentionMonths: v.number(),
     registrationRetentionMonths: v.number(),
+    /** How long to keep unsubscribed or unconfirmed subscribers. 0 means never remove. */
+    subscriberRetentionMonths: v.optional(v.number()),
+    /** How long to keep the email and message delivery logs. */
+    emailLogRetentionMonths: v.optional(v.number()),
+    /** How long to keep anonymous cookie choices. */
+    cookieConsentRetentionMonths: v.optional(v.number()),
+    /** How long to keep anonymous daily visit counts. */
+    analyticsRetentionMonths: v.optional(v.number()),
+    /** Names the team gives to the goals counted on the website. */
+    goalLabels: v.optional(v.array(v.object({ goal: v.string(), label: v.string() }))),
     analyticsEnabled: v.boolean(),
     cookieNoticeEnabled: v.boolean(),
     cookieNoticeText: v.string(),
@@ -335,6 +348,10 @@ export default defineSchema({
     successMessage: v.string(),
     consentText: v.string(),
     fields: v.array(formField),
+    /** Sends a reply to the person who wrote, using the subject and body below. */
+    autoReplyEnabled: v.optional(v.boolean()),
+    autoReplySubject: v.optional(v.string()),
+    autoReplyBody: v.optional(v.string()),
     updatedAt: v.number(),
     updatedBy: v.string(),
   }).index("by_key", ["key"]),
@@ -366,7 +383,14 @@ export default defineSchema({
     ticket: v.optional(v.string()),
     ticketPrice: v.optional(v.string()),
     paymentStatus: v.optional(v.union(v.literal("Free"), v.literal("Unpaid"), v.literal("Paid"))),
+    /** The latest online payment reference for this ticket (Paystack). */
+    paymentRef: v.optional(v.string()),
+    paidAt: v.optional(v.number()),
     checkedInAt: v.optional(v.number()),
+    /** When the event reminder email went to this guest. */
+    reminderSentAt: v.optional(v.number()),
+    /** When an SMS or WhatsApp reminder went to this guest. */
+    smsReminderSentAt: v.optional(v.number()),
     consentAt: v.number(),
     consentText: v.string(),
     createdAt: v.number(),
@@ -376,12 +400,30 @@ export default defineSchema({
     .index("by_event_email", ["eventId", "email"])
     .index("by_email", ["email"])
     .index("by_code", ["code"])
+    .index("by_payment_ref", ["paymentRef"])
     .index("by_created_at", ["createdAt"]),
+
+  /** Live event numbers sent from GatherOS, keyed by the event's GatherOS code. */
+  eventLive: defineTable({
+    code: v.string(),
+    title: v.optional(v.string()),
+    startsAt: v.optional(v.number()),
+    capacity: v.optional(v.number()),
+    confirmed: v.number(),
+    waitlisted: v.number(),
+    checkedIn: v.number(),
+    ticketsSold: v.number(),
+    registrationOpen: v.optional(v.boolean()),
+    updatedAt: v.number(),
+  }).index("by_code", ["code"]),
 
   campaigns: defineTable({
     subject: v.string(),
     preheader: v.optional(v.string()),
     body: v.string(),
+    /** Who receives it: empty for all subscribers, or the sign-up source to match. */
+    audience: v.optional(v.string()),
+    scheduledAt: v.optional(v.number()),
     status: v.union(v.literal("Draft"), v.literal("Sending"), v.literal("Sent"), v.literal("Failed")),
     recipients: v.optional(v.number()),
     sentCount: v.optional(v.number()),
@@ -517,16 +559,38 @@ export default defineSchema({
   subscribers: defineTable({
     email: v.string(),
     source: v.string(),
-    status: v.union(v.literal("Subscribed"), v.literal("Unsubscribed")),
+    /** Pending = waiting for the person to click the link in the confirmation email. */
+    status: v.union(v.literal("Pending"), v.literal("Subscribed"), v.literal("Unsubscribed")),
     createdAt: v.number(),
     updatedAt: v.number(),
     consentAt: v.optional(v.number()),
     consentText: v.optional(v.string()),
     unsubscribeToken: v.optional(v.string()),
+    confirmToken: v.optional(v.string()),
+    confirmedAt: v.optional(v.number()),
   })
     .index("by_email", ["email"])
     .index("by_created_at", ["createdAt"])
-    .index("by_unsubscribe_token", ["unsubscribeToken"]),
+    .index("by_unsubscribe_token", ["unsubscribeToken"])
+    .index("by_confirm_token", ["confirmToken"]),
+
+  /** Every email the site tries to send, so the team can see what arrived and what failed. */
+  emailLog: defineTable({
+    to: v.string(),
+    subject: v.string(),
+    kind: v.string(),
+    status: v.union(v.literal("sent"), v.literal("failed")),
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created_at", ["createdAt"]),
+
+  /** Cookie choices made by visitors on the public website. No personal details are kept. */
+  cookieConsents: defineTable({
+    analytics: v.boolean(),
+    chat: v.boolean(),
+    sourcePath: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created_at", ["createdAt"]),
   cmsRecords: defineTable({
     recordId: v.string(),
     slug: v.optional(v.string()),
@@ -581,6 +645,10 @@ export default defineSchema({
     /** Applications only: where the application is in the review, and the reviewers' score out of 5. */
     reviewStage: v.optional(applicationStage),
     rating: v.optional(v.number()),
+    /** Applications only: the interview time, joining link and notes sent to the applicant. */
+    interviewAt: v.optional(v.number()),
+    interviewLink: v.optional(v.string()),
+    interviewNotes: v.optional(v.string()),
     sourcePath: v.optional(v.string()),
     /** The first page this visitor opened in the visit that led to the enquiry. */
     landingPath: v.optional(v.string()),
@@ -630,4 +698,83 @@ export default defineSchema({
     status: v.union(v.literal("done"), v.literal("failed")),
     error: v.optional(v.string()),
   }).index("by_msg", ["msgId"]),
+
+  /** Deliveries, opens, clicks, bounces, complaints and unsubscribes for each newsletter. */
+  campaignEvents: defineTable({
+    campaignId: v.id("campaigns"),
+    email: v.string(),
+    type: v.union(v.literal("delivered"), v.literal("opened"), v.literal("clicked"), v.literal("bounced"), v.literal("complained"), v.literal("unsubscribed")),
+    url: v.optional(v.string()),
+    detail: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index("by_campaign", ["campaignId", "at"])
+    .index("by_campaign_email", ["campaignId", "email"])
+    .index("by_type", ["type", "at"]),
+
+  /** Website addresses visitors asked for that do not exist. Used to suggest redirects. */
+  notFound: defineTable({
+    path: v.string(),
+    hits: v.number(),
+    firstAt: v.number(),
+    lastAt: v.number(),
+  })
+    .index("by_path", ["path"])
+    .index("by_last_at", ["lastAt"]),
+
+  /** Problems reported by the public website, grouped by page and message. */
+  errorLog: defineTable({
+    path: v.string(),
+    message: v.string(),
+    stack: v.optional(v.string()),
+    source: v.string(),
+    digest: v.optional(v.string()),
+    userAgent: v.optional(v.string()),
+    count: v.number(),
+    firstAt: v.number(),
+    lastAt: v.number(),
+    status: v.union(v.literal("New"), v.literal("Solved")),
+    resolvedBy: v.optional(v.string()),
+    resolvedAt: v.optional(v.number()),
+  }).index("by_last_at", ["lastAt"]),
+
+  /** Results of the regular check that the website is up. */
+  uptimeChecks: defineTable({
+    at: v.number(),
+    ok: v.boolean(),
+    status: v.optional(v.number()),
+    ms: v.number(),
+    error: v.optional(v.string()),
+  }).index("by_at", ["at"]),
+  uptimeState: defineTable({
+    key: v.literal("main"),
+    up: v.boolean(),
+    since: v.number(),
+    lastStatus: v.optional(v.number()),
+    lastMs: v.number(),
+    lastCheckedAt: v.number(),
+    lastAlertAt: v.optional(v.number()),
+  }).index("by_key", ["key"]),
+
+  /** Text messages and WhatsApp reminders sent through the message service. */
+  messageLog: defineTable({
+    to: v.string(),
+    channel: v.union(v.literal("sms"), v.literal("whatsapp")),
+    kind: v.string(),
+    body: v.string(),
+    status: v.union(v.literal("sent"), v.literal("failed")),
+    error: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_created_at", ["createdAt"]),
+
+  /** Result of the latest live sitemap check. */
+  sitemapStatus: defineTable({
+    key: v.literal("main"),
+    checkedAt: v.number(),
+    ok: v.boolean(),
+    status: v.optional(v.number()),
+    urlCount: v.optional(v.number()),
+    ms: v.number(),
+    error: v.optional(v.string()),
+  }).index("by_key", ["key"]),
 });

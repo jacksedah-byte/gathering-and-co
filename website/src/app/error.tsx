@@ -5,10 +5,12 @@ import { Md } from "./cms-render";
 import Link from "next/link";
 import { useEffect } from "react";
 import PageFrame from "./page-frame-client";
+import { reportClientError } from "./error-reporter";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     console.error(error);
+    reportClientError({ message: error.message, stack: error.stack, digest: error.digest, source: "page" });
   }, [error]);
 
   return <PageFrame pageKey="error" section="Something went wrong" variant="paper" hideVisuals title={<>Something went<br /><em>wrong on our side.</em></>} description="This page didn't load properly. Please try again in a moment. If it keeps happening, let us know.">

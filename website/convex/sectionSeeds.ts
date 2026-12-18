@@ -710,6 +710,19 @@ export const SECTION_SEEDS = [
       "intro": "Still have a question? [Start a conversation](/contact)."
     }
   },
+  {
+    "slug": "home-upcoming",
+    "title": "Homepage: upcoming events",
+    "addedLater": true,
+    "data": {
+      "location": "Homepage, upcoming events section (shown when events are published)",
+      "eyebrow": "Coming up",
+      "heading": "Join us at our",
+      "headingAccent": "next gatherings.",
+      "buttonLabel": "All events",
+      "buttonUrl": "/events"
+    }
+  },
   { "slug": "home-promise", "title": "Homepage: why organisations work with us", "addedLater": true, "data": HOME_PROMISE },
   { "slug": "founder-story", "title": "Our Team: a note from our founder", "addedLater": true, "data": FOUNDER_STORY }
 ];

@@ -42,6 +42,9 @@ export const saveForm = mutation({
     successMessage: v.string(),
     consentText: v.string(),
     fields: v.array(formField),
+    autoReplyEnabled: v.optional(v.boolean()),
+    autoReplySubject: v.optional(v.string()),
+    autoReplyBody: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const identity = await adminIdentity(ctx, "Editor", "forms");
@@ -82,6 +85,9 @@ export const saveForm = mutation({
       successMessage: cleanText(args.successMessage, 400) || DEFAULT_FORMS[args.key].successMessage,
       consentText: cleanText(args.consentText, 400) || DEFAULT_FORMS[args.key].consentText,
       fields,
+      autoReplyEnabled: args.autoReplyEnabled || undefined,
+      autoReplySubject: cleanText(args.autoReplySubject, 160) || undefined,
+      autoReplyBody: cleanText(args.autoReplyBody, 4000) || undefined,
       updatedAt: Date.now(),
       updatedBy: identity.email,
     };

@@ -26,6 +26,7 @@ export type SectionId =
   | "partners"
   | "media"
   | "enquiries"
+  | "people"
   | "applications"
   | "subscribers"
   | "newsletter"
@@ -34,6 +35,8 @@ export type SectionId =
   | "design"
   | "settings"
   | "redirects"
+  | "sitemap"
+  | "health"
   | "access"
   | "privacy"
   | "connections"
@@ -92,6 +95,7 @@ export const NAV: NavGroup[] = [
     label: "Audience",
     items: [
       { id: "enquiries", label: "Enquiries", icon: "↘", area: "enquiries" },
+      { id: "people", label: "People", icon: "♟" },
       { id: "subscribers", label: "Subscribers", icon: "✉", area: "newsletter" },
       { id: "newsletter", label: "Newsletter", icon: "✈", area: "newsletter" },
       { id: "forms", label: "Forms", icon: "☰", area: "forms" },
@@ -104,6 +108,8 @@ export const NAV: NavGroup[] = [
       { id: "design", label: "Design & identity", icon: "◉", area: "design" },
       { id: "settings", label: "Settings", icon: "⚙", area: "settings" },
       { id: "redirects", label: "Redirects", icon: "↪", area: "redirects" },
+      { id: "sitemap", label: "Sitemap", icon: "⌘", area: "pages" },
+      { id: "health", label: "Site health", icon: "♥" },
       { id: "access", label: "Team & access", icon: "⚿" },
       { id: "privacy", label: "Data & privacy", icon: "⛨", ownerOnly: true },
       { id: "connections", label: "Connections", icon: "⇄", ownerOnly: true },

@@ -16,6 +16,7 @@ import {
   Skeleton,
   StatusPill,
   Tabs,
+  TextArea,
   TextField,
   Toggle,
   dateTime,
@@ -80,6 +81,7 @@ function GuestList({ event }: { event: EventSummary }) {
   const [query, setQuery] = useState("");
   const [doorMode, setDoorMode] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [emailing, setEmailing] = useState(false);
   const editable = canEdit("registrations");
 
   const visible = useMemo(() => (rows ?? [])
@@ -103,6 +105,7 @@ function GuestList({ event }: { event: EventSummary }) {
       actions={<>
         <Button variant="ghost" onClick={() => navigate("events", event.id)}>Edit event</Button>
         <Button variant="ghost" onClick={exportCsv} disabled={!rows?.length}>Export CSV</Button>
+        {editable && <Button variant="ghost" onClick={() => setEmailing(true)} disabled={!rows?.some((row) => row.status === "Confirmed")}>Email guests</Button>}
         {editable && <Button variant="primary" icon="+" onClick={() => setAdding(true)}>Add guest</Button>}
       </>} />
 
@@ -161,7 +164,35 @@ function GuestList({ event }: { event: EventSummary }) {
     <Drawer open={adding} title="Add a guest" onClose={() => setAdding(false)}>
       {adding && <AddGuest eventId={event.id} onDone={() => setAdding(false)} />}
     </Drawer>
+    <Drawer open={emailing} title="Email guests" onClose={() => setEmailing(false)}>
+      {emailing && <EmailGuests eventId={event.id} eventTitle={event.title} onDone={() => setEmailing(false)} />}
+    </Drawer>
   </div>;
+}
+
+function EmailGuests({ eventId, eventTitle, onDone }: { eventId: Id<"entries">; eventTitle: string; onDone: () => void }) {
+  const send = useMutation(api.events.emailRegistrants);
+  const { toast } = useUi();
+  const [subject, setSubject] = useState(`Update about ${eventTitle}`);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return <form className="cms-stack" onSubmit={async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const count = await send({ eventId, subject, message });
+      toast(`Sending to ${count} confirmed ${count === 1 ? "guest" : "guests"}`);
+      onDone();
+    } catch (problem) { setError(errorMessage(problem)); } finally { setBusy(false); }
+  }}>
+    <p className="cms-quiet">Goes to every confirmed guest of this event. Use <code>{"{name}"}</code> for their first name. The same email is logged under Data &amp; privacy → Email delivery.</p>
+    {error && <Notice tone="danger">{error}</Notice>}
+    <TextField label="Subject" required value={subject} onChange={(event) => setSubject(event.target.value)} />
+    <TextArea label="Message" rows={8} required value={message} onChange={(event) => setMessage(event.target.value)} />
+    <div className="cms-inline-actions"><Button type="submit" variant="primary" busy={busy}>Send to confirmed guests</Button><Button variant="ghost" onClick={onDone}>Cancel</Button></div>
+  </form>;
 }
 
 function AddGuest({ eventId, onDone }: { eventId: Id<"entries">; onDone: () => void }) {

@@ -219,10 +219,24 @@ describe("events and registrations", () => {
       title: "The Gathering Summit",
       slug: "",
       status: "Published",
-      data: { startsAt: Date.now() + 7 * 86400000, format: "In person", summary: "A summit.", registration: "On this site", capacity: 1, waitlist: true, ...extra },
+      data: { startsAt: Date.now() + 7 * 86400000, format: "In person", eventType: "In-house", summary: "A summit.", registration: "On this site", capacity: 1, waitlist: true, ...extra },
     });
     return saved.id;
   }
+
+  test("events record a type and host for public listings", async () => {
+    const { t, owner } = setup();
+    const eventId = await publishEvent(owner, { eventType: "Partner", host: "Generation Mental Health" });
+    const list = await t.query(api.content.publicList, { collection: "events" });
+    expect(list.items.find((item) => item.id === eventId)?.data).toMatchObject({ eventType: "Partner", host: "Generation Mental Health" });
+    await expect(owner.mutation(api.content.saveEntry, {
+      collection: "events", title: "Untyped event", slug: "untyped-event", status: "Published",
+      data: { startsAt: Date.now() + 86400000, format: "Online", summary: "A test event.", registration: "None" },
+    })).rejects.toThrow(/Event type/);
+    await owner.mutation(api.content.seedCollection, { collection: "events" });
+    const rows = await owner.query(api.content.listEntries, { collection: "events" });
+    expect(rows.find((row) => row.id === eventId)?.category).toBe("Partner");
+  });
 
   test("ticket types are required and paid tickets start unpaid", async () => {
     const { t, owner } = setup();
@@ -407,6 +421,49 @@ describe("forms, redirects and data requests", () => {
     expect(summary.totalViews).toBe(2);
     expect(summary.topPages).toEqual([{ label: "/events", count: 2 }]);
     expect(summary.topSources).toEqual([{ label: "linkedin.com", count: 1 }]);
+  });
+});
+
+describe("site search", () => {
+  test("finds built-in content before a collection is imported", async () => {
+    const { t } = setup();
+    const result = await t.query(api.content.search, { query: "summit" });
+    expect(result.results.some((item) => item.href === "/platforms/the-gathering-summit")).toBe(true);
+    expect((await t.query(api.content.search, { query: "s" })).results).toEqual([]);
+  });
+
+  test("searches published items and pages, and leaves drafts and hidden pages out", async () => {
+    const { t, owner } = setup();
+    await owner.mutation(api.content.saveEntry, {
+      collection: "faqs",
+      title: "Do you travel outside Nairobi?",
+      slug: "travel",
+      status: "Published",
+      data: { topic: "General", answer: "Yes, across Kenya and beyond." },
+    });
+    await owner.mutation(api.content.saveEntry, {
+      collection: "faqs",
+      title: "Secret draft question",
+      slug: "secret-draft",
+      status: "Draft",
+      data: { topic: "General", answer: "Not published yet." },
+    });
+    await owner.mutation(api.cms.saveRecord, {
+      record: { recordId: "venue-page", slug: "pages/venue-guide", title: "Venue guide", type: "Page", status: "Published", updated: "now", content: { title: "Venue guide", lead: "How to find the venue in Nairobi." } },
+    });
+    await owner.mutation(api.cms.saveRecord, {
+      record: { recordId: "private-page", slug: "pages/private-note", title: "Private note", type: "Page", status: "Published", updated: "now", content: { title: "Private note", lead: "Hidden planning notes.", hideFromSearch: true } },
+    });
+
+    const travel = await t.query(api.content.search, { query: "travel" });
+    expect(travel.results[0]).toEqual(
+      expect.objectContaining({ title: "Do you travel outside Nairobi?", href: "/faqs#general", type: "Question" }),
+    );
+
+    expect((await t.query(api.content.search, { query: "secret" })).results).toEqual([]);
+    const venue = await t.query(api.content.search, { query: "venue" });
+    expect(venue.results.some((item) => item.href === "/pages/venue-guide")).toBe(true);
+    expect((await t.query(api.content.search, { query: "hidden planning" })).results).toEqual([]);
   });
 });
 

@@ -10,7 +10,9 @@ import { api } from "../../../convex/_generated/api";
 import { isConvexConfigured } from "../cms-runtime-provider";
 
 export default function Unsubscribe() {
-  const token = useSearchParams().get("token") ?? "";
+  const params = useSearchParams();
+  const token = params.get("token") ?? "";
+  const campaignId = params.get("c") ?? undefined;
   const unsubscribe = useMutation(api.newsletter.unsubscribe);
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -18,7 +20,7 @@ export default function Unsubscribe() {
   const confirm = async () => {
     setState("busy");
     try {
-      const result = await unsubscribe({ token });
+      const result = await unsubscribe({ token, campaignId });
       setMessage(`${result.email} won't receive any more newsletters.`);
       setState("done");
     } catch (error) {

@@ -275,6 +275,7 @@ The following routes were identified in the production build.
 | `/partnerships` | Partnership information |
 | `/platforms` | Platforms overview |
 | `/platforms/[platform]` | Dynamic platform detail pages |
+| `/search` | Site search across published collections and pages (noindex) |
 | `/start-a-project` | Project enquiry entry point |
 | `/what-we-do` | Services overview |
 | `/what-we-do/[service]` | Dynamic service detail pages |

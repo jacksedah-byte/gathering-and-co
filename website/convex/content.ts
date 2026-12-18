@@ -26,6 +26,15 @@ import {
   scheduleRevalidate,
   type AdminIdentity,
 } from "./lib";
+import {
+  entrySearchDocument,
+  rankSearchResults,
+  searchExcerpt,
+  seedSearchDocuments,
+  SEARCHABLE_COLLECTIONS,
+  toSearchPlainText,
+  type SiteSearchDocument,
+} from "./search";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -387,6 +396,69 @@ export const publicGet = query({
   },
 });
 
+/** Public site search across published collections and published pages. */
+export const search = query({
+  args: { query: v.string() },
+  handler: async (ctx, { query }) => {
+    const trimmed = query.trim().slice(0, 100);
+    if (trimmed.length < 2) return { query: trimmed, results: [] };
+
+    const docs: SiteSearchDocument[] = [];
+    for (const key of SEARCHABLE_COLLECTIONS) {
+      const def = COLLECTIONS[key];
+      const seeded = await isSeeded(ctx, key);
+      if (!seeded) {
+        // Matches the public pages: built-in items show until the collection is imported.
+        docs.push(...seedSearchDocuments(key));
+        continue;
+      }
+      const entries = await ctx.db
+        .query("entries")
+        .withIndex("by_collection_status", (q) => q.eq("collection", key).eq("status", "Published"))
+        .collect();
+      for (const entry of entries.filter(isLive)) {
+        docs.push(entrySearchDocument(key, entry._id, entry.slug, entry.title, entry.data as Record<string, unknown>));
+      }
+      for (const seed of await pendingLateSeeds(ctx, def)) {
+        docs.push(entrySearchDocument(key, `seed:${key}:${seed.slug}`, seed.slug, seed.title, seed.data));
+      }
+    }
+
+    const seen = new Set(docs.map((doc) => doc.href));
+    const skipSlugs = new Set(["thank-you", "search", "signatures"]);
+    for (const record of await ctx.db.query("cmsRecords").collect()) {
+      if (record.status !== "Published" || record.deletedAt || record.content.hideFromSearch) continue;
+      const slug = (record.slug ?? "").replace(/^\/+/, "");
+      if (skipSlugs.has(slug)) continue;
+      const href = !slug || slug === "home" ? "/" : `/${slug}`;
+      if (seen.has(href)) continue;
+      const content = record.content;
+      const text = [
+        record.title,
+        record.summary,
+        content.title,
+        content.lead,
+        content.body,
+        ...(content.heroProofPoints ?? []),
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const title = toSearchPlainText(record.title) || record.title;
+      docs.push({
+        id: `page:${record.recordId}`,
+        title,
+        description: searchExcerpt(content.lead || record.summary || content.body || ""),
+        href,
+        type: "Page",
+        text: `${title} ${text}`.toLowerCase(),
+      });
+      seen.add(href);
+    }
+
+    return { query: trimmed, results: rankSearchResults(trimmed, docs) };
+  },
+});
+
 /** A draft shared through a private preview link. */
 export const previewGet = query({
   args: { token: v.string() },
@@ -441,6 +513,233 @@ export const overview = query({
   },
 });
 
+/** CMS-wide search: entries, pages, media and enquiries that match the words. */
+export const adminSearch = query({
+  args: { query: v.string() },
+  handler: async (ctx, { query: raw }) => {
+    await adminIdentity(ctx);
+    const needle = raw.trim().toLowerCase().slice(0, 80);
+    if (needle.length < 2) return [];
+    const has = (...parts: unknown[]) => parts.some((part) => typeof part === "string" && part.toLowerCase().includes(needle));
+    const results: { kind: string; title: string; subtitle: string; section: string; itemId: string | null }[] = [];
+    const entries = await ctx.db.query("entries").collect();
+    for (const entry of entries) {
+      if (entry.deletedAt || !has(entry.title, entry.slug)) continue;
+      const def = isCollectionKey(entry.collection) ? COLLECTIONS[entry.collection] : null;
+      results.push({ kind: "entry", title: entry.title, subtitle: `${def?.singular ?? entry.collection} · ${entry.status}`, section: entry.collection, itemId: entry._id });
+      if (results.length >= 25) break;
+    }
+    if (results.length < 25) {
+      const pages = await ctx.db.query("cmsRecords").collect();
+      for (const page of pages) {
+        if (page.deletedAt || !has(page.title, page.slug, page.recordId)) continue;
+        results.push({ kind: "page", title: page.title, subtitle: `Page · ${page.status}`, section: "pages", itemId: page.recordId });
+        if (results.length >= 25) break;
+      }
+    }
+    if (results.length < 25) {
+      const media = await ctx.db.query("mediaAssets").withIndex("by_created_at").order("desc").take(1000);
+      for (const asset of media) {
+        if (asset.deletedAt || !has(asset.name, asset.altText, asset.folder)) continue;
+        results.push({ kind: "media", title: asset.name, subtitle: `Media · ${asset.kind}${asset.folder ? ` · ${asset.folder}` : ""}`, section: "media", itemId: null });
+        if (results.length >= 25) break;
+      }
+    }
+    if (results.length < 25) {
+      const enquiries = await ctx.db.query("enquiries").withIndex("by_created_at").order("desc").take(500);
+      for (const row of enquiries) {
+        if (!has(row.name, row.email, row.organisation)) continue;
+        const application = row.kind === "application";
+        results.push({ kind: application ? "application" : "enquiry", title: row.name, subtitle: `${row.email}${row.organisation ? ` · ${row.organisation}` : ""}`, section: application ? "applications" : "enquiries", itemId: row._id });
+        if (results.length >= 25) break;
+      }
+    }
+    return results;
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/* Site checks: links, images, SEO and placeholder text                 */
+/* ------------------------------------------------------------------ */
+
+const STATIC_SITE_PATHS = new Set([
+  "/", "/accessibility", "/capability-statement", "/complaints", "/confirm-subscription", "/contact",
+  "/events", "/events/cancel", "/experiences", "/faqs", "/gallery", "/insights", "/media-kit",
+  "/our-story", "/our-team", "/partnerships", "/platforms", "/press", "/privacy-policy", "/resources",
+  "/rules-of-engagement", "/search", "/signatures", "/sign-in", "/sponsorship-prospectus", "/start-a-project",
+  "/terms-and-conditions", "/thank-you", "/unsubscribe", "/what-we-do", "/work-with-us", "/your-data",
+]);
+
+function collectStrings(value: unknown, out: string[], depth = 0) {
+  if (depth > 10) return;
+  if (typeof value === "string") {
+    out.push(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectStrings(item, out, depth + 1);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const item of Object.values(value)) collectStrings(item, out, depth + 1);
+  }
+}
+
+type ContentIssue = { entryId: string | null; collection: string; where: string; kind: "link" | "image"; value: string; message: string };
+
+/** Finds internal links with no matching page on the site, and image references with no file. */
+async function checkContentIssues(ctx: QueryCtx): Promise<ContentIssue[]> {
+  const entries = (await ctx.db.query("entries").collect()).filter((entry) => !entry.deletedAt);
+  const records = (await ctx.db.query("cmsRecords").collect()).filter((record) => !record.deletedAt);
+  const assets = await ctx.db.query("mediaAssets").collect();
+  const activeMedia = new Set(assets.filter((asset) => !asset.deletedAt).map((asset) => asset.storageId));
+
+  const slugsByBase = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    const def = isCollectionKey(entry.collection) ? COLLECTIONS[entry.collection] : null;
+    if (!def?.routeBase) continue;
+    const set = slugsByBase.get(def.routeBase) ?? new Set<string>();
+    set.add(entry.slug);
+    slugsByBase.set(def.routeBase, set);
+  }
+  const pagePaths = new Set<string>(["/"]);
+  for (const record of records) {
+    const slug = (record.slug ?? "").replace(/^\/+/, "").replace(/\/+$/, "");
+    pagePaths.add(!slug || slug === "home" ? "/" : `/${slug}`);
+  }
+  const isValidLink = (raw: string) => {
+    const path = raw.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+    if (STATIC_SITE_PATHS.has(path) || pagePaths.has(path)) return true;
+    for (const [base, slugs] of slugsByBase) {
+      if (path.startsWith(`${base}/`)) {
+        const slug = path.slice(base.length + 1);
+        if (!slug.includes("/") && slugs.has(slug)) return true;
+      }
+    }
+    return false;
+  };
+
+  const issues: ContentIssue[] = [];
+  const seen = new Set<string>();
+  const scan = (value: unknown, entryId: string | null, collection: string, where: string) => {
+    const strings: string[] = [];
+    collectStrings(value, strings);
+    for (const text of strings) {
+      const trimmed: string = text.trim();
+      const isMedia = isMediaReference(trimmed);
+      if (isMedia) {
+        const storageId = trimmed.slice(MEDIA_PREFIX.length);
+        if (!activeMedia.has(storageId as Id<"_storage">)) {
+          const key = `${where}|image|${trimmed}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            issues.push({ entryId, collection, where, kind: "image", value: trimmed, message: "The image was deleted or is missing." });
+          }
+        }
+        continue;
+      }
+      const candidate: string = text.trim();
+      if (!candidate.startsWith("/") || candidate.startsWith("//") || /\s/.test(candidate) || candidate.length > 300) continue;
+      if (candidate.startsWith("/api/") || candidate.startsWith("/admin") || candidate.startsWith("/preview/") || candidate.startsWith("/resources/download/")) continue;
+      if (/[{}$<>[\]]/.test(candidate)) continue;
+      if (isValidLink(candidate)) continue;
+      const key = `${where}|link|${candidate}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        issues.push({ entryId, collection, where, kind: "link", value: candidate, message: "No page on the site uses this address." });
+      }
+    }
+  };
+
+  for (const entry of entries) {
+    const def = isCollectionKey(entry.collection) ? COLLECTIONS[entry.collection] : null;
+    const label = `${def?.singular ?? entry.collection}: ${entry.title}`;
+    scan(entry.data, entry._id, entry.collection, label);
+    if (entry.pending) scan(entry.pending.data, entry._id, entry.collection, `${label} (submitted changes)`);
+  }
+  for (const record of records) scan(record.content, null, "pages", `Page: ${record.title}`);
+  return issues;
+}
+
+/** Broken links and missing images in every item and page, used by the editor and the overview checks. */
+export const linkIssues = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx);
+    return await checkContentIssues(ctx);
+  },
+});
+
+const PLACEHOLDER_PATTERN = /lorem ipsum|\btbd\b|to be confirmed|\btodo\b|\[insert[^\]]*\]|placeholder text|\bxxx\b/i;
+
+/** Content checks for the overview: drafts, missing SEO, images without alt text, events without dates, placeholder text and broken links. */
+export const siteChecks = query({
+  args: {},
+  handler: async (ctx) => {
+    await adminIdentity(ctx);
+    const entries = (await ctx.db.query("entries").collect()).filter((entry) => !entry.deletedAt);
+    const records = (await ctx.db.query("cmsRecords").collect()).filter((record) => !record.deletedAt);
+    const assets = (await ctx.db.query("mediaAssets").collect()).filter((asset) => !asset.deletedAt);
+    type CheckItem = { collection: string; id: string | null; title: string; detail: string };
+    const drafts: CheckItem[] = [];
+    const missingSeo: CheckItem[] = [];
+    const missingEventDates: CheckItem[] = [];
+    const placeholders: CheckItem[] = [];
+
+    const findPlaceholder = (texts: string[]) => texts.map((text) => text.match(PLACEHOLDER_PATTERN)?.[0]).find(Boolean);
+
+    for (const entry of entries) {
+      const def = isCollectionKey(entry.collection) ? COLLECTIONS[entry.collection] : null;
+      if (entry.status === "Draft" || entry.status === "Review") {
+        drafts.push({ collection: entry.collection, id: entry._id, title: entry.title, detail: entry.status === "Review" ? "Waiting for review" : "Draft" });
+      }
+      const data = entry.data as Record<string, unknown>;
+      const hasSeoFields = Boolean(def?.fields.some((field) => field.key === "seoTitle" || field.key === "seoDescription"));
+      if ((entry.status === "Published" || entry.status === "Scheduled") && hasSeoFields) {
+        const missing: string[] = [];
+        if (!(typeof data.seoTitle === "string" && data.seoTitle.trim())) missing.push("search title");
+        if (!(typeof data.seoDescription === "string" && data.seoDescription.trim())) missing.push("search description");
+        if (missing.length) missingSeo.push({ collection: entry.collection, id: entry._id, title: entry.title, detail: `No ${missing.join(" or ")}` });
+      }
+      if (entry.collection === "events" && (entry.status === "Published" || entry.status === "Scheduled") && typeof data.startsAt !== "number") {
+        missingEventDates.push({ collection: entry.collection, id: entry._id, title: entry.title, detail: "Live event has no start date" });
+      }
+      const strings = [entry.title];
+      collectStrings(entry.data, strings);
+      const hit = findPlaceholder(strings);
+      if (hit) placeholders.push({ collection: entry.collection, id: entry._id, title: entry.title, detail: `Possible placeholder text: “${hit.slice(0, 40)}”` });
+    }
+    for (const record of records) {
+      if (record.status === "Published" && (!record.content.seoTitle || !record.content.seoDescription)) {
+        const missing = [!record.content.seoTitle ? "search title" : "", !record.content.seoDescription ? "search description" : ""].filter(Boolean).join(" or ");
+        missingSeo.push({ collection: "pages", id: record.recordId, title: record.title, detail: `No ${missing}` });
+      }
+      const strings = [record.title, record.summary ?? "", record.content.lead ?? "", record.content.body ?? ""];
+      collectStrings(record.content, strings);
+      const hit = findPlaceholder(strings);
+      if (hit) placeholders.push({ collection: "pages", id: record.recordId, title: record.title, detail: `Possible placeholder text: “${hit.slice(0, 40)}”` });
+    }
+    const missingAlt: CheckItem[] = assets
+      .filter((asset) => asset.kind === "image" && !asset.altText?.trim())
+      .map((asset) => ({ collection: "media", id: null, title: asset.name, detail: "Image has no description (alt text)" }));
+    const links: CheckItem[] = (await checkContentIssues(ctx)).map((issue) => ({
+      collection: issue.collection,
+      id: issue.entryId,
+      title: issue.where,
+      detail: `${issue.message} ${issue.value}`,
+    }));
+    const pack = (items: CheckItem[]) => ({ count: items.length, items: items.slice(0, 12) });
+    return {
+      drafts: pack(drafts),
+      missingSeo: pack(missingSeo),
+      missingAlt: pack(missingAlt),
+      missingEventDates: pack(missingEventDates),
+      placeholders: pack(placeholders),
+      links: pack(links),
+    };
+  },
+});
+
 export const listEntries = query({
   args: { collection: v.string() },
   handler: async (ctx, { collection }) => {
@@ -478,6 +777,7 @@ export const listEntries = query({
           order: entry.order,
           subtitle: def.subtitleField ? data[def.subtitleField] ?? null : null,
           group: typeof data.group === "string" ? data.group : null,
+          category: collection === "events" && typeof data.eventType === "string" ? data.eventType : null,
           publishAt: entry.publishAt,
           unpublishAt: entry.unpublishAt,
           updatedAt: entry.updatedAt,
@@ -838,6 +1138,48 @@ export const duplicateEntry = mutation({
     });
     await logActivity(ctx, identity.email, "Duplicated", def.singular, entry.title);
     return copy;
+  },
+});
+
+/** Publish, unpublish or move several items to the bin from a list. Items that fail checks are skipped. */
+export const bulkEntries = mutation({
+  args: { collection: v.string(), ids: v.array(v.id("entries")), action: v.union(v.literal("publish"), v.literal("unpublish"), v.literal("bin")) },
+  handler: async (ctx, { collection, ids, action }) => {
+    const def = collectionDef(collection);
+    const identity = await adminIdentity(ctx, "Editor", collection);
+    const settings = await getCmsSettings(ctx);
+    const ownerOnly = settings.requireApproval && identity.role !== "Owner";
+    if (action === "publish" && ownerOnly) throw new Error("Only an Owner can publish items.");
+    if (action === "unpublish" && ownerOnly) throw new Error("Only an Owner can unpublish live items.");
+    let done = 0;
+    let skipped = 0;
+    for (const id of ids) {
+      const entry = await ctx.db.get(id);
+      if (!entry || entry.deletedAt || entry.collection !== collection) continue;
+      if (action === "publish") {
+        if (entry.status === "Published") continue;
+        const problems = validateEntryData(def, entry.data as Record<string, unknown>, { forPublish: true });
+        if (problems.length || entry.pending) { skipped += 1; continue; }
+        await saveEntryRevision(ctx, entry, identity.email);
+        await ctx.db.patch(id, { status: "Published", publishedAt: entry.publishedAt ?? Date.now(), updatedAt: Date.now(), updatedBy: identity.email });
+        await scheduleRevalidate(ctx, revalidateTagsFor(entry));
+      } else if (action === "unpublish") {
+        if (entry.status !== "Published") continue;
+        await saveEntryRevision(ctx, entry, identity.email);
+        await ctx.db.patch(id, { status: "Draft", updatedAt: Date.now(), updatedBy: identity.email });
+        await scheduleRevalidate(ctx, revalidateTagsFor(entry));
+      } else {
+        if (ownerOnly && (entry.status === "Published" || entry.status === "Scheduled")) { skipped += 1; continue; }
+        await cancelJobs(ctx, entry);
+        await ctx.db.patch(id, { deletedAt: Date.now(), deletedBy: identity.email, previewToken: undefined, scheduledJob: undefined, unpublishJob: undefined });
+      }
+      done += 1;
+    }
+    if (done) {
+      await logActivity(ctx, identity.email, action === "bin" ? "Moved to bin" : action === "publish" ? "Published" : "Unpublished", def.label, `${done} ${done === 1 ? "item" : "items"}`);
+      await scheduleRevalidate(ctx, [`collection:${collection}`]);
+    }
+    return { done, skipped };
   },
 });
 

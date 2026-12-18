@@ -1,22 +1,88 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useCms } from "./cms-context";
-import { Card, EmptyState, Notice, PageHeader, Skeleton, Tabs } from "./cms-ui";
+import { Button, Card, EmptyState, Notice, PageHeader, Skeleton, Tabs, TextField, downloadFile, errorMessage, toCsv, useUi } from "./cms-ui";
 
 type Day = { day: string; views: number; enquiries: number };
 
 export function AnalyticsPanel() {
-  const { navigate } = useCms();
+  const { navigate, role } = useCms();
+  const { toast } = useUi();
   const [days, setDays] = useState<"7" | "30" | "90">("30");
   const data = useQuery(api.site.analyticsSummary, { days: Number(days) });
   const settings = useQuery(api.site.getAdminCmsSettings, {});
+  const saveGoals = useMutation(api.site.saveGoalLabels);
+  const [renaming, setRenaming] = useState(false);
+  const [labels, setLabels] = useState<{ goal: string; label: string }[]>([]);
+  const [savingLabels, setSavingLabels] = useState(false);
+  const canRename = role !== "Viewer";
+
+  const startRename = () => {
+    if (!data) return;
+    setLabels(data.goals.map((goal) => ({ goal: goal.goal, label: goal.label })));
+    setRenaming(true);
+  };
+  const saveNames = async () => {
+    setSavingLabels(true);
+    try {
+      await saveGoals({ labels });
+      setRenaming(false);
+      toast("Goal names saved");
+    } catch (error) {
+      toast(errorMessage(error), "error");
+    } finally {
+      setSavingLabels(false);
+    }
+  };
+
+  const exportCsv = () => {
+    if (!data) return;
+    const rows: (string | number)[][] = [
+      ["Report", `Last ${days} days`],
+      ["Page views", data.totalViews],
+      ["Enquiries", data.totalEnquiries],
+      ["Conversion rate", `${(data.conversion * 100).toFixed(2)}%`],
+      ["Event registrations", data.totalRegistrations],
+      [],
+      ["Day", "Page views", "Enquiries"],
+      ...data.days.map((day) => [day.day, day.views, day.enquiries]),
+      [],
+      ["Funnel step", "Count"],
+      ...data.funnel.map((step) => [step.label, step.count]),
+      [],
+      ["Goal", "Count"],
+      ...data.goals.map((goal) => [goal.label, goal.count]),
+      [],
+      ["Most visited page", "Views"],
+      ...data.topPages.map((row) => [row.label, row.count]),
+      [],
+      ["Traffic source", "Views"],
+      ...data.topSources.map((row) => [row.label, row.count]),
+      [],
+      ["Enquiries by source", "Enquiries"],
+      ...data.enquirySources.map((row) => [row.label, row.count]),
+      [],
+      ["Pages enquiries were sent from", "Enquiries"],
+      ...data.enquiryPages.map((row) => [row.label, row.count]),
+      [],
+      ["Pages that led to enquiries", "Enquiries"],
+      ...data.landingPages.map((row) => [row.label, row.count]),
+      [],
+      ["Pages where goals happen", "Count"],
+      ...data.goalPages.map((row) => [row.label, row.count]),
+    ];
+    downloadFile(`analytics-${days}-days-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows));
+  };
 
   return <div className="cms-page">
     <PageHeader kicker="Audience" title="Analytics" description="Cookie-free visit counts and where enquiries come from. No personal data is collected."
-      actions={<Tabs label="Period" value={days} onChange={setDays} tabs={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />} />
+      actions={<>
+        <Button variant="ghost" onClick={exportCsv} disabled={!data}>Export CSV</Button>
+        <Tabs label="Period" value={days} onChange={setDays} tabs={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} />
+      </>} />
     {settings && !settings.analyticsEnabled && <Notice tone="warning" title="Visit counting is switched off." action={<button type="button" className="cms-link-button" onClick={() => navigate("settings")}>Open settings</button>}>Turn it on in Settings to start counting visits.</Notice>}
     {data === undefined ? <Card><Skeleton rows={8} /></Card> : <>
       <div className="cms-stat-grid">
@@ -25,8 +91,21 @@ export function AnalyticsPanel() {
         <div className="cms-stat"><span>Conversion</span><b>{(data.conversion * 100).toFixed(2)}%</b><small>Enquiries per page view</small></div>
         <div className="cms-stat"><span>Event registrations</span><b>{data.totalRegistrations.toLocaleString()}</b><small>Last {days} days</small></div>
       </div>
-      <Card title="Goals" description="Actions that lead to work: counted anonymously when someone clicks them.">
-        <div className="cms-stat-grid">{data.goals.map((g) => <div className={`cms-stat${g.goal === "whatsapp" || g.goal === "start-project" ? " cms-stat-green" : ""}`} key={g.goal}><span>{g.label}</span><b>{g.count.toLocaleString()}</b></div>)}</div>
+      <Card title="Funnel" description="From a page view to a registration or enquiry.">
+        <div className="cms-stat-grid">{data.funnel.map((step) => <div className="cms-stat" key={step.label}><span>{step.label}</span><b>{step.count.toLocaleString()}</b></div>)}</div>
+      </Card>
+      <Card title="Goals" description="Actions that lead to work: counted anonymously when someone clicks them. Rename them to match what your team calls each action."
+        actions={canRename && !renaming && <Button size="sm" variant="ghost" onClick={startRename}>Rename goals</Button>}>
+        {renaming ? <div className="cms-stack">
+          <div className="cms-form-grid">
+            {labels.map((row, index) => <TextField key={row.goal} label={`Name for “${row.goal}”`} half value={row.label} maxLength={60} onChange={(event) => setLabels(labels.map((item, i) => (i === index ? { ...item, label: event.target.value } : item)))} />)}
+          </div>
+          <div className="cms-inline-actions">
+            <Button variant="primary" busy={savingLabels} onClick={() => void saveNames()}>Save goal names</Button>
+            <Button variant="ghost" onClick={() => setRenaming(false)}>Cancel</Button>
+          </div>
+        </div> : <div className="cms-stat-grid">{data.goals.map((g) => <div className={`cms-stat${g.goal === "whatsapp" || g.goal === "start-project" ? " cms-stat-green" : ""}`} key={g.goal}><span>{g.label}</span><b>{g.count.toLocaleString()}</b></div>)}</div>}
+        <p className="cms-hint">Visits from browsers signed in to the CMS are not counted. Change this in the account menu under “Don&apos;t count my visits”.</p>
       </Card>
       <Card title="Page views per day">
         <BarChart days={data.days} pick="views" label="views" tone="navy" />

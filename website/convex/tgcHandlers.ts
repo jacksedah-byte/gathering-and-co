@@ -31,6 +31,57 @@ export const handle = internalMutation({
       await ctx.db.insert("entries", { collection: "events", slug, title, status: "Draft", order: all.length, data, createdAt: now, createdBy: BY, updatedAt: now, updatedBy: BY });
       return;
     }
+    if (type === "event.metrics") {
+      const code = str(p.code);
+      if (!code) return;
+      const num = (value: unknown) => (Number.isFinite(Number(value)) ? Math.max(0, Math.round(Number(value))) : 0);
+      const value = {
+        code,
+        title: str(p.title) || undefined,
+        startsAt: Number(p.startDate) || undefined,
+        capacity: p.capacity === undefined || p.capacity === null || p.capacity === "" ? undefined : num(p.capacity),
+        confirmed: num(p.confirmed),
+        waitlisted: num(p.waitlisted),
+        checkedIn: num(p.checkedIn),
+        ticketsSold: num(p.ticketsSold),
+        registrationOpen: typeof p.registrationOpen === "boolean" ? p.registrationOpen : undefined,
+        updatedAt: now,
+      };
+      const existing = await ctx.db.query("eventLive").withIndex("by_code", (q) => q.eq("code", code)).first();
+      if (existing) await ctx.db.patch(existing._id, value);
+      else await ctx.db.insert("eventLive", value);
+      return;
+    }
+    if (type === "event.recap" || type === "event.programme") {
+      const code = str(p.code);
+      const title = str(p.title);
+      if (!code && !title) return;
+      const all = await ctx.db.query("entries").withIndex("by_collection_order", (q) => q.eq("collection", "events")).collect();
+      const existing = all.find((e) => !e.deletedAt && ((code && str((e.data as Record<string, unknown>)?.gatherosCode) === code) || (title && e.title.toLowerCase() === title.toLowerCase())));
+      if (!existing) return;
+      let patch: Record<string, unknown>;
+      if (type === "event.recap") {
+        patch = {
+          recapOutcome: str(p.outcome) || str(p.outcomeLine) || undefined,
+          recapAttendance: p.attendance !== undefined ? String(p.attendance) : undefined,
+          recapCountries: p.countries !== undefined ? String(p.countries) : undefined,
+          recapVideoUrl: str(p.videoUrl) || undefined,
+          recapText: str(p.recapText) || str(p.report) || undefined,
+        };
+      } else {
+        const rows = Array.isArray(p.programme) ? p.programme : [];
+        const programme = rows
+          .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+          .map((row) => ({ time: str(row.time), title: str(row.title), details: str(row.details) || str(row.description) }))
+          .filter((row) => row.title);
+        if (!programme.length) return;
+        patch = { programme };
+      }
+      const merged = { ...(existing.data as object), ...patch };
+      if (existing.status === "Published") await ctx.db.patch(existing._id, { pending: { title: existing.title, data: merged, submittedBy: BY, submittedAt: now }, updatedAt: now });
+      else await ctx.db.patch(existing._id, { data: merged, updatedAt: now, updatedBy: BY });
+      return;
+    }
     if (type === "case-study.draft") {
       const title = str(p.name);
       if (!title) return;

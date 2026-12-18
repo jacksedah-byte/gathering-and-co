@@ -35,6 +35,10 @@ type Settings = {
   requireApproval: boolean;
   enquiryRetentionMonths: number;
   registrationRetentionMonths: number;
+  subscriberRetentionMonths: number;
+  emailLogRetentionMonths: number;
+  cookieConsentRetentionMonths: number;
+  analyticsRetentionMonths: number;
   analyticsEnabled: boolean;
   cookieNoticeEnabled: boolean;
   cookieNoticeText: string;
@@ -49,6 +53,10 @@ function pick(remote: Settings): Settings {
     requireApproval: remote.requireApproval,
     enquiryRetentionMonths: remote.enquiryRetentionMonths,
     registrationRetentionMonths: remote.registrationRetentionMonths,
+    subscriberRetentionMonths: remote.subscriberRetentionMonths ?? 12,
+    emailLogRetentionMonths: remote.emailLogRetentionMonths ?? 12,
+    cookieConsentRetentionMonths: remote.cookieConsentRetentionMonths ?? 12,
+    analyticsRetentionMonths: remote.analyticsRetentionMonths ?? 13,
     analyticsEnabled: remote.analyticsEnabled,
     cookieNoticeEnabled: remote.cookieNoticeEnabled,
     cookieNoticeText: remote.cookieNoticeText,
@@ -136,9 +144,14 @@ function WorkspaceSettings({ section }: { section: "workspace" | "footer" }) {
         <Toggle label="Show a privacy notice banner" help="A small dismissible notice at the bottom of the website." checked={draft.cookieNoticeEnabled} disabled={!editable} onChange={(value) => set({ cookieNoticeEnabled: value })} />
         {draft.cookieNoticeEnabled && <TextArea label="Notice text" rows={2} maxLength={300} showCount value={draft.cookieNoticeText} disabled={!editable} onChange={(event) => set({ cookieNoticeText: event.target.value })} />}
         <div className="cms-form-grid">
-          <SelectField label="Keep closed enquiries for" half value={String(draft.enquiryRetentionMonths)} disabled={!isOwner} options={[6, 12, 24, 36, 60].map((n) => ({ value: String(n), label: `${n} months` }))} onChange={(event) => set({ enquiryRetentionMonths: Number(event.target.value) })} />
+          <SelectField label="Keep enquiries for" half value={String(draft.enquiryRetentionMonths)} disabled={!isOwner} options={[6, 12, 24, 36, 60].map((n) => ({ value: String(n), label: `${n} months after the last activity` }))} onChange={(event) => set({ enquiryRetentionMonths: Number(event.target.value) })} help="Includes their notes and uploaded files." />
           <SelectField label="Keep event registrations for" half value={String(draft.registrationRetentionMonths)} disabled={!isOwner} options={[3, 6, 12, 24].map((n) => ({ value: String(n), label: `${n} months after the event` }))} onChange={(event) => set({ registrationRetentionMonths: Number(event.target.value) })} />
+          <SelectField label="Keep unsubscribed or unconfirmed subscribers for" half value={String(draft.subscriberRetentionMonths)} disabled={!isOwner} options={[0, 3, 6, 12, 24].map((n) => ({ value: String(n), label: n === 0 ? "Never remove" : `${n} months after they leave or last change` }))} onChange={(event) => set({ subscriberRetentionMonths: Number(event.target.value) })} help="Active subscribers are never removed by this rule." />
+          <SelectField label="Keep email and message logs for" half value={String(draft.emailLogRetentionMonths)} disabled={!isOwner} options={[0, 3, 6, 12, 24, 36].map((n) => ({ value: String(n), label: n === 0 ? "Never remove" : `${n} months` }))} onChange={(event) => set({ emailLogRetentionMonths: Number(event.target.value) })} />
+          <SelectField label="Keep cookie choices for" half value={String(draft.cookieConsentRetentionMonths)} disabled={!isOwner} options={[0, 3, 6, 12, 24].map((n) => ({ value: String(n), label: n === 0 ? "Never remove" : `${n} months` }))} onChange={(event) => set({ cookieConsentRetentionMonths: Number(event.target.value) })} help="Anonymous choices from the cookie banner, with no names." />
+          <SelectField label="Keep daily visit counts for" half value={String(draft.analyticsRetentionMonths)} disabled={!isOwner} options={[12, 13, 24, 36, 60].map((n) => ({ value: String(n), label: `${n} months` }))} onChange={(event) => set({ analyticsRetentionMonths: Number(event.target.value) })} help="Anonymous page, goal and source counts." />
         </div>
+        <p className="cms-hint">Rules run every night at 02:30 Nairobi time. The Data &amp; privacy screen shows how many records the next run would remove.</p>
       </div>
     </Card>
     {saveBar}

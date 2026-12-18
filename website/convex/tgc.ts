@@ -344,6 +344,27 @@ export const connect = action({
   },
 });
 
+/** Sends a signed "ping" question to each connected system and reports who answered. */
+export const test = action({
+  args: {},
+  handler: async (ctx): Promise<{ peers: { name: string; label: string; ok: boolean; answer?: unknown; error?: string }[] }> => {
+    if (!(await ctx.runQuery(internal.tgc.adminCheck, {}))) throw new Error("Only CMS owners can manage connections.");
+    const s = await ctx.runQuery(internal.tgc.settings, {});
+    if (!s?.secret) throw new Error("Add the connection key first.");
+    const peers: { name: string; label: string; ok: boolean; answer?: unknown; error?: string }[] = [];
+    for (const peer of s.peers) {
+      const label = SYSTEM_LABEL[peer.name as SystemName] ?? peer.name;
+      try {
+        const answer = await signedPost(s.secret, peer.url, "/tgc/query", { type: "ping", payload: {} });
+        peers.push({ name: peer.name, label, ok: true, answer });
+      } catch (e) {
+        peers.push({ name: peer.name, label, ok: false, error: e instanceof Error ? e.message : "No answer" });
+      }
+    }
+    return { peers };
+  },
+});
+
 export const retryFailed = mutation({
   args: {},
   handler: async (ctx) => {

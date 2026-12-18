@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageFrame from "./page-frame";
 import { Md } from "./cms-render";
+import NotFoundLogger from "./not-found-logger";
 
 export const metadata: Metadata = {
   title: "Page not found | The Gathering & Co.",
@@ -17,6 +18,7 @@ const PLACES = [
 
 export default function NotFound() {
   return <PageFrame pageKey="not-found" section="Page not found" variant="paper" hideVisuals title={<>This page has<br /><em>wandered off.</em></>} description="The link may be old, or the page may have moved. These are good places to pick up from.">
+    <NotFoundLogger />
     <section className="not-found-links" aria-label="Places to go next">
       {PLACES.map((place) => <Link className="not-found-card" href={place.href} key={place.href}>
         <b><Md text={place.label} /></b>

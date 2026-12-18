@@ -58,6 +58,8 @@ export type OutgoingEmail = {
   html: string;
   replyTo?: string;
   headers?: Record<string, string>;
+  /** Labels Resend repeats in delivery webhooks, so replies can be matched to a newsletter. */
+  tags?: { name: string; value: string }[];
 };
 
 export async function sendEmail(email: OutgoingEmail) {
@@ -67,7 +69,7 @@ export async function sendEmail(email: OutgoingEmail) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: email.to, subject: email.subject, html: email.html, reply_to: email.replyTo, headers: email.headers }),
+    body: JSON.stringify({ from, to: email.to, subject: email.subject, html: email.html, reply_to: email.replyTo, headers: email.headers, tags: email.tags }),
   });
   if (!response.ok) return { sent: false as const, reason: `Resend returned ${response.status}: ${(await response.text()).slice(0, 300)}` };
   return { sent: true as const };
@@ -81,7 +83,7 @@ export async function sendBatch(emails: OutgoingEmail[]) {
   const response = await fetch("https://api.resend.com/emails/batch", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(emails.map((email) => ({ from, to: email.to, subject: email.subject, html: email.html, reply_to: email.replyTo, headers: email.headers }))),
+    body: JSON.stringify(emails.map((email) => ({ from, to: email.to, subject: email.subject, html: email.html, reply_to: email.replyTo, headers: email.headers, tags: email.tags }))),
   });
   if (!response.ok) return { sent: 0, failed: emails.length, reason: `Resend returned ${response.status}: ${(await response.text()).slice(0, 300)}` };
   return { sent: emails.length, failed: 0, reason: "" };

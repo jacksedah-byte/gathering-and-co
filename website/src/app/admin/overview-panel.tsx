@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { COLLECTIONS, isCollectionKey } from "../../../convex/collections";
@@ -24,6 +24,17 @@ export function OverviewPanel() {
   const analytics = useQuery(api.site.analyticsSummary, { days: 7 });
   const registrations = useQuery(api.events.registrationSummary, {});
   const now = useNow();
+  const [showChecks, setShowChecks] = useState(false);
+  const checks = useQuery(api.content.siteChecks, showChecks ? {} : "skip");
+  const checkSections = checks ? [
+    { key: "drafts", label: "Unpublished drafts", data: checks.drafts },
+    { key: "seo", label: "Missing search title or description", data: checks.missingSeo },
+    { key: "alt", label: "Images without a description", data: checks.missingAlt },
+    { key: "dates", label: "Live events without a date", data: checks.missingEventDates },
+    { key: "placeholders", label: "Possible placeholder text", data: checks.placeholders },
+    { key: "links", label: "Broken links or missing images", data: checks.links },
+  ] : [];
+  const checkTotal = checkSections.reduce((sum, section) => sum + section.data.count, 0);
   const firstName = (viewer.name || viewer.email || "").split(/[\s@]/)[0];
 
   const enquiryStats = useMemo(() => {
@@ -135,6 +146,28 @@ export function OverviewPanel() {
         </ul>}
       </Card>
     </div>
+
+    <Card title="Content checks" description="Find drafts, missing search text, images without a description, events without a date, placeholder text and broken links."
+      actions={!showChecks ? <Button size="sm" variant="secondary" onClick={() => setShowChecks(true)}>Check the site</Button> : undefined}>
+      {!showChecks ? <p className="cms-quiet">Press “Check the site” to scan every page and item.</p>
+        : checks === undefined ? <Skeleton rows={4} />
+          : checkTotal === 0 ? <EmptyState icon="✓" title="No issues found">Every check passed.</EmptyState>
+            : <div className="cms-checks">
+              {checkSections.filter((section) => section.data.count > 0).map((section) => <section key={section.key}>
+                <h3 className="cms-subhead">{section.label} <span className="cms-tag">{section.data.count}</span></h3>
+                <ul className="cms-check-list">
+                  {section.data.items.map((item, index) => {
+                    const target = isCollectionKey(item.collection) ? item.collection : item.collection === "pages" ? "pages" : item.collection === "media" ? "media" : null;
+                    const body = <><span><b>{item.title}</b><small>{item.detail}</small></span></>
+                      return <li key={`${item.title}-${index}`}>{target && (item.collection === "media" || item.id)
+                        ? <button type="button" className="cms-check-link" onClick={() => navigate(target, item.id)}>{body}<i className="cms-row-open" aria-hidden="true">Open</i></button>
+                        : <span className="cms-check-plain">{body}</span>}</li>;
+                  })}
+                </ul>
+                {section.data.count > section.data.items.length && <p className="cms-hint">And {section.data.count - section.data.items.length} more.</p>}
+              </section>)}
+            </div>}
+    </Card>
   </div>;
 }
 

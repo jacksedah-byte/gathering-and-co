@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { isConvexConfigured } from "./cms-runtime-provider";
+import { CONSENT_EVENT, readConsent } from "./consent";
+import { staffVisitExcluded } from "./staff-visit";
 
 const ATTRIBUTION_KEY = "gathering-co-attribution";
 const LANDING_KEY = "gathering-co-landing";
@@ -67,23 +69,34 @@ export default function AnalyticsTracker() {
   const track = useMutation(api.site.trackView);
   const trackGoal = useMutation(api.site.trackGoal);
   const first = useRef(true);
+  const config = useQuery(api.site.publicConfig, isConvexConfigured ? {} : "skip");
+  const noticeOn = config?.cookieNoticeEnabled === true;
+  const [allowed, setAllowed] = useState(false);
+
+  // When cookie choices are on, count visits only after the visitor allows analytics.
+  useEffect(() => {
+    const update = () => setAllowed(config !== undefined && (!noticeOn || readConsent()?.analytics === true));
+    update();
+    window.addEventListener(CONSENT_EVENT, update);
+    return () => window.removeEventListener(CONSENT_EVENT, update);
+  }, [config, noticeOn]);
 
   // Count clicks on the things that matter: WhatsApp, call, email, booking, start a project, register, downloads.
   useEffect(() => {
-    if (!isConvexConfigured || navigator.doNotTrack === "1") return;
+    if (!isConvexConfigured || !allowed || navigator.doNotTrack === "1") return;
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.("a");
-      if (!link || /^\/(admin|preview|sign-in|callback)/.test(window.location.pathname)) return;
+      if (!link || staffVisitExcluded() || /^\/(admin|preview|sign-in|callback)/.test(window.location.pathname)) return;
       const goal = goalFor(link as HTMLAnchorElement);
       if (goal) void trackGoal({ goal, path: window.location.pathname, agent: navigator.userAgent.slice(0, 200) }).catch(() => undefined);
     };
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });
-  }, [trackGoal]);
+  }, [trackGoal, allowed]);
 
   useEffect(() => {
-    if (!isConvexConfigured || !pathname || /^\/(admin|preview|sign-in|callback)/.test(pathname)) return;
-    if (navigator.doNotTrack === "1") return;
+    if (!isConvexConfigured || !allowed || !pathname || /^\/(admin|preview|sign-in|callback)/.test(pathname)) return;
+    if (navigator.doNotTrack === "1" || staffVisitExcluded()) return;
     const params = new URLSearchParams(window.location.search);
     rememberAttribution(params);
     try {
@@ -101,7 +114,7 @@ export default function AnalyticsTracker() {
       }).catch(() => undefined);
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [pathname, track]);
+  }, [pathname, track, allowed]);
 
   return null;
 }

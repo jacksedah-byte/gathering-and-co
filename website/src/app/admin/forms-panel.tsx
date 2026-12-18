@@ -107,6 +107,13 @@ function FormEditor({ formKey, form, customised, updatedAt, updatedBy }: { formK
           <TextArea label="Consent statement" rows={2} value={draft.consentText} disabled={!editable} onChange={(event) => setDraft({ ...draft, consentText: event.target.value })} help="People tick this before sending. It's stored with each enquiry as a record of consent." />
         </div>
       </Card>
+      <Card title="Automatic reply" description="Sent to the person who filled in this form, right after they send it.">
+        <Toggle label="Send an automatic reply" help="When on, this reply replaces the general thank-you email for this form." checked={Boolean(draft.autoReplyEnabled)} disabled={!editable} onChange={(value) => setDraft({ ...draft, autoReplyEnabled: value })} />
+        {draft.autoReplyEnabled && <div className="cms-form-grid">
+          <TextField label="Reply subject" value={draft.autoReplySubject ?? ""} disabled={!editable} placeholder="Thank you for getting in touch" onChange={(event) => setDraft({ ...draft, autoReplySubject: event.target.value })} />
+          <TextArea label="Reply message" rows={5} value={draft.autoReplyBody ?? ""} disabled={!editable} help="Use {name} for the person's first name. Blank lines make new paragraphs." placeholder="Hello {name},\n\nThank you for your message. We aim to reply within two working days." onChange={(event) => setDraft({ ...draft, autoReplyBody: event.target.value })} />
+        </div>}
+      </Card>
     </div>
     <aside className="cms-editor-side">
       <Card title="Publish">
@@ -116,7 +123,7 @@ function FormEditor({ formKey, form, customised, updatedAt, updatedBy }: { formK
           {editable && <Button variant="primary" className="cms-block" busy={busy} disabled={!dirty} onClick={async () => {
             setBusy(true);
             try {
-              await save({ key: formKey, title: draft.title, intro: draft.intro, submitLabel: draft.submitLabel, successTitle: draft.successTitle, successMessage: draft.successMessage, consentText: draft.consentText,
+              await save({ key: formKey, title: draft.title, intro: draft.intro, submitLabel: draft.submitLabel, successTitle: draft.successTitle, successMessage: draft.successMessage, consentText: draft.consentText, autoReplyEnabled: draft.autoReplyEnabled, autoReplySubject: draft.autoReplySubject, autoReplyBody: draft.autoReplyBody,
                 fields: draft.fields.map((field) => ({ ...field, options: field.type === "select" ? (field.options ?? []).map((option) => option.trim()).filter(Boolean) : undefined })) });
               setDirty(false);
               toast("Form saved. The website updates within a minute.");

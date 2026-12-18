@@ -6,7 +6,10 @@ import { fileHref, mediaUrl, refList, str, strings, type MediaInfo, type PublicE
 import { CmsImage, eventDateParts, formatDate, formatEventWhen, initials, JsonLd, RichText, Md } from "./cms-render";
 import GalleryGrid, { type GalleryPhoto } from "./gallery-grid";
 import RegistrationPanel from "./registration-panel";
+import WhatHappensNext, { EVENT_STEPS, EXTERNAL_EVENT_STEPS } from "./what-happens-next";
+import AddToCalendar from "./add-to-calendar";
 import { siteUrl } from "./site-url";
+import { eventTypeClass, eventTypeLabel, eventTypeOf } from "./event-meta";
 
 export type Bundle = { refs: Record<string, PublicEntry>; media: Record<string, MediaInfo> };
 
@@ -196,6 +199,19 @@ export function EventView({ entry, bundle, preview, now }: { entry: PublicEntry;
   const state = eventState(d, now);
   const registration = str(d.registration);
   const parts = eventDateParts(d.startsAt);
+  const eventType = eventTypeOf(d.eventType);
+  const host = str(d.host).trim();
+  const badgeSetting = str(d.eventBadge);
+  const manualBadge = ["Sold out", "Few seats left", "Registration closed"].includes(badgeSetting) ? badgeSetting : "";
+  const closesAt = typeof d.registrationClosesAt === "number" ? d.registrationClosesAt : 0;
+  const upcomingBadge = state === "Upcoming" ? (manualBadge || (registration === "On this site" && closesAt && closesAt < now ? "Registration closed" : "")) : "";
+  const hostLabel = eventType === "Partner" ? "Partner" : eventType === "Client" ? "Client" : eventType === "Community" ? "Community" : "Host";
+  const mapLink = /^https:\/\//.test(str(d.venueMapLink)) ? str(d.venueMapLink) : "";
+  const visiting: [string, string][] = [
+    ["Directions", str(d.venueDirections)], ["Parking", str(d.venueParking)], ["Accessibility", str(d.venueAccessibility)],
+    ["Dress code", str(d.dressCode)], ["On the day", str(d.dayContact)],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const sponsors = str(d.sponsors);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -219,23 +235,53 @@ export function EventView({ entry, bundle, preview, now }: { entry: PublicEntry;
             <div><dt>When</dt><dd>{formatEventWhen(d.startsAt, d.endsAt)} <small>Nairobi time</small></dd></div>
             {where && <div><dt>Where</dt><dd><Md text={where} /></dd></div>}
             <div><dt>Format</dt><dd><Md text={str(d.format)} /></dd></div>
-            {state !== "Upcoming" && <div><dt>Status</dt><dd><span className={`cms-badge cms-badge-${state.toLowerCase()}`}><Md text={state} /></span></dd></div>}
+            <div><dt>Event</dt><dd><span className={`event-type-pill event-type-${eventTypeClass(eventType)}`}><Md text={eventTypeLabel(eventType)} /></span></dd></div>
+            {host && <div><dt>{hostLabel}</dt><dd><Md text={host} /></dd></div>}
+            {(state !== "Upcoming" || upcomingBadge) && <div><dt>Status</dt><dd><span className={state !== "Upcoming" ? `cms-badge cms-badge-${state.toLowerCase()}` : `cms-badge cms-badge-${upcomingBadge === "Sold out" ? "soldout" : upcomingBadge === "Few seats left" ? "few" : "closed"}`}><Md text={state !== "Upcoming" ? state : upcomingBadge} /></span></dd></div>}
           </dl>
         </div>
         <p className="route-large-copy"><Md text={str(d.summary)} /></p>
         <RichText text={d.description} />
+        {(visiting.length > 0 || mapLink) && <section className="cms-event-visiting">
+          <h2>Venue &amp; visiting</h2>
+          <dl className="cms-plain-facts">
+            {visiting.map(([label, value]) => <div key={label}><dt>{label}</dt><dd><Md text={value} /></dd></div>)}
+          </dl>
+          {mapLink && <a className="button button-dark" href={mapLink} target="_blank" rel="noopener noreferrer">Open map</a>}
+        </section>}
+        {sponsors && <div className="cms-event-sponsors"><p className="eyebrow">Hosts &amp; sponsors</p><p><Md text={sponsors} /></p></div>}
         {programme.length > 0 && <section className="cms-programme"><h2>Programme</h2><ol>{programme.map((row, index) => <li key={index}><span><Md text={row.time} /></span><div><b><Md text={row.title} /></b>{row.details && <p><Md text={row.details} /></p>}</div></li>)}</ol></section>}
         {speakers.length > 0 && <section className="cms-speakers"><h2>Speakers</h2><div className="cms-speaker-grid">{speakers.map((speaker) => <article key={speaker.id} className="cms-speaker">{speaker.data.photo ? <CmsImage className="cms-speaker-photo" media={bundle.media} reference={speaker.data.photo} alt={`Portrait of ${speaker.title}`} /> : <span className="cms-speaker-initials" aria-hidden="true">{initials(speaker.title)}</span>}<h3><Md text={speaker.title} /></h3><p className="cms-speaker-role">{[str(speaker.data.role), str(speaker.data.organisation)].filter(Boolean).join(", ")}</p>{str(speaker.data.bio) && <p><Md text={str(speaker.data.bio)} /></p>}{str(speaker.data.linkedin) && <a className="text-link" href={str(speaker.data.linkedin)} target="_blank" rel="noopener noreferrer">LinkedIn</a>}</article>)}</div></section>}
       </article>
       <aside className="cms-event-aside" id="register">
+        {state !== "Past" && typeof d.startsAt === "number" && <AddToCalendar title={entry.title} startsAt={d.startsAt} endsAt={typeof d.endsAt === "number" ? d.endsAt : undefined} location={where} details={str(d.summary)} url={`${siteUrl()}/events/${entry.slug}`} />}
         {state === "Past" ? <div className="cms-register-card"><p className="eyebrow">This event has taken place</p><p>Thank you to everyone who came.</p>{gallery && <Link className="button button-dark" href={`/gallery/${gallery.slug}`}>See the photos</Link>}</div>
-          : registration === "On this site" ? <RegistrationPanel eventId={entry.id} preview={preview} tickets={eventTicketOptions(d.tickets)} paymentInstructions={str(d.paymentInstructions)} paymentLink={/^https:\/\//.test(str(d.paymentLink)) ? str(d.paymentLink) : ""} />
+          : registration === "On this site" ? <RegistrationPanel eventId={entry.id} preview={preview} tickets={eventTicketOptions(d.tickets)} paymentInstructions={str(d.paymentInstructions)} paymentLink={/^https:\/\//.test(str(d.paymentLink)) ? str(d.paymentLink) : ""} joiningLink={str(d.joiningLink)} joiningPasscode={str(d.joiningPasscode)} />
             : registration === "External link" && str(d.registrationUrl) ? <div className="cms-register-card"><p className="eyebrow">Registration</p><p>Registration is handled on an external site.</p><a className="button button-dark" href={str(d.registrationUrl)} target="_blank" rel="noopener noreferrer">Register</a></div>
               : <div className="cms-register-card"><p className="eyebrow">Interested?</p><p>Get in touch to find out more about taking part.</p><Link className="button button-dark" href="/contact">Contact us</Link></div>}
+        {state !== "Past" && registration === "On this site" && <WhatHappensNext compact title="What happens after you register" steps={EVENT_STEPS} />}
+        {state !== "Past" && registration === "External link" && <WhatHappensNext compact title="What happens next" steps={EXTERNAL_EVENT_STEPS} />}
       </aside>
     </div>
     <EntryPhotos entry={entry} bundle={bundle} />
     <GallerySection gallery={gallery} bundle={bundle} />
+    {(state === "Past" && (str(d.recapOutcome) || str(d.recapText) || str(d.recapVideoUrl) || d.recapGallery)) && <section className="cms-event-recap">
+      <h2>How it went</h2>
+      {str(d.recapOutcome) && <p className="route-large-copy"><Md text={str(d.recapOutcome)} /></p>}
+      <dl className="cms-plain-facts">
+        {str(d.recapAttendance) && <div><dt>Attendance</dt><dd><Md text={str(d.recapAttendance)} /></dd></div>}
+        {str(d.recapCountries) && <div><dt>Countries</dt><dd><Md text={str(d.recapCountries)} /></dd></div>}
+      </dl>
+      {str(d.recapText) && <RichText text={str(d.recapText)} />}
+      <div className="cms-inline-actions">
+        {str(d.recapVideoUrl) && <a className="button button-dark" href={str(d.recapVideoUrl)} target="_blank" rel="noopener noreferrer">Watch the recap</a>}
+        {Boolean(d.recapGallery) && refList(bundle, [d.recapGallery]).map((g) => <Link key={g.id} className="button button-dark" href={`/gallery/${g.slug}`}>See the photos</Link>)}
+      </div>
+    </section>}
+    {Array.isArray(d.relatedEvents) && d.relatedEvents.length > 0 && <section className="cms-related-events">
+      <h2>Related events</h2>
+      <div className="cms-event-list">{refList(bundle, d.relatedEvents).map((related) => <Link key={related.id} className="cms-event-row" href={`/events/${related.slug}`}><span className="cms-event-row-copy"><h3><Md text={related.title} /></h3><span className="cms-event-row-summary"><Md text={str(related.data.summary)} /></span></span></Link>)}</div>
+    </section>}
     <div className="service-next"><Link className="text-link" href="/events">All events</Link></div>
   </>;
 }

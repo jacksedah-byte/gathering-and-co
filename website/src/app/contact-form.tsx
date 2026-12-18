@@ -130,7 +130,7 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
         await registerUpload({ storageId });
         attachments.push({ label: field.label.replace(/\s*\(optional\)$/i, ""), fileName: file.name.slice(0, 160), storageId });
       }
-      await createEnquiry({
+      const enquiryId = await createEnquiry({
         kind,
         name: value("name"),
         organisation: optional("organisation"),
@@ -147,6 +147,7 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
         message: value("message"),
         consent: true,
         consentText: form.consentText,
+        formKey: form.key,
         answers: answers.length ? answers : undefined,
         opportunity: opportunitySlug || undefined,
         sourcePath: window.location.pathname,
@@ -157,8 +158,9 @@ export default function ContactForm({ kind, form: provided, opportunity: target 
         website: optional("website"),
         attachments: attachments.length ? attachments : undefined,
       });
+      const reference = `TGC-${String(enquiryId).slice(-6).toUpperCase()}`;
       try {
-        sessionStorage.setItem("enquiry-success", JSON.stringify({ title: form.successTitle, message: form.successMessage }));
+        sessionStorage.setItem("enquiry-success", JSON.stringify({ title: form.successTitle, message: form.successMessage, reference: kind === "application" ? reference : undefined }));
       } catch { /* storage unavailable; the thank-you page has its own wording */ }
       setSubmitted(true);
       router.push(`/thank-you?type=${kind}`);

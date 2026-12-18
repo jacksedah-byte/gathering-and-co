@@ -13,6 +13,8 @@ import { BookCallLink } from "./contact-links";
 import { AnimatedIcon } from "./animated-icons";
 import BrandWatermark from "./brand-watermark";
 import { Md } from "./cms-render";
+import EventListing from "./event-list";
+import type { EventCardItem } from "./event-cards";
 import { HOME_HERO } from "../../convex/positioning";
 
 
@@ -38,9 +40,9 @@ export type HomeData = {
   approach: HomeBlock;
   cta: HomeBlock;
   /** Editable headings of the homepage's built-in sections (Page sections in the CMS). */
-  heads: Record<"promise" | "services" | "work" | "people" | "platforms" | "insights" | "faqs", HomeBlock>;
-  /** Upcoming events (up to three), shown near the top of the page when there are any. */
-  upcoming: { slug: string; title: string; day: string; month: string; when: string; where: string; register: boolean }[];
+  heads: Record<"promise" | "services" | "work" | "people" | "platforms" | "insights" | "faqs" | "upcoming", HomeBlock>;
+  /** All upcoming events, shown near the top of the page when there are any. */
+  upcoming: EventCardItem[];
 };
 
 function Heading({ block }: { block: HomeBlock }) {
@@ -84,13 +86,13 @@ export default function HomeExperience({ data }: { data: HomeData }) {
       </section>
 
       {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>
-      {upcoming.length > 0 && <section className="reference-sheet home-upcoming-section" id="upcoming" aria-labelledby="home-upcoming-title">
-        <div className="home-upcoming-head"><p className="reference-kicker">Coming up</p><h2 id="home-upcoming-title">Join us at our <em>next gathering.</em></h2><Link className="reference-text-link" href="/events">All events</Link></div>
-        <div className="cms-event-list home-upcoming">{upcoming.map((event) => <Link key={event.slug} className="cms-event-row" href={`/events/${event.slug}`}>
-          <span className="cms-event-date"><b><Md text={event.day} /></b><span><Md text={event.month} /></span></span>
-          <span className="cms-event-row-copy"><span className="cms-event-row-meta">{event.when}{event.where && ` · ${event.where}`}</span><h3><Md text={event.title} /></h3></span>
-          <span className={`cms-event-action${event.register ? "" : " cms-event-action-quiet"}`} aria-hidden="true">{event.register ? "Register" : "Details"}</span>
-        </Link>)}</div>
+      {!heads.upcoming.hidden && upcoming.length > 0 && <section className="reference-sheet home-upcoming-section" id="upcoming" aria-labelledby="home-upcoming-title">
+        <div className="home-upcoming-head">
+          <p className="reference-kicker"><Md text={heads.upcoming.eyebrow} /></p>
+          <h2 id="home-upcoming-title"><Heading block={heads.upcoming} /></h2>
+          <Link className="reference-text-link" href={heads.upcoming.buttonUrl || "/events"}><Md text={heads.upcoming.buttonLabel || "All events"} /></Link>
+        </div>
+        <EventListing events={upcoming} />
       </section>}
       {!heads.promise.hidden && <section className="reference-sheet promise-section has-watermark" id="why-us" aria-labelledby="promise-title"><BrandWatermark position="top-right" />
         <div className="reference-section-head" data-motion="rise"><p className="reference-kicker"><Md text={heads.promise.eyebrow} /></p><h2 id="promise-title"><Heading block={heads.promise} /></h2>{heads.promise.intro && <p className="reference-section-lead"><Md text={heads.promise.intro} /></p>}</div>

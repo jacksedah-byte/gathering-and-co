@@ -28,6 +28,10 @@ export type FormDef = {
   successTitle: string;
   successMessage: string;
   consentText: string;
+  /** Optional reply email sent to the person who wrote. Use {name} for their first name. */
+  autoReplyEnabled?: boolean;
+  autoReplySubject?: string;
+  autoReplyBody?: string;
   fields: FormFieldDef[];
 };
 

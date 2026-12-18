@@ -3,6 +3,7 @@ import { SectionGrid, SectionText } from "../content-blocks";
 import { getSections, section } from "../site-sections";
 import PageFrame from "../page-frame";
 import ContactForm from "../contact-form";
+import WhatHappensNext, { PARTNERSHIP_STEPS } from "../what-happens-next";
 import { contactEmails, getCollection, getForm, getSiteConfig, pageMetadata, refList, str, strings } from "../cms-data";
 import { Testimonials } from "../entry-views";
 import { Md } from "../cms-render";
@@ -33,6 +34,7 @@ export default async function PartnershipsPage() {
     <SectionText s={section(sections, "partnerships-why")} />
     <SectionGrid s={section(sections, "partnerships-steps")} tone="navy" columns={4} />
     <div className="contact-page-grid" id="partnership-form"><div>{types.intro && <p className="route-large-copy"><Md text={types.intro} /></p>}{!types.hidden && types.items.length > 0 && <div className="partnership-types">{types.items.map((item, index) => <div key={item.title}><span>{String(index + 1).padStart(2, "0")}</span><Md text={item.title} /></div>)}</div>}<p className="cms-muted">Prefer email? Write to <a href={`mailto:${partnerships}`}><Md text={partnerships} /></a>. Looking for decks and media kits? <Link href="/resources">See downloads</Link>.</p></div><ContactForm kind="partnership" form={form} /></div>
+    <WhatHappensNext steps={PARTNERSHIP_STEPS} />
     <Testimonials items={testimonials.items.slice(0, 6)} bundle={testimonials} heading="What partners say" />
   </PageFrame>;
 }

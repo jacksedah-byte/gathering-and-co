@@ -21,6 +21,7 @@ import {
 } from "./lib";
 import { DEFAULT_CONTACT_EMAIL, DEFAULT_BOOKING_URL, DEFAULT_PARTNERSHIPS_EMAIL } from "./siteDefaults";
 import { COLLECTIONS } from "./collections";
+import { emailConfigured, siteUrl } from "./email";
 
 const recordStatus = v.union(
   v.literal("Published"),
@@ -110,6 +111,7 @@ function cleanExtras(extras: Infer<typeof siteExtras> | undefined): Infer<typeof
     floatingContact: extras.floatingContact ?? "off",
     searchConsoleCode: code || undefined,
     structuredData: extras.structuredData !== false,
+    searchEnabled: extras.searchEnabled !== false,
   };
 }
 
@@ -184,7 +186,8 @@ export const viewer = query({
       .query("cmsMembers")
       .withIndex("by_email", (q) => q.eq("email", email))
       .first();
-    const active = isRoot || member?.status === "Active";
+    const now = Date.now();
+    const active = isRoot || (member?.status === "Active" && (!member.inviteExpiresAt || member.inviteExpiresAt > now));
     const role: CmsRole | null = isRoot ? "Owner" : member?.role ?? null;
 
     return {
@@ -213,7 +216,7 @@ export const touchMember = mutation({
       .first();
     const now = Date.now();
 
-    if (!isRoot && (!member || member.status !== "Active")) {
+    if (!isRoot && (!member || member.status !== "Active" || (member.inviteExpiresAt && member.inviteExpiresAt <= now))) {
       throw new Error("This account is not authorised to manage CMS content.");
     }
 
@@ -906,10 +909,12 @@ export const updateMediaAsset = mutation({
     const identity = await adminIdentity(ctx, "Editor", "media");
     const asset = await ctx.db.get(id);
     if (!asset) throw new Error("That media asset no longer exists.");
+    const cleanAlt = cleanText(altText, 240);
+    if (asset.kind === "image" && !cleanAlt) throw new Error("Add a description (alt text) before saving this image. It helps people who can't see the photo and improves search results.");
     const clamp = (value: number | undefined) => value === undefined ? undefined : Math.min(100, Math.max(0, Math.round(value)));
     await ctx.db.patch(id, {
       name: cleanText(name, 160) || asset.name,
-      altText: cleanText(altText, 240) || undefined,
+      altText: cleanAlt || undefined,
       folder: cleanText(folder, 80) || undefined,
       focalX: clamp(focalX),
       focalY: clamp(focalY),
@@ -970,8 +975,9 @@ export const saveMember = mutation({
     role: v.union(v.literal("Owner"), v.literal("Editor"), v.literal("Viewer")),
     status: v.union(v.literal("Active"), v.literal("Disabled")),
     sections: v.optional(v.array(v.string())),
+    inviteExpiresAt: v.optional(v.number()),
   },
-  handler: async (ctx, { email, name, role, status, sections }) => {
+  handler: async (ctx, { email, name, role, status, sections, inviteExpiresAt }) => {
     const identity = await adminIdentity(ctx, "Owner");
     const normalizedEmail = email.trim().toLowerCase();
     if (!EMAIL_PATTERN.test(normalizedEmail)) throw new Error("Enter a valid email address.");
@@ -988,6 +994,7 @@ export const saveMember = mutation({
         role,
         status,
         sections: role === "Owner" ? undefined : sections?.slice(0, 40),
+        inviteExpiresAt: inviteExpiresAt ?? undefined,
       });
     } else {
       await ctx.db.insert("cmsMembers", {
@@ -998,6 +1005,7 @@ export const saveMember = mutation({
         sections: role === "Owner" ? undefined : sections?.slice(0, 40),
         addedBy: identity.email,
         createdAt: Date.now(),
+        inviteExpiresAt: inviteExpiresAt ?? undefined,
       });
     }
     await logActivity(ctx, identity.email, existing ? "Updated" : "Invited", "Access", normalizedEmail, role);
@@ -1059,30 +1067,56 @@ export const createSubscriber = mutation({
         throw new Error("We're receiving a lot of signups right now. Please try again in a few minutes.");
       }
     }
+    // Double opt-in: when email works, people confirm before they are added to the list.
+    const doubleOptIn = emailConfigured() && Boolean(siteUrl());
+    const confirmToken = randomToken();
+    const confirm = async (address: string, token: string) => {
+      await ctx.scheduler.runAfter(0, internal.newsletter.sendConfirmEmail, { email: address, token });
+    };
     if (existing) {
       if (existing.status === "Unsubscribed") {
+        if (doubleOptIn) {
+          await ctx.db.patch(existing._id, {
+            status: "Pending",
+            updatedAt: now,
+            consentAt: now,
+            consentText: cleanText(consentText, 400) || "Subscribed through the website newsletter form.",
+            confirmToken,
+            confirmedAt: undefined,
+            unsubscribeToken: existing.unsubscribeToken ?? randomToken(),
+          });
+          await confirm(normalizedEmail, confirmToken);
+          return { created: false, pending: true };
+        }
         await ctx.db.patch(existing._id, {
           status: "Subscribed",
           updatedAt: now,
           consentAt: now,
           consentText: cleanText(consentText, 400) || "Subscribed through the website newsletter form.",
           unsubscribeToken: existing.unsubscribeToken ?? randomToken(),
+          confirmedAt: now,
         });
       }
-      return { created: false };
+      return { created: false, pending: existing.status === "Pending" };
     }
-    await emit(ctx, "os", "subscriber.created", { email: normalizedEmail });
     await ctx.db.insert("subscribers", {
       email: normalizedEmail,
       source: cleanText(source, 60) || "Website",
-      status: "Subscribed",
+      status: doubleOptIn ? "Pending" : "Subscribed",
       createdAt: now,
       updatedAt: now,
       consentAt: now,
       consentText: cleanText(consentText, 400) || "Subscribed through the website newsletter form.",
       unsubscribeToken: randomToken(),
+      confirmToken: doubleOptIn ? confirmToken : undefined,
+      confirmedAt: doubleOptIn ? undefined : now,
     });
-    return { created: true };
+    if (doubleOptIn) {
+      await confirm(normalizedEmail, confirmToken);
+      return { created: true, pending: true };
+    }
+    await emit(ctx, "os", "subscriber.created", { email: normalizedEmail });
+    return { created: true, pending: false };
   },
 });
 
@@ -1176,6 +1210,8 @@ export const createEnquiry = mutation({
     utmMedium: v.optional(v.string()),
     utmCampaign: v.optional(v.string()),
     website: v.optional(v.string()),
+    /** The form the visitor used, so its own auto-reply can be sent. */
+    formKey: v.optional(v.string()),
     attachments: v.optional(v.array(v.object({ label: v.string(), fileName: v.string(), storageId: v.id("_storage") }))),
   },
   handler: async (ctx, args) => {
@@ -1259,6 +1295,22 @@ export const createEnquiry = mutation({
       lastActivityAt: now,
       createdAt: now,
     });
+    // A form can have its own reply email; when it does, it replaces the general acknowledgement.
+    let autoReplied = false;
+    const formKey = cleanText(submission.formKey, 60);
+    if (formKey) {
+      const form = await ctx.db.query("forms").withIndex("by_key", (q) => q.eq("key", formKey)).first();
+      if (form?.autoReplyEnabled && form.autoReplyBody?.trim()) {
+        autoReplied = true;
+        await ctx.scheduler.runAfter(0, internal.notify.formAutoReply, {
+          to: email,
+          name,
+          subject: form.autoReplySubject?.trim() || form.title,
+          body: form.autoReplyBody,
+          kind: enquiry.kind,
+        });
+      }
+    }
     // GatherOS: applications become applicants, everything else becomes a lead.
     if (enquiry.kind === "application") await emit(ctx, "os", "application.created", { name: enquiry.name, email: enquiry.email, phone: enquiry.phone, opportunity: opportunityTitle ?? enquiry.type });
     else await emit(ctx, "os", "lead.created", { kind: enquiry.kind, name: enquiry.name, email: enquiry.email, phone: enquiry.phone, organisation: enquiry.organisation, subject: enquiry.type, message: enquiry.message, landingPath: enquiry.landingPath });
@@ -1271,6 +1323,7 @@ export const createEnquiry = mutation({
       type: opportunityTitle ?? enquiry.type,
       message: enquiry.message,
       files: attachments.length || undefined,
+      acknowledged: autoReplied || undefined,
     });
     return id;
   },

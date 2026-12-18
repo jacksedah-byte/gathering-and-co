@@ -694,3 +694,7 @@ html[data-theme="dark"] .founder-story { background: rgb(20 36 54); color: rgb(2
 .floating-contact-wa { width: 56px; height: 56px; color: #fff; background: #25d366; border-radius: 50%; }
 .floating-contact-book { height: 46px; padding: 0 18px; color: var(--ref-paper); background: var(--ref-navy); border-radius: 999px; font: 700 13px var(--ref-font); }
 @media print { .floating-contact, .site-popup-backdrop { display: none; } }
+
+/* Header search link */
+.site-header.route-header .desktop-nav a.header-search-link { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(250,245,240,.28); border-radius: 50%; color: rgba(250,245,240,.9); }
+.site-header.route-header .desktop-nav a.header-search-link:hover, .site-header.route-header .desktop-nav a.header-search-link:focus-visible { border-color: var(--ref-green); color: var(--ref-green); }

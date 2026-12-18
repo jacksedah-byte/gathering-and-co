@@ -32,3 +32,35 @@ html[data-theme="dark"] .people-card .team-socials a { color: rgb(243 238 231); 
 html[data-theme="dark"] .people-card .team-socials a:hover { color: rgb(12 24 37); background: rgb(51 204 122); border-color: rgb(51 204 122); }
 html[data-theme="dark"] .people-viewer-nav { background: linear-gradient(to top, rgb(16 30 46) 60%, transparent); }
 html[data-theme="dark"] .people-viewer-nav .people-viewer-hint { color: rgb(196 205 216); }
+
+/* Site search, dark */
+html[data-theme="dark"] .site-search-field > svg { color: rgb(196 205 216); }
+html[data-theme="dark"] .site-search-field input { border-color: rgb(250 245 240 / 0.22); color: rgb(243 238 231); background: rgb(20 36 54); }
+html[data-theme="dark"] .site-search-field input::placeholder { color: rgb(196 205 216); }
+html[data-theme="dark"] .site-search-suggestions, html[data-theme="dark"] .site-search-status, html[data-theme="dark"] .site-search-type, html[data-theme="dark"] .site-search-description { color: rgb(196 205 216); }
+html[data-theme="dark"] .site-search-chip { border-color: rgb(250 245 240 / 0.22); color: rgb(243 238 231); }
+html[data-theme="dark"] .site-search-chip:hover { border-color: rgb(51 204 122); background: rgb(250 245 240 / 0.08); }
+html[data-theme="dark"] .site-search-results, html[data-theme="dark"] .site-search-results li { border-color: rgb(250 245 240 / 0.15); }
+html[data-theme="dark"] .site-search-result:hover { background: rgb(250 245 240 / 0.04); }
+html[data-theme="dark"] .site-search-title, html[data-theme="dark"] .site-search-open { color: rgb(243 238 231); }
+
+/* Upcoming event cards, filters and badges, dark */
+html[data-theme="dark"] .event-filter { border-color: rgb(250 245 240 / 0.24); color: rgb(243 238 231); }
+html[data-theme="dark"] .event-filter span { color: rgb(243 238 231); background: rgb(250 245 240 / 0.1); }
+html[data-theme="dark"] .event-filter:hover { border-color: rgb(250 245 240 / 0.55); }
+html[data-theme="dark"] .event-filter[aria-pressed="true"] { border-color: rgb(51 204 122); color: rgb(12 24 37); background: rgb(51 204 122); }
+html[data-theme="dark"] .event-filter[aria-pressed="true"] span { color: rgb(12 24 37); background: rgb(250 245 240 / 0.75); }
+html[data-theme="dark"] .event-listing-status { color: rgb(196 205 216); }
+html[data-theme="dark"] .event-card-link { border-color: rgb(250 245 240 / 0.1); background: rgb(20 36 54); }
+html[data-theme="dark"] .event-card-link:hover { border-color: rgb(51 204 122 / 0.4); box-shadow: 0 20px 44px -20px rgb(0 0 0 / 0.7); }
+html[data-theme="dark"] .event-card-meta, html[data-theme="dark"] .event-card-summary { color: rgb(196 205 216); }
+html[data-theme="dark"] .event-card h3 { color: rgb(243 238 231); }
+html[data-theme="dark"] .event-card-host { color: rgb(114 233 169); }
+html[data-theme="dark"] .event-card-foot { border-top-color: rgb(250 245 240 / 0.12); }
+html[data-theme="dark"] .event-card-action { color: rgb(243 238 231); }
+html[data-theme="dark"] .event-card-action-quiet { color: rgb(196 205 216); }
+html[data-theme="dark"] .event-type-pill { color: rgb(114 233 169); background: rgb(51 204 122 / 0.16); }
+html[data-theme="dark"] .event-type-pill.event-type-partner { color: #b9d8f4; background: rgb(76 141 204 / 0.24); }
+html[data-theme="dark"] .event-type-pill.event-type-client { color: #f6d59c; background: rgb(183 121 31 / 0.24); }
+html[data-theme="dark"] .event-type-pill.event-type-community { color: #a8ebc5; background: rgb(51 204 122 / 0.18); }
+html[data-theme="dark"] .event-type-pill.event-type-other { color: rgb(243 238 231); background: rgb(250 245 240 / 0.1); }

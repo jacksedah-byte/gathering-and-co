@@ -5,15 +5,27 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { useCms } from "./cms-context";
-import { Button, Card, EmptyState, Notice, PageHeader, Skeleton, StatusPill, TextArea, TextField, dateTime, errorMessage, relativeTime, useUi } from "./cms-ui";
+import { Button, Card, EmptyState, Notice, PageHeader, SelectField, Skeleton, StatusPill, TextArea, TextField, dateTime, errorMessage, fromLocalInput, relativeTime, toLocalInput, useUi } from "./cms-ui";
 
 type Campaign = Doc<"campaigns">;
+type CampaignResult = { delivered: number; opened: number; clicked: number; bounced: number; complained: number; unsubscribed: number };
+
+function webhookUrl() {
+  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
+  if (!url) return null;
+  return `${url.replace(/\/+$/, "").replace(/\.convex\.cloud$/, ".convex.site")}/resend/webhook`;
+}
+
+function rate(part: number, whole: number) {
+  return whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–";
+}
 
 export function NewsletterPanel() {
   const { itemId, openItem, canEdit, role } = useCms();
   const { toast } = useUi();
   const campaigns = useQuery(api.newsletter.listCampaigns, {}) as Campaign[] | undefined;
   const status = useQuery(api.newsletter.status, {});
+  const results = useQuery(api.newsletter.campaignStats, {});
   const settings = useQuery(api.site.getAdminCmsSettings, {});
   const save = useMutation(api.newsletter.saveCampaign);
   const editable = canEdit("newsletter");
@@ -22,7 +34,7 @@ export function NewsletterPanel() {
     const campaign = itemId === "new" ? null : campaigns?.find((row) => row._id === itemId);
     if (itemId !== "new" && campaigns === undefined) return <div className="cms-page"><Skeleton rows={8} /></div>;
     if (itemId !== "new" && !campaign) return <div className="cms-page"><EmptyState icon="?" title="Newsletter not found" action={<Button onClick={() => openItem(null)}>All newsletters</Button>} /></div>;
-    return <CampaignEditor key={itemId} campaign={campaign ?? null} subscribed={status?.subscribed ?? 0} emailConfigured={Boolean(status?.emailConfigured)} siteUrlConfigured={Boolean(status?.siteUrlConfigured)} ownerSends={Boolean(settings?.requireApproval) && role !== "Owner"} />;
+    return <CampaignEditor key={itemId} campaign={campaign ?? null} subscribed={status?.subscribed ?? 0} segments={status?.segments ?? []} emailConfigured={Boolean(status?.emailConfigured)} siteUrlConfigured={Boolean(status?.siteUrlConfigured)} ownerSends={Boolean(settings?.requireApproval) && role !== "Owner"} results={campaign ? results?.stats[campaign._id] ?? null : null} />;
   }
 
   return <div className="cms-page">
@@ -43,16 +55,28 @@ export function NewsletterPanel() {
             <span className="cms-thumb cms-thumb-empty" aria-hidden="true">✈</span>
             <button type="button" className="cms-entry-main" onClick={() => openItem(row._id)}>
               <b>{row.subject}</b>
-              <small>{row.status === "Sent" ? `Sent ${dateTime(row.sentAt)} to ${row.sentCount ?? 0} of ${row.recipients ?? 0}` : row.status === "Sending" ? `Sending… ${row.sentCount ?? 0} of ${row.recipients ?? 0}` : `Edited ${relativeTime(row.updatedAt)} by ${row.updatedBy.split("@")[0]}`}</small>
+              <small>{row.status === "Sent" ? `Sent ${dateTime(row.sentAt)} to ${row.sentCount ?? 0} of ${row.recipients ?? 0}` : row.status === "Sending" ? `Sending… ${row.sentCount ?? 0} of ${row.recipients ?? 0}` : `Edited ${relativeTime(row.updatedAt)} by ${row.updatedBy.split("@")[0]}`}{row.status !== "Draft" && row.status !== "Failed" && results?.stats[row._id] ? ` · ${results.stats[row._id].opened} opened · ${results.stats[row._id].clicked} clicked${results.stats[row._id].bounced ? ` · ${results.stats[row._id].bounced} bounced` : ""}` : ""}</small>
             </button>
             <div className="cms-entry-meta"><StatusPill status={row.status} /></div>
           </li>)}
         </ul>}
     </Card>
+    {results && results.problems.length > 0 && <Card title="Bounces and complaints" description="Addresses that could not receive a newsletter, or marked it as spam. Remove an address from Subscribers if it keeps failing.">
+      <div className="cms-table-wrap"><table className="cms-table">
+        <thead><tr><th>Email</th><th>Problem</th><th>Newsletter</th><th>When</th></tr></thead>
+        <tbody>{results.problems.slice(0, 25).map((row) => <tr key={row.id}>
+          <td><b>{row.email}</b></td>
+          <td>{row.type === "bounced" ? "Bounced" : "Marked as spam"}{row.detail && <small className="cms-cell-sub">{row.detail}</small>}</td>
+          <td>{row.campaignSubject}</td>
+          <td title={dateTime(row.at)}>{relativeTime(row.at)}</td>
+        </tr>)}</tbody>
+      </table></div>
+    </Card>}
+    {results && !results.webhookConfigured && campaigns?.some((row) => row.status !== "Draft" && row.status !== "Failed") && <Notice tone="info" title="Bounce and delivery events are not switched on yet.">Add <code>RESEND_WEBHOOK_SECRET</code> on Convex, then point a Resend webhook at <code>{webhookUrl() ?? "your Convex site address"}/resend/webhook</code> to log bounces, complaints and deliveries automatically. Opens and clicks already work without it.</Notice>}
   </div>;
 }
 
-function CampaignEditor({ campaign, subscribed, emailConfigured, siteUrlConfigured, ownerSends }: { campaign: Campaign | null; subscribed: number; emailConfigured: boolean; siteUrlConfigured: boolean; ownerSends: boolean }) {
+function CampaignEditor({ campaign, subscribed, segments, emailConfigured, siteUrlConfigured, ownerSends, results }: { campaign: Campaign | null; subscribed: number; segments: { source: string; count: number }[]; emailConfigured: boolean; siteUrlConfigured: boolean; ownerSends: boolean; results: CampaignResult | null }) {
   const { openItem, canEdit, viewer, setDirty } = useCms();
   const { toast, confirm } = useUi();
   const save = useMutation(api.newsletter.saveCampaign);
@@ -60,18 +84,23 @@ function CampaignEditor({ campaign, subscribed, emailConfigured, siteUrlConfigur
   const remove = useMutation(api.newsletter.deleteCampaign);
   const sendTest = useMutation(api.newsletter.sendTest);
   const send = useMutation(api.newsletter.sendCampaign);
+  const schedule = useMutation(api.newsletter.scheduleCampaign);
   const [subject, setSubject] = useState(campaign?.subject === "Untitled newsletter" ? "" : campaign?.subject ?? "");
   const [preheader, setPreheader] = useState(campaign?.preheader ?? "");
   const [body, setBody] = useState(campaign?.body ?? "");
+  const [audience, setAudience] = useState(campaign?.audience ?? "");
+  const [sendAt, setSendAt] = useState(toLocalInput(campaign?.scheduledAt));
   const [testTo, setTestTo] = useState(viewer.email ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const locked = campaign ? campaign.status === "Sent" || campaign.status === "Sending" : false;
   const editable = canEdit("newsletter") && !locked;
-  const dirty = Boolean(campaign) && (subject !== (campaign!.subject === "Untitled newsletter" ? "" : campaign!.subject) || preheader !== (campaign!.preheader ?? "") || body !== campaign!.body);
+  const targetCount = audience ? segments.find((segment) => segment.source === audience)?.count ?? 0 : subscribed;
+  const dirty = Boolean(campaign) && (subject !== (campaign!.subject === "Untitled newsletter" ? "" : campaign!.subject) || preheader !== (campaign!.preheader ?? "") || body !== campaign!.body || audience !== (campaign!.audience ?? "") || sendAt !== toLocalInput(campaign!.scheduledAt));
   useEffect(() => { setDirty(dirty); return () => setDirty(false); }, [dirty, setDirty]);
 
   const persist = async () => {
-    const id = await save({ id: campaign?._id, subject: subject || "Untitled newsletter", preheader: preheader || undefined, body });
+    const at = fromLocalInput(sendAt) ?? null;
+    const id = await save({ id: campaign?._id, subject: subject || "Untitled newsletter", preheader: preheader || undefined, body, audience: audience || undefined, scheduledAt: at });
     setDirty(false);
     return id as Id<"campaigns">;
   };
@@ -84,6 +113,17 @@ function CampaignEditor({ campaign, subscribed, emailConfigured, siteUrlConfigur
     {campaign?.status === "Sending" && <Notice tone="info" title="Sending now.">{campaign.sentCount ?? 0} of {campaign.recipients ?? 0} delivered so far. This page updates by itself.</Notice>}
     {campaign?.status === "Sent" && <Notice tone="success" title={`Sent ${dateTime(campaign.sentAt)}.`}>{campaign.sentCount ?? 0} delivered{campaign.failedCount ? `, ${campaign.failedCount} failed` : ""}. Duplicate it to send something similar.</Notice>}
     {campaign?.status === "Failed" && <Notice tone="danger" title="Sending stopped.">{campaign.error ?? "Something went wrong."} You can try again.</Notice>}
+    {campaign && campaign.status === "Draft" && campaign.scheduledAt && <Notice tone="info" title={`Scheduled for ${dateTime(campaign.scheduledAt)}.`}>It goes out automatically to the chosen group. Change or cancel the time below.</Notice>}
+    {campaign && results && campaign.status !== "Draft" && <Card title="Results" description="Opens and clicks are measured with a small invisible image and wrapped links. Some inboxes block these, so real reads may be a little higher.">
+      <div className="cms-stat-grid">
+        <div className="cms-stat"><span>Delivered</span><b>{results.delivered}</b><small>{campaign.sentCount ?? 0} sent</small></div>
+        <div className="cms-stat"><span>Opened</span><b>{results.opened}</b><small>{rate(results.opened, results.delivered || campaign.sentCount || 0)} of delivered</small></div>
+        <div className="cms-stat"><span>Clicked</span><b>{results.clicked}</b><small>{rate(results.clicked, results.delivered || campaign.sentCount || 0)} of delivered</small></div>
+        <div className="cms-stat"><span>Bounced</span><b>{results.bounced}</b><small>Not delivered</small></div>
+        <div className="cms-stat"><span>Complaints</span><b>{results.complained}</b><small>Marked as spam</small></div>
+        <div className="cms-stat"><span>Unsubscribed</span><b>{results.unsubscribed}</b><small>After this newsletter</small></div>
+      </div>
+    </Card>}
 
     <div className="cms-editor-layout">
       <div className="cms-editor-main">
@@ -114,15 +154,23 @@ function CampaignEditor({ campaign, subscribed, emailConfigured, siteUrlConfigur
           <div className="cms-publish">
             {editable && <Button variant="secondary" className="cms-block" busy={busy === "save"} onClick={async () => { setBusy("save"); try { const id = await persist(); toast("Saved"); if (!campaign) openItem(id, { replace: true }); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); } }}>Save</Button>}
             {editable && <>
+              <SelectField label="Send to" value={audience} options={[{ value: "", label: `All subscribers (${subscribed})` }, ...segments.map((segment) => ({ value: segment.source, label: `${segment.source} (${segment.count})` }))]} onChange={(event) => setAudience(event.target.value)} help="Groups follow where each person signed up." />
               <TextField label="Send a test to" type="email" value={testTo} onChange={(event) => setTestTo(event.target.value)} />
               <Button variant="ghost" className="cms-block" busy={busy === "test"} disabled={!emailConfigured || !campaign} onClick={async () => { setBusy("test"); try { const id = await persist(); await sendTest({ id, to: testTo }); toast(`Test sent to ${testTo}`); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); } }}>Send test</Button>
               <hr className="cms-rule" />
               {ownerSends ? <p className="cms-hint">An Owner sends newsletters. Save it and let them know it&apos;s ready.</p>
-                : <Button variant="primary" className="cms-block" busy={busy === "send"} disabled={!emailConfigured || !siteUrlConfigured || !campaign || subscribed === 0} onClick={async () => {
-                  if (!(await confirm({ title: `Send to ${subscribed} ${subscribed === 1 ? "subscriber" : "subscribers"}?`, body: <>“{subject || "Untitled newsletter"}” goes out now. This can&apos;t be undone.</>, confirmLabel: "Send now" }))) return;
-                  setBusy("send");
-                  try { const id = await persist(); await send({ id }); toast("Sending started"); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); }
-                }}>Send to {subscribed} {subscribed === 1 ? "subscriber" : "subscribers"}</Button>}
+                : <>
+                  <Button variant="primary" className="cms-block" busy={busy === "send"} disabled={!emailConfigured || !siteUrlConfigured || !campaign || targetCount === 0} onClick={async () => {
+                    if (!(await confirm({ title: `Send to ${targetCount} ${targetCount === 1 ? "subscriber" : "subscribers"}?`, body: <>“{subject || "Untitled newsletter"}” goes out now. This can&apos;t be undone.</>, confirmLabel: "Send now" }))) return;
+                    setBusy("send");
+                    try { const id = await persist(); await send({ id }); toast("Sending started"); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); }
+                  }}>Send to {targetCount} {targetCount === 1 ? "subscriber" : "subscribers"}</Button>
+                  <TextField label="Or send later (Nairobi time)" type="datetime-local" value={sendAt} onChange={(event) => setSendAt(event.target.value)} help="Saved with the newsletter. Clear it to cancel a scheduled send." />
+                  {sendAt && <Button variant="secondary" className="cms-block" busy={busy === "schedule"} disabled={!emailConfigured || !siteUrlConfigured || !campaign || targetCount === 0} onClick={async () => {
+                    setBusy("schedule");
+                    try { const id = await persist(); await schedule({ id, at: fromLocalInput(sendAt) ?? null }); toast("Send time saved"); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); }
+                  }}>Save send time</Button>}
+                </>}
               {!emailConfigured && <p className="cms-hint">Sending needs a Resend key on Convex.</p>}
               {emailConfigured && !siteUrlConfigured && <p className="cms-hint">Sending needs SITE_URL on Convex for unsubscribe links.</p>}
             </>}

@@ -1,7 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportClientError } from "./error-reporter";
+
 /* Last-resort page if the site layout itself fails. Kept self-contained on purpose. */
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    reportClientError({ message: error?.message || "Layout error", stack: error?.stack, digest: error?.digest, source: "layout" });
+  }, [error]);
   return <html lang="en">
     <body style={{ margin: 0, minHeight: "100svh", display: "grid", placeItems: "center", padding: "24px", background: "#1f3954", color: "#faf5f0", fontFamily: "system-ui, sans-serif" }}>
       <main style={{ maxWidth: 520, textAlign: "center" }}>

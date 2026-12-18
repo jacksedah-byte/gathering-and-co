@@ -43,6 +43,7 @@ export function SiteHeader() {
   const logoImageUrl = useCmsMediaUrl(design.logoImageUrl);
   const brandText = design.logoText?.trim() || "the gathering&co.";
   const navigation = design.navigation.filter((item) => item.label.trim() && safeCmsHref(item.href));
+  const searchEnabled = settings.extras?.searchEnabled !== false;
   const announcementHref = safeCmsHref(settings.announcementHref);
   const showAnnouncement =
     settings.announcementEnabled && Boolean(settings.announcementText.trim()) && announcementOpen && withinDates(settings.extras?.announcementStart, settings.extras?.announcementEnd);
@@ -72,12 +73,12 @@ export function SiteHeader() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
       </Link>
-      <nav className="desktop-nav" aria-label="Main navigation">{navigation.map((item) => <DesktopNavItem key={`${item.label}-${item.href}`} item={item} />)}</nav>
+      <nav className="desktop-nav" aria-label="Main navigation">{navigation.map((item) => <DesktopNavItem key={`${item.label}-${item.href}`} item={item} />)}{searchEnabled && <Link className="header-search-link" href="/search" aria-label="Search the website" title="Search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></Link>}</nav>
       <ThemeToggle />
       <Link className="header-cta" href={safeCmsHref(design.headerActionUrl) || "/start-a-project"}><Md text={design.headerActionLabel} /></Link>
       <button className="menu-toggle route-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
     </header>
-    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map((item, index) => <div className="menu-panel-group" key={`${item.label}-${item.href}`}><Link href={safeCmsHref(item.href)} {...newTabProps(item.newTab)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span><Md text={item.label} /></Link>{!!item.children?.length && <div className="menu-panel-sub">{item.children.filter((child) => child.label.trim() && safeCmsHref(child.href)).map((child) => <Link key={`${child.label}-${child.href}`} href={safeCmsHref(child.href)} {...newTabProps(child.newTab)} onClick={() => setMenuOpen(false)}><Md text={child.label} /></Link>)}</div>}</div>)}</nav>
+    <nav className={`menu-panel ${menuOpen ? "menu-panel-open" : ""}`} id="public-menu" aria-label="Mobile navigation" aria-hidden={!menuOpen}>{navigation.map((item, index) => <div className="menu-panel-group" key={`${item.label}-${item.href}`}><Link href={safeCmsHref(item.href)} {...newTabProps(item.newTab)} onClick={() => setMenuOpen(false)}><span>0{index + 1}</span><Md text={item.label} /></Link>{!!item.children?.length && <div className="menu-panel-sub">{item.children.filter((child) => child.label.trim() && safeCmsHref(child.href)).map((child) => <Link key={`${child.label}-${child.href}`} href={safeCmsHref(child.href)} {...newTabProps(child.newTab)} onClick={() => setMenuOpen(false)}><Md text={child.label} /></Link>)}</div>}</div>)}{searchEnabled && <div className="menu-panel-group"><Link href="/search" onClick={() => setMenuOpen(false)}><span>{String(navigation.length + 1).padStart(2, "0")}</span>Search</Link></div>}</nav>
   </>;
 }
 
@@ -103,9 +104,11 @@ function FooterNewsletter() {
       const result = await createSubscriber({ email, source: "Footer", consentText: NEWSLETTER_CONSENT });
       setStatus("done");
       setMessage(
-        result.created
-          ? settings.newsletterSuccess
-          : "You’re already on the list. Thank you.",
+        result.pending
+          ? "Almost there. Check your inbox and open the link to confirm your email."
+          : result.created
+            ? settings.newsletterSuccess
+            : "You’re already on the list. Thank you.",
       );
       setEmail("");
     } catch (error) {

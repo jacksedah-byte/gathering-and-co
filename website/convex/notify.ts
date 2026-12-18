@@ -46,20 +46,24 @@ export const newEnquiry = internalAction({
     type: v.optional(v.string()),
     message: v.string(),
     files: v.optional(v.number()),
+    /** True when the form has its own auto-reply, so the general acknowledgement is skipped. */
+    acknowledged: v.optional(v.boolean()),
   },
   handler: async (ctx, enquiry) => {
     // A short acknowledgement to the person who wrote, worded in Page sections.
     const reply = await ctx.runQuery(internal.content.emailWording, { slug: enquiry.kind === "application" ? "email-application-reply" : "email-enquiry-reply" });
-    if (!reply.hidden && reply.body.trim()) {
+    if (!enquiry.acknowledged && !reply.hidden && reply.body.trim()) {
       const firstName = enquiry.name.split(/\s+/)[0] ?? enquiry.name;
       const body = reply.body.replace(/\{name\}/g, firstName).replace(/\{role\}/g, enquiry.type ?? "this opportunity");
+      const subject = reply.heading || "Thank you for getting in touch";
       const result = await sendEmail({
         to: [enquiry.email],
-        subject: reply.heading || "Thank you for getting in touch",
+        subject,
         html: emailLayout(`${reply.heading ? `<h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(reply.heading)}</h1>` : ""}${textToHtml(body)}`),
         replyTo: enquiry.kind === "partnership" ? DEFAULT_PARTNERSHIPS_EMAIL : DEFAULT_CONTACT_EMAIL,
       });
       if (!result.sent) console.error("Enquiry acknowledgement failed.", result.reason);
+      await ctx.runMutation(internal.emailLog.log, { to: enquiry.email, subject, kind: "Enquiry acknowledgement", status: result.sent ? "sent" : "failed", error: result.sent ? undefined : result.reason });
     }
 
     const apiKey = process.env.RESEND_API_KEY;
@@ -111,8 +115,26 @@ ${enquiry.files ? `<p style="color:#1f3954;font-size:14px"><strong>${enquiry.fil
     });
     if (!response.ok) {
       console.error("Enquiry alert email failed.", response.status, await response.text());
+      await ctx.runMutation(internal.emailLog.log, { to: to.join(", "), subject: `${label} from ${enquiry.name}`, kind: "Team alert", status: "failed", error: `resend ${response.status}` });
       return { sent: false, reason: `resend ${response.status}` };
     }
+    await ctx.runMutation(internal.emailLog.log, { to: to.join(", "), subject: `${label} from ${enquiry.name}`, kind: "Team alert", status: "sent" });
     return { sent: true };
+  },
+});
+
+/** The reply set on a form in the CMS, sent to the person who wrote. */
+export const formAutoReply = internalAction({
+  args: { to: v.string(), name: v.string(), subject: v.string(), body: v.string(), kind: v.string() },
+  handler: async (ctx, { to, name, subject, body, kind }) => {
+    const firstName = name.split(/\s+/)[0] ?? name;
+    const text = body.replace(/\{name\}/g, firstName);
+    const result = await sendEmail({
+      to: [to],
+      subject,
+      html: emailLayout(textToHtml(text)),
+      replyTo: kind === "partnership" ? DEFAULT_PARTNERSHIPS_EMAIL : DEFAULT_CONTACT_EMAIL,
+    });
+    await ctx.runMutation(internal.emailLog.log, { to, subject, kind: "Form auto-reply", status: result.sent ? "sent" : "failed", error: result.sent ? undefined : result.reason });
   },
 });

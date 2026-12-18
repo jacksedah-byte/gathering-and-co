@@ -106,7 +106,23 @@ export default function SettingsExtras({ extras, onChange, saving }: Props & { s
       <section className="admin-box">
         <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
           <div>
-            <p className="admin-kicker">06 / SEARCH ENGINES</p>
+            <p className="admin-kicker">06 / WEBSITE SEARCH</p>
+            <h2>Help visitors find things</h2>
+            <p>The search page at <b>/search</b> covers services, experiences, events, insights, people, downloads and answers. This switch controls the Search link in the header and mobile menu.</p>
+          </div>
+        </div>
+        <div className="settings-grid">
+          <label className="admin-toggle admin-field-span">
+            <input type="checkbox" checked={extras.searchEnabled !== false} onChange={(e) => onChange({ searchEnabled: e.target.checked })} />
+            Show the Search link on the website
+          </label>
+        </div>
+      </section>
+
+      <section className="admin-box">
+        <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
+          <div>
+            <p className="admin-kicker">07 / SEARCH ENGINES</p>
             <h2>How Google sees the site</h2>
             <p>Per-page titles, descriptions and the option to hide a page are in each page&apos;s SEO tab.</p>
           </div>

@@ -118,6 +118,7 @@ export function ApplicationsPanel() {
                     <small>{roleOf(row)}</small>
                     <span className="cms-board-tags">
                       {row.rating ? <Stars value={row.rating} /> : null}
+                      {row.interviewAt ? <span className="cms-chip cms-chip-green">Interview {relativeTime(row.interviewAt)}</span> : null}
                       {row.location ? <span className="cms-chip">{row.location}</span> : null}
                       {row.attachments?.length ? <span className="cms-chip cms-chip-green">{row.attachments.length === 1 ? "CV" : `${row.attachments.length} files`}</span> : null}
                       {(row.tags ?? []).slice(0, 2).map((tag) => <span key={tag} className="cms-chip">{tag}</span>)}

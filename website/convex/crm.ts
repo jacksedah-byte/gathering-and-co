@@ -6,7 +6,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { applicationStage, enquiryStage } from "./schema";
 import { adminIdentity, cleanText, EMAIL_PATTERN, logActivity } from "./lib";
-import { emailConfigured, emailLayout, sendEmail, textToHtml } from "./email";
+import { emailConfigured, emailLayout, escapeHtml, sendEmail, siteUrl, textToHtml } from "./email";
 
 type Stage = NonNullable<Doc<"enquiries">["stage"]>;
 
@@ -114,6 +114,14 @@ export const updateEnquiry = mutation({
     await addTimeline(ctx, id, "change", changes.join(" · "), identity.email);
     if (patch.stage) await logActivity(ctx, identity.email, "Moved", "Enquiry", enquiry.name, `${currentStage} → ${patch.stage}`);
     if (patch.reviewStage) await logActivity(ctx, identity.email, "Moved", "Application", `${enquiry.name} · ${enquiry.opportunityTitle ?? enquiry.opportunity ?? ""}`, `${enquiry.reviewStage ?? "New"} → ${patch.reviewStage}`);
+    if (patch.reviewStage && enquiry.kind === "application" && emailConfigured()) {
+      await ctx.scheduler.runAfter(0, internal.crm.deliverStatusEmail, {
+        to: enquiry.email,
+        name: enquiry.name,
+        opportunityTitle: enquiry.opportunityTitle ?? enquiry.opportunity ?? "the opportunity",
+        stage: patch.reviewStage,
+      });
+    }
   },
 });
 
@@ -242,5 +250,116 @@ export const markReply = internalMutation({
     const note = await ctx.db.get(noteId);
     if (!note) return;
     await ctx.db.patch(noteId, { body: `${error ? `Not delivered (${error}): ` : "Sent: "}${subject}\n\n${body}` });
+  },
+});
+
+/** Public status check for an applicant, using the reference shown when they applied. */
+export const applicationStatus = query({
+  args: { reference: v.string() },
+  handler: async (ctx, { reference }) => {
+    const clean = reference.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const suffix = clean.replace(/^TGC/, "");
+    if (suffix.length < 4) return null;
+    const rows = await ctx.db.query("enquiries").withIndex("by_kind", (q) => q.eq("kind", "application")).order("desc").take(500);
+    const match = rows.find((row) => String(row._id).slice(-6).toUpperCase() === suffix.slice(-6));
+    if (!match) return null;
+    return {
+      reference: `TGC-${String(match._id).slice(-6).toUpperCase()}`,
+      opportunityTitle: match.opportunityTitle ?? match.opportunity?.replace(/-/g, " ") ?? "the opportunity",
+      stage: match.reviewStage ?? "New",
+      receivedAt: match.createdAt,
+      updatedAt: match.lastActivityAt ?? match.createdAt,
+      interviewAt: match.interviewAt ?? null,
+    };
+  },
+});
+
+/* Interview scheduling ---------------------------------------------- */
+
+function interviewWhen(at: number) {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }).format(at);
+}
+
+export const scheduleInterview = mutation({
+  args: { id: v.id("enquiries"), at: v.optional(v.union(v.number(), v.null())), link: v.optional(v.string()), notes: v.optional(v.string()) },
+  handler: async (ctx, { id, at, link, notes }) => {
+    const enquiry = await ctx.db.get(id);
+    if (!enquiry) throw new Error("This application no longer exists.");
+    if (enquiry.kind !== "application") throw new Error("Interview scheduling is only for applications.");
+    const identity = await adminIdentity(ctx, "Editor", "applications");
+    const when = at === undefined ? enquiry.interviewAt : at === null ? undefined : at;
+    if (when !== undefined && (!Number.isFinite(when) || when <= Date.now())) throw new Error("Choose an interview date and time in the future.");
+    const cleanLink = (link ?? enquiry.interviewLink ?? "").trim().slice(0, 500);
+    if (cleanLink && !/^https:\/\//i.test(cleanLink)) throw new Error("The interview link must start with https://.");
+    const cleanNotes = (notes ?? enquiry.interviewNotes ?? "").trim().slice(0, 2000) || undefined;
+    if (when === undefined) {
+      if (enquiry.interviewAt === undefined && !enquiry.interviewLink && !enquiry.interviewNotes) return;
+      await ctx.db.patch(id, { interviewAt: undefined, interviewLink: undefined, interviewNotes: undefined });
+      await addTimeline(ctx, id, "change", "Interview details cleared", identity.email);
+      await logActivity(ctx, identity.email, "Cleared interview", "Application", enquiry.name);
+      return;
+    }
+    const movedToInterview = !["Interview", "Offer made", "Hired", "Not progressing", "Withdrawn"].includes(enquiry.reviewStage ?? "New");
+    await ctx.db.patch(id, {
+      interviewAt: when,
+      interviewLink: cleanLink || undefined,
+      interviewNotes: cleanNotes,
+      ...(movedToInterview ? { reviewStage: "Interview" as const, status: "In progress" as const } : {}),
+    });
+    await addTimeline(ctx, id, "change", `Interview set for ${interviewWhen(when)} (Nairobi time)${cleanLink ? " · joining link added" : ""}`, identity.email);
+    await logActivity(ctx, identity.email, "Scheduled interview", "Application", enquiry.name);
+    if (emailConfigured()) {
+      await ctx.scheduler.runAfter(0, internal.crm.deliverInterviewEmail, {
+        to: enquiry.email,
+        name: enquiry.name,
+        opportunityTitle: enquiry.opportunityTitle ?? enquiry.opportunity ?? "the opportunity",
+        at: when,
+        link: cleanLink || undefined,
+        notes: cleanNotes,
+      });
+    }
+  },
+});
+
+export const deliverInterviewEmail = internalAction({
+  args: { to: v.string(), name: v.string(), opportunityTitle: v.string(), at: v.number(), link: v.optional(v.string()), notes: v.optional(v.string()) },
+  handler: async (ctx, { to, name, opportunityTitle, at, link, notes }) => {
+    const subject = `Interview invitation: ${opportunityTitle}`;
+    const whenText = interviewWhen(at);
+    const body = `<h1 style="font-size:22px;margin:0 0 12px">Interview invitation</h1>
+<p style="margin:0 0 16px">Hello ${escapeHtml(name)},</p>
+<p style="margin:0 0 16px">Thank you for applying for <strong>${escapeHtml(opportunityTitle)}</strong>. We would like to invite you to an interview on <strong>${escapeHtml(whenText)}</strong> (Nairobi time).</p>
+${link ? `<p style="margin:0 0 16px"><a href="${escapeHtml(link)}" style="color:#1f3954">Join the interview</a><br /><span style="color:#5b6775;font-size:14px">${escapeHtml(link)}</span></p>` : ""}
+${notes ? `<p style="margin:0 0 16px">${escapeHtml(notes).replace(/\n/g, "<br />")}</p>` : ""}
+<p style="margin:0 0 16px">If this time does not work for you, reply to this email and we will find another.</p>`;
+    const result = await sendEmail({ to: [to], subject, html: emailLayout(body) });
+    await ctx.runMutation(internal.emailLog.log, {
+      to,
+      subject,
+      kind: "Interview invitation",
+      status: result.sent ? "sent" : "failed",
+      error: result.sent ? undefined : result.reason,
+    });
+  },
+});
+
+export const deliverStatusEmail = internalAction({
+  args: { to: v.string(), name: v.string(), opportunityTitle: v.string(), stage: applicationStage },
+  handler: async (ctx, { to, name, opportunityTitle, stage }) => {
+    const site = siteUrl();
+    const body = `<h1 style="font-size:22px;margin:0 0 12px">Update on your application</h1>
+<p style="margin:0 0 16px">Hello ${escapeHtml(name)},</p>
+<p style="margin:0 0 16px">Your application for <strong>${escapeHtml(opportunityTitle)}</strong> is now at the <strong>${escapeHtml(stage)}</strong> stage.</p>
+<p style="margin:0 0 16px">We'll be in touch with the next steps. If you have any questions, reply to this email.</p>
+${site ? `<p style="margin:0 0 8px"><a href="${site}/work-with-us" style="color:#1f3954">View opportunities</a></p>` : ""}`;
+    const subject = `Update on your application: ${stage}`;
+    const result = await sendEmail({ to: [to], subject, html: emailLayout(body) });
+    await ctx.runMutation(internal.emailLog.log, {
+      to,
+      subject,
+      kind: "Application status",
+      status: result.sent ? "sent" : "failed",
+      error: result.sent ? undefined : result.reason,
+    });
   },
 });

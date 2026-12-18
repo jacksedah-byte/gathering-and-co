@@ -22,8 +22,10 @@ import {
   dateTime,
   downloadFile,
   errorMessage,
+  fromLocalInput,
   relativeTime,
   toCsv,
+  toLocalInput,
   useUi,
 } from "./cms-ui";
 
@@ -252,6 +254,8 @@ export function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
         {enquiry.consentText && <div><dt>Consent given</dt><dd>{enquiry.consentText}</dd></div>}
       </dl>
 
+      {isApplication && <InterviewScheduler enquiry={enquiry} disabled={!editable} />}
+
       <h3 className="cms-subhead">Notes & history</h3>
       {editable && <form className="cms-note-form" onSubmit={async (event) => {
         event.preventDefault();
@@ -307,6 +311,44 @@ export function EnquiryDetail({ enquiry }: { enquiry: Enquiry }) {
       }}>Delete {noun}</Button>
     </div>}
   </div>;
+}
+
+/** Pick an interview date and time, with a joining link and notes. Saving emails the applicant. */
+function InterviewScheduler({ enquiry, disabled }: { enquiry: Enquiry; disabled: boolean }) {
+  const { toast, confirm } = useUi();
+  const save = useMutation(api.crm.scheduleInterview);
+  const [when, setWhen] = useState(toLocalInput(enquiry.interviewAt));
+  const [link, setLink] = useState(enquiry.interviewLink ?? "");
+  const [notes, setNotes] = useState(enquiry.interviewNotes ?? "");
+  const [busy, setBusy] = useState<string | null>(null);
+  const dirty = when !== toLocalInput(enquiry.interviewAt) || link !== (enquiry.interviewLink ?? "") || notes !== (enquiry.interviewNotes ?? "");
+
+  const saveIt = async () => {
+    const at = fromLocalInput(when);
+    if (!at) { toast("Choose the interview date and time.", "error"); return; }
+    if (at <= Date.now()) { toast("Choose a date and time in the future.", "error"); return; }
+    setBusy("save");
+    try { await save({ id: enquiry._id, at, link, notes }); toast("Interview saved. The applicant will get an invitation email."); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); }
+  };
+
+  const clearIt = async () => {
+    if (!(await confirm({ title: "Clear the interview details?", body: "The applicant keeps the earlier email. No new email is sent.", confirmLabel: "Clear interview", tone: "danger" }))) return;
+    setBusy("clear");
+    try { await save({ id: enquiry._id, at: null, link: "", notes: "" }); setWhen(""); setLink(""); setNotes(""); toast("Interview cleared"); } catch (error) { toast(errorMessage(error), "error"); } finally { setBusy(null); }
+  };
+
+  return <details className="cms-details cms-interview" open={!enquiry.interviewAt}>
+    <summary>{enquiry.interviewAt ? <>Interview · {dateTime(enquiry.interviewAt)}{enquiry.interviewLink ? " · joining link added" : ""}</> : "Schedule an interview"}</summary>
+    <div className="cms-form-grid">
+      <TextField label="Date and time (Nairobi time)" type="datetime-local" half value={when} disabled={disabled} onChange={(event) => setWhen(event.target.value)} />
+      <TextField label="Joining link (starts with https://)" half value={link} disabled={disabled} placeholder="https://meet.google.com/…" onChange={(event) => setLink(event.target.value)} />
+      <TextArea label="Notes for the applicant" rows={3} value={notes} disabled={disabled} help="Shown in the invitation email: who they will meet and what to prepare." onChange={(event) => setNotes(event.target.value)} />
+    </div>
+    {!disabled && <div className="cms-inline-actions">
+      <Button size="sm" variant="primary" busy={busy === "save"} disabled={!dirty || !when} onClick={() => void saveIt()}>Save & send invitation</Button>
+      {enquiry.interviewAt && <Button size="sm" variant="ghost" busy={busy === "clear"} onClick={() => void clearIt()}>Clear interview</Button>}
+    </div>}
+  </details>;
 }
 
 /** A 1–5 score the reviewers give an application. Click the same star again to clear it. */

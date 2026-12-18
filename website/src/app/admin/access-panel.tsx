@@ -17,6 +17,7 @@ type Member = {
   addedBy: string;
   createdAt: number;
   lastSeenAt?: number;
+  inviteExpiresAt?: number;
   sections?: string[];
 };
 
@@ -68,6 +69,10 @@ export default function AccessPanel({ viewerEmail, viewerRole }: { viewerEmail: 
       <dl className="cms-dl">{ROLES.map((item) => <div key={item.role}><dt>{item.title}</dt><dd>{item.copy}</dd></div>)}</dl>
     </Card>
 
+    <Card title="Two-step sign-in">
+      <p className="cms-quiet">Sign-in is handled by WorkOS. Two-step sign-in (a second code or an authenticator app) is switched on in the WorkOS dashboard under Authentication › Multi-factor authentication. Turn it on there and require it for Owners; the CMS uses the result automatically. No extra setting is needed here.</p>
+    </Card>
+
     <Drawer open={editing !== null} title={editing === "new" ? "Add a person" : editing ? `Edit ${editing.name}` : ""} onClose={() => setEditing(null)}>
       {editing !== null && <MemberForm key={editing === "new" ? "new" : editing._id} member={editing === "new" ? null : editing} isSelf={editing !== "new" && editing.email === viewerEmail} onDone={() => setEditing(null)} />}
     </Drawer>
@@ -83,6 +88,7 @@ function MemberForm({ member, isSelf, onDone }: { member: Member | null; isSelf:
   const [active, setActive] = useState(member ? member.status === "Active" : true);
   const [limited, setLimited] = useState(Boolean(member?.sections?.length));
   const [sections, setSections] = useState<string[]>(member?.sections ?? []);
+  const [expires, setExpires] = useState(member?.inviteExpiresAt ? new Date(member.inviteExpiresAt).toISOString().slice(0, 10) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -91,7 +97,7 @@ function MemberForm({ member, isSelf, onDone }: { member: Member | null; isSelf:
     if (role === "Editor" && limited && !sections.length) { setError("Choose at least one area, or let them edit everything."); return; }
     setBusy(true); setError("");
     try {
-      await save({ email, name, role, status: active ? "Active" : "Disabled", sections: role === "Editor" && limited ? sections : [] });
+      await save({ email, name, role, status: active ? "Active" : "Disabled", sections: role === "Editor" && limited ? sections : [], inviteExpiresAt: expires ? new Date(`${expires}T23:59:59`).getTime() : undefined });
       toast(member ? "Access updated" : `${name || email} can now sign in`);
       onDone();
     } catch (problem) { setError(errorMessage(problem)); } finally { setBusy(false); }
@@ -120,6 +126,7 @@ function MemberForm({ member, isSelf, onDone }: { member: Member | null; isSelf:
       </div>}
     </fieldset>}
     {member && !isSelf && <Toggle label="Can sign in" help="Turn off to pause access without removing the person." checked={active} onChange={setActive} />}
+    <TextField label="Invite expires (optional)" type="date" value={expires} onChange={(event) => setExpires(event.target.value)} help="Leave blank for no expiry." />
     <div className="cms-inline-actions"><Button type="submit" variant="primary" busy={busy}>{member ? "Save changes" : "Add person"}</Button><Button variant="ghost" onClick={onDone}>Cancel</Button></div>
   </form>;
 }
