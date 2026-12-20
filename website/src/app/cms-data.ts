@@ -12,7 +12,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { api } from "../../convex/_generated/api";
 import { COLLECTIONS, type CollectionKey } from "../../convex/collections";
 import { DEFAULT_FORMS, type FormDef, type FormKey } from "../../convex/formDefaults";
-import type { CmsDesignSettings, CmsPageContent, CmsSiteSettings } from "./cms-content";
+import type { CmsDesignSettings, CmsPageContent, CmsPartner, CmsPartnerSettings, CmsSiteSettings } from "./cms-content";
+import { DEFAULT_SEO_SETTINGS, type SeoPublicSettings } from "./seo-settings";
 import { plainText } from "./cms-plain";
 import { DEFAULT_CONTACT_EMAIL, DEFAULT_PARTNERSHIPS_EMAIL } from "../../convex/siteDefaults";
 
@@ -229,6 +230,50 @@ export async function getSiteConfig(): Promise<SiteConfig | null> {
     return (await convex.query(api.site.publicConfig, {})) as SiteConfig;
   } catch {
     return null;
+  }
+}
+
+/** Published partners and their carousel settings, with logo addresses, read on the server. */
+export async function getPartners(): Promise<{ partners: CmsPartner[]; settings: Partial<CmsPartnerSettings>; media: Record<string, string> }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("partners", "media");
+  const convex = client();
+  if (!convex) return { partners: [], settings: {}, media: {} };
+  try {
+    const [partners, settings] = await Promise.all([
+      convex.query(api.cms.listPublishedPartners, {}) as Promise<CmsPartner[]>,
+      convex.query(api.cms.getPartnerSettings, {}) as Promise<Partial<CmsPartnerSettings> | null>,
+    ]);
+    const refs = new Set<string>();
+    for (const partner of partners) if (partner.logo?.startsWith("convex-media:")) refs.add(partner.logo);
+    const pairs = await Promise.all([...refs].map(async (ref) => {
+      try {
+        const url = await convex.query(api.cms.getMediaUrl, { storageId: ref.slice("convex-media:".length) as never });
+        return url ? ([ref, url] as const) : null;
+      } catch {
+        return null;
+      }
+    }));
+    return { partners, settings: settings ?? {}, media: Object.fromEntries(pairs.filter((pair): pair is readonly [string, string] => Boolean(pair))) };
+  } catch {
+    return { partners: [], settings: {}, media: {} };
+  }
+}
+
+/** Search, sharing, verification and tag settings for the whole website. */
+export async function getSeoConfig(): Promise<SeoPublicSettings> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("seo", "site");
+  const fallback: SeoPublicSettings = { ...DEFAULT_SEO_SETTINGS, shareImageUrl: null };
+  const convex = client();
+  if (!convex) return fallback;
+  try {
+    const value = (await convex.query(api.seo.publicSettings, {})) as Partial<SeoPublicSettings> | null;
+    return { ...fallback, ...(value ?? {}) };
+  } catch {
+    return fallback;
   }
 }
 

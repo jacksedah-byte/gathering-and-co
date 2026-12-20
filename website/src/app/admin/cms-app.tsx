@@ -30,6 +30,7 @@ import { AnalyticsPanel } from "./analytics-panel";
 import { RedirectsPanel, BinPanel, ActivityPanel, PrivacyPanel } from "./admin-panels";
 import HealthPanel from "./health-panel";
 import SitemapPanel from "./sitemap-panel";
+import SeoPanel from "./seo-panel";
 import ConnectionsPanel from "./connections-panel";
 import { readStaffChoice, writeStaffChoice } from "../staff-visit";
 import { SettingsArea } from "./workspace-settings-panel";
@@ -254,6 +255,7 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "settings": return <SettingsArea />;
     case "redirects": return <RedirectsPanel />;
     case "sitemap": return <SitemapPanel />;
+    case "seo": return <SeoPanel />;
     case "health": return <HealthPanel />;
     case "access": return <AccessPanel viewerEmail={viewer.email} viewerRole={role} />;
     case "privacy": return <PrivacyPanel />;

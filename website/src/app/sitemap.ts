@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getCollection, getSitemapPages } from "./cms-data";
+import { getCollection, getSeoConfig, getSitemapPages } from "./cms-data";
 import { siteUrl } from "./site-url";
 import { COLLECTIONS } from "../../convex/collections";
 import { DETAIL_COLLECTIONS, STATIC_ROUTES } from "../../convex/siteRoutes";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();
+  const seo = await getSeoConfig();
+  if (seo.sitemapEnabled === false) return [];
   const pages = await getSitemapPages();
   const hidden = new Set(pages.hidden.map((slug) => (slug === "home" ? "/" : `/${slug}`)));
   const entries: MetadataRoute.Sitemap = STATIC_ROUTES.filter(({ path }) => !hidden.has(path)).map(({ path, priority }) => ({

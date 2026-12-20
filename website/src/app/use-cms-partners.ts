@@ -9,20 +9,32 @@ import {
   type CmsPartnerSettings,
 } from "./cms-content";
 import { isConvexConfigured } from "./cms-runtime-provider";
+import { useCmsSeed } from "./cms-seed";
 
 export function useCmsPartners(): {
   partners: CmsPartner[];
   settings: CmsPartnerSettings;
   loading: boolean;
 } {
+  const seed = useCmsSeed();
+  // Partners are read on the server and handed over with the page, so the section is in the first paint.
+  const seeded = seed.partners != null;
   const remotePartners = useQuery(
     api.cms.listPublishedPartners,
-    isConvexConfigured ? {} : "skip",
+    isConvexConfigured && !seeded ? {} : "skip",
   );
   const remoteSettings = useQuery(
     api.cms.getPartnerSettings,
-    isConvexConfigured ? {} : "skip",
+    isConvexConfigured && !seeded ? {} : "skip",
   );
+
+  if (seeded) {
+    return {
+      partners: seed.partners ?? [],
+      settings: { ...DEFAULT_PARTNER_SETTINGS, ...(seed.partnerSettings ?? {}) },
+      loading: false,
+    };
+  }
 
   const partners = isConvexConfigured
     ? ((remotePartners ?? []) as CmsPartner[])

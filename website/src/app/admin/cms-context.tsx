@@ -34,6 +34,7 @@ export type SectionId =
   | "analytics"
   | "design"
   | "settings"
+  | "seo"
   | "redirects"
   | "sitemap"
   | "health"
@@ -107,6 +108,7 @@ export const NAV: NavGroup[] = [
     items: [
       { id: "design", label: "Design & identity", icon: "◉", area: "design" },
       { id: "settings", label: "Settings", icon: "⚙", area: "settings" },
+      { id: "seo", label: "SEO & integrations", icon: "◎", area: "settings" },
       { id: "redirects", label: "Redirects", icon: "↪", area: "redirects" },
       { id: "sitemap", label: "Sitemap", icon: "⌘", area: "pages" },
       { id: "health", label: "Site health", icon: "♥" },

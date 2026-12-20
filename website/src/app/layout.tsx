@@ -7,7 +7,8 @@ import ErrorWatch from "./error-watch";
 import CookieNotice from "./cookie-notice";
 import ChatwootWidget from "./chatwoot-widget";
 import { JsonLd } from "./cms-render";
-import { contactEmails, getDesignBundle, getSiteConfig } from "./cms-data";
+import IntegrationsScripts from "./integrations-scripts";
+import { contactEmails, getDesignBundle, getPartners, getSeoConfig, getSiteConfig } from "./cms-data";
 import { CmsSeedProvider } from "./cms-seed";
 import { DEFAULT_CMS_DESIGN } from "./cms-content";
 import { siteUrl } from "./site-url";
@@ -23,34 +24,47 @@ const fallbackDescription =
   "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room.";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const config = await getSiteConfig();
-  const description = config?.seoDefaultDescription || fallbackDescription;
-  const image = config?.seoDefaultImageUrl
-    ? { url: config.seoDefaultImageUrl, alt: "The Gathering & Co." }
+  const [config, seo] = await Promise.all([getSiteConfig(), getSeoConfig()]);
+  const description = seo.defaultDescription || config?.seoDefaultDescription || fallbackDescription;
+  const title = seo.defaultTitle || "The Gathering & Co. | Good things happen when people come together";
+  const imageUrl = seo.shareImageUrl || config?.seoDefaultImageUrl || null;
+  const image = imageUrl
+    ? { url: imageUrl, alt: "The Gathering & Co." }
     : { url: "/brand/og-image.png", width: 1200, height: 630, alt: "The Gathering & Co." };
+  const other: Record<string, string> = {};
+  if (seo.bingVerification) other["msvalidate.01"] = seo.bingVerification;
+  if (seo.pinterestVerification) other["p:domain_verify"] = seo.pinterestVerification;
+  if (seo.facebookVerification) other["facebook-domain-verification"] = seo.facebookVerification;
+  const google = seo.googleVerification || config?.searchConsoleCode || "";
+  const verification: { google?: string; yandex?: string; other?: Record<string, string> } = {};
+  if (google) verification.google = google;
+  if (seo.yandexVerification) verification.yandex = seo.yandexVerification;
+  if (Object.keys(other).length) verification.other = other;
   return {
     metadataBase: new URL(siteUrl()),
     title: {
-      default: "The Gathering & Co. | Good things happen when people come together",
+      default: title,
       template: "%s",
     },
     description,
     applicationName: "The Gathering & Co.",
+    keywords: ["event strategy", "event management", "conferences", "Nairobi", "Kenya", "partnerships", "brand experiences"],
     openGraph: {
-      title: "The Gathering & Co.",
+      title,
       description,
       siteName: "The Gathering & Co.",
       type: "website",
-      locale: "en_KE",
+      locale: seo.locale || "en_KE",
       images: [image],
     },
     twitter: {
       card: "summary_large_image",
-      title: "The Gathering & Co.",
+      title,
       description,
       images: [image.url],
+      ...(seo.twitterHandle ? { site: `@${seo.twitterHandle}`, creator: `@${seo.twitterHandle}` } : {}),
     },
-    ...(config?.searchConsoleCode ? { verification: { google: config.searchConsoleCode } } : {}),
+    ...(Object.keys(verification).length ? { verification } : {}),
   };
 }
 
@@ -59,36 +73,57 @@ export const viewport: Viewport = {
 };
 
 async function OrganizationData() {
-  const config = await getSiteConfig();
+  const [config, seo] = await Promise.all([getSiteConfig(), getSeoConfig()]);
   const url = siteUrl();
   const location = config?.location || "Nairobi, Kenya";
   const [locality] = location.split(",").map((part) => part.trim());
-  if (config?.structuredData === false) return null;
+  if (seo.structuredData === false || config?.structuredData === false) return null;
+  const sameAs = [...new Set([
+    ...(config?.socials ?? []).map((social) => social.href),
+    ...(seo.platforms ?? []).map((platform) => platform.url),
+  ].filter((href) => href.startsWith("https://")))];
   return <JsonLd data={{
     "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    "@id": `${url}/#organization`,
-    name: config?.companyName || "The Gathering & Co.",
-    legalName: config?.organizationLegalName || "The Gathering & Co.",
-    description: "Event strategy, conferences and convenings, event management and production, brand experiences, partnerships and event communications, based in Nairobi, Kenya.",
-    url,
-    logo: config?.logoUrl || `${url}/icon.png`,
-    image: `${url}/brand/og-image.png`,
-    email: contactEmails(config).general,
-    contactPoint: [
-      { "@type": "ContactPoint", contactType: "customer service", email: contactEmails(config).general, telephone: config?.phone || undefined, areaServed: "KE", availableLanguage: ["English"] },
-      { "@type": "ContactPoint", contactType: "partnerships", email: contactEmails(config).partnerships, areaServed: "KE", availableLanguage: ["English"] },
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        "@id": `${url}/#organization`,
+        name: config?.companyName || "The Gathering & Co.",
+        legalName: config?.organizationLegalName || "The Gathering & Co.",
+        description: seo.defaultDescription || "Event strategy, conferences and convenings, event management and production, brand experiences, partnerships and event communications, based in Nairobi, Kenya.",
+        url,
+        logo: config?.logoUrl || `${url}/icon.png`,
+        image: seo.shareImageUrl || `${url}/brand/og-image.png`,
+        email: contactEmails(config).general,
+        contactPoint: [
+          { "@type": "ContactPoint", contactType: "customer service", email: contactEmails(config).general, telephone: config?.phone || undefined, areaServed: "KE", availableLanguage: ["English"] },
+          { "@type": "ContactPoint", contactType: "partnerships", email: contactEmails(config).partnerships, areaServed: "KE", availableLanguage: ["English"] },
+        ],
+        telephone: config?.phone || undefined,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: config?.streetAddress || undefined,
+          addressLocality: locality || "Nairobi",
+          addressCountry: "KE",
+        },
+        areaServed: [{ "@type": "Country", name: "Kenya" }, { "@type": "Place", name: "East Africa" }],
+        knowsAbout: ["Event strategy", "Conferences", "Convenings", "Event management", "Event production", "Brand experiences", "Sponsorship", "Event communications"],
+        sameAs,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${url}/#website`,
+        url: `${url}/`,
+        name: config?.companyName || "The Gathering & Co.",
+        publisher: { "@id": `${url}/#organization` },
+        inLanguage: "en",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: { "@type": "EntryPoint", urlTemplate: `${url}/search?q={search_term_string}` },
+          "query-input": "required name=search_term_string",
+        },
+      },
     ],
-    telephone: config?.phone || undefined,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: config?.streetAddress || undefined,
-      addressLocality: locality || "Nairobi",
-      addressCountry: "KE",
-    },
-    areaServed: [{ "@type": "Country", name: "Kenya" }, { "@type": "Place", name: "East Africa" }],
-    knowsAbout: ["Event strategy", "Conferences", "Convenings", "Event management", "Event production", "Brand experiences", "Sponsorship", "Event communications"],
-    sameAs: (config?.socials ?? []).map((social) => social.href).filter((href) => href.startsWith("https://")),
   }} />;
 }
 
@@ -110,9 +145,9 @@ function designCss(design: Partial<typeof DEFAULT_CMS_DESIGN> | null) {
 
 /** Reads the published design and site settings on the server and hands them to the page. */
 async function DesignSeed({ children }: { children: ReactNode }) {
-  const { design, settings, media } = await getDesignBundle();
+  const [{ design, settings, media }, partnerData] = await Promise.all([getDesignBundle(), getPartners()]);
   const css = designCss(design as Partial<typeof DEFAULT_CMS_DESIGN> | null);
-  return <CmsSeedProvider seed={{ design, settings, media }}>
+  return <CmsSeedProvider seed={{ design, settings, media: { ...partnerData.media, ...media }, partners: partnerData.partners, partnerSettings: partnerData.settings }}>
     {css && <style id="cms-design-seed" dangerouslySetInnerHTML={{ __html: css }} />}
     {children}
   </CmsSeedProvider>;
@@ -137,6 +172,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <AnalyticsTracker />
           </Suspense>
           <ErrorWatch />
+          <IntegrationsScripts />
           <CookieNotice />
           <ChatwootWidget />
         </CmsRuntimeProvider>
