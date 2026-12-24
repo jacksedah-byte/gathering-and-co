@@ -208,7 +208,12 @@ export async function getCmsSettings(ctx: QueryCtx | MutationCtx): Promise<CmsSe
  * SITE_URL and REVALIDATE_SECRET are set on the Convex deployment; pages then
  * refresh on their normal cache lifetime instead.
  */
+/** Saves that change what the Knowledge Hub copies into its documents (team, services, figures, contacts). */
+const ORG_TAGS = /^(site|pages|collection:(team|services|platforms|experiences|\*))$/;
+
 export async function scheduleRevalidate(ctx: MutationCtx, tags: string[]) {
+  // Tell the Knowledge Hub, so its documents update about a minute after the save.
+  if (tags.some((t) => ORG_TAGS.test(t))) await ctx.scheduler.runAfter(0, internal.tgc.organisationChanged, {});
   if (!process.env.SITE_URL || !process.env.REVALIDATE_SECRET) return;
   await ctx.scheduler.runAfter(0, internal.site.revalidate, { tags: [...new Set(tags)] });
 }

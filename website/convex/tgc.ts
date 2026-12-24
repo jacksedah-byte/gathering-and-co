@@ -125,6 +125,19 @@ export async function emit(ctx: MutationCtx, to: SystemName | SystemName[], type
   }
 }
 
+/**
+ * Something the Knowledge Hub copies into its documents changed on the site (team, services,
+ * platforms, experiences, figures, contact details). One message per minute at most.
+ */
+export const organisationChanged = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const recent = await ctx.db.query("tgcOutbox").withIndex("by_status_next", (q) => q.eq("status", "pending")).take(200);
+    if (recent.some((m) => m.to === "hub" && m.type === "org.updated" && Date.now() - m.createdAt < 60_000)) return;
+    await emit(ctx, "hub", "org.updated", { at: Date.now() });
+  },
+});
+
 export const outboxItem = internalQuery({
   args: { id: v.id("tgcOutbox") },
   handler: async (ctx, { id }) => {
