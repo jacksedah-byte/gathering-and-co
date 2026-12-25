@@ -1,0 +1,48 @@
+/* Seasonal homepage hero (Settings › Seasons). */
+.seasonal-hero { position: relative; min-height: max(760px, 100svh); display: flex; flex-direction: column; overflow: hidden; padding: 120px var(--ref-gutter, 48px) 0; color: #FAF6F0; background: radial-gradient(120% 90% at 78% 40%, #24486B 0%, #1F3954 38%, #172C42 78%); isolation: isolate; font-family: var(--ref-font); }
+.seasonal-lights { position: absolute; top: 0; left: 0; width: 100%; height: 60px; pointer-events: none; }
+.seasonal-inner { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 48px; padding: 24px 0 56px; }
+.seasonal-copy { flex: 1 1 520px; min-width: 0; }
+.seasonal-hero .seasonal-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; color: var(--ref-green, #33CC7A); font: 700 12px/1.2 var(--ref-font); letter-spacing: .22em; text-transform: uppercase; }
+.seasonal-hero h1 { margin: 0; font: 800 clamp(48px, 6vw, 80px)/1.02 var(--ref-display-font, var(--ref-font)); letter-spacing: -0.02em; color: #FAF6F0; }
+.seasonal-hero h1 em { font-style: normal; font-weight: inherit; }
+.seasonal-hero .seasonal-lead { max-width: 540px; margin: 26px 0 0; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.65; color: rgba(250,246,240,.84); }
+.seasonal-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+.seasonal-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; font-weight: 700; font-size: 15px; transition: background .2s ease, transform .2s ease; }
+.seasonal-btn:hover { transform: translateY(-1px); }
+.seasonal-btn-primary { background: #33CC7A; color: #172C42 !important; }
+.seasonal-btn-primary:hover { background: #5FE09A; }
+.seasonal-btn-ghost { color: #FAF6F0 !important; border: 1.5px solid rgba(250,246,240,.38); font-weight: 600; }
+.seasonal-btn-ghost:hover { background: rgba(250,246,240,.1); }
+.seasonal-notice { display: inline-flex; align-items: flex-start; gap: 14px; margin-top: 40px; padding: 16px 20px; border-radius: 16px; background: rgba(250,246,240,.06); border: 1px solid rgba(250,246,240,.14); max-width: 600px; }
+.seasonal-notice svg { flex-shrink: 0; margin-top: 2px; }
+.seasonal-hero .seasonal-notice p { margin: 0; font-size: 14px; line-height: 1.55; color: rgba(250,246,240,.86); }
+.seasonal-notice strong { color: #FAF6F0; }
+.seasonal-ring { position: relative; flex: 1 1 420px; max-width: 520px; aspect-ratio: 1 / 1; margin: 0 auto; }
+.seasonal-ring > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.seasonal-badge { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20%; color: #172C42; }
+.seasonal-badge p { margin: 0; }
+.seasonal-badge-top { margin-top: 12px !important; font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #1E8F57; }
+.seasonal-badge-title { margin-top: 10px !important; font-size: clamp(20px, 2.1vw, 27px); line-height: 1.15; font-weight: 800; color: #172C42; text-wrap: balance; }
+.seasonal-badge-note { margin-top: 10px !important; font-size: 14px; font-style: italic; font-weight: 500; color: #3C5670; }
+.seasonal-spark { position: absolute; }
+.seasonal-spark.s1 { top: 4%; right: 6%; width: 28px; height: 28px; }
+.seasonal-spark.s2 { bottom: 14%; left: 2%; width: 18px; height: 18px; }
+.seasonal-spark.s3 { top: 18%; left: 0; width: 14px; height: 14px; }
+.seasonal-strip { margin: 0 calc(var(--ref-gutter, 48px) * -1); padding: 22px var(--ref-gutter, 48px); border-top: 1px solid rgba(250,246,240,.12); background: rgba(23,44,66,.55); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.seasonal-hero .seasonal-strip p { margin: 0; }
+.seasonal-strip-quote { font-size: 15px; font-style: italic; font-weight: 500; color: rgba(250,246,240,.85); }
+.seasonal-strip-tag { font-size: 13px; font-weight: 700; letter-spacing: .08em; color: #33CC7A; }
+@keyframes seasonal-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes seasonal-spin { to { transform: rotate(360deg); } }
+.seasonal-tw1 { animation: seasonal-twinkle 3.2s ease-in-out infinite; }
+.seasonal-tw2 { animation: seasonal-twinkle 3.2s ease-in-out 1.6s infinite; }
+.seasonal-tw3 { animation: seasonal-twinkle 4.4s ease-in-out .8s infinite; }
+.seasonal-spin { transform-origin: 260px 260px; animation: seasonal-spin 120s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .seasonal-tw1, .seasonal-tw2, .seasonal-tw3, .seasonal-spin { animation: none; } }
+@media (max-width: 760px) {
+  .seasonal-hero { padding-top: 104px; }
+  .seasonal-inner { gap: 32px; padding-bottom: 40px; }
+  .seasonal-ring { max-width: 360px; }
+  .seasonal-notice { margin-top: 28px; }
+}

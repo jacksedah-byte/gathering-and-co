@@ -194,8 +194,35 @@ export const formField = v.object({
   width: v.optional(v.union(v.literal("full"), v.literal("half"))),
 });
 
+/** A holiday or occasion: homepage hero, decoration and logo accent, on between its dates. */
+export const season = v.object({
+  id: v.string(),
+  name: v.string(),
+  enabled: v.boolean(),
+  start: v.optional(v.string()),
+  end: v.optional(v.string()),
+  theme: v.union(v.literal("festive"), v.literal("new-year"), v.literal("eid"), v.literal("diwali"), v.literal("easter"), v.literal("kenya"), v.literal("valentines"), v.literal("brand")),
+  logoAccent: v.union(v.literal("none"), v.literal("santa-hat")),
+  heroEnabled: v.boolean(),
+  kicker: v.string(),
+  headline: v.string(),
+  highlight: v.string(),
+  body: v.string(),
+  primaryLabel: v.string(),
+  primaryHref: v.string(),
+  secondaryLabel: v.string(),
+  secondaryHref: v.string(),
+  noticeTitle: v.string(),
+  noticeBody: v.string(),
+  badgeTop: v.string(),
+  badgeTitle: v.string(),
+  badgeNote: v.string(),
+});
+
 /** Pop-up, announcement schedule and floating contact button. All optional. */
 export const siteExtras = v.object({
+  /** Holidays and occasions (Settings › Seasons). Missing means the built-in festive season. */
+  seasons: v.optional(v.array(season)),
   announcementStart: v.optional(v.string()),
   announcementEnd: v.optional(v.string()),
   popupEnabled: v.optional(v.boolean()),

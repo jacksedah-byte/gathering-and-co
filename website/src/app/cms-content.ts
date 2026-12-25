@@ -1,4 +1,5 @@
 import { DEFAULT_BOOKING_URL } from "../../convex/siteDefaults";
+import type { CmsSeason } from "./seasons";
 
 export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs" | "gallery" | "logos" | "steps" | "embed" | "contact";
 
@@ -271,6 +272,8 @@ export type CmsSiteSettings = {
 };
 
 export type CmsSiteExtras = {
+  /** Holidays and occasions; missing means the built-in festive season. */
+  seasons?: CmsSeason[];
   announcementStart?: string;
   announcementEnd?: string;
   popupEnabled?: boolean;

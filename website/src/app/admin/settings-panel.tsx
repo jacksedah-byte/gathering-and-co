@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { DEFAULT_SITE_SETTINGS, type CmsSiteExtras, type CmsSiteSettings } from "../cms-content";
-import SettingsExtras, { AnnouncementDates } from "./settings-extras";
+import SettingsExtras, { AnnouncementDates, SeasonsSettings } from "./settings-extras";
 
 export default function SettingsPanel() {
   const remote = useQuery(api.cms.getAdminSiteSettings);
@@ -334,6 +334,7 @@ export default function SettingsPanel() {
             </button>
           </div>
         </section>
+        <SeasonsSettings extras={settings.extras ?? {}} onChange={setExtras} />
         <SettingsExtras extras={settings.extras ?? {}} onChange={setExtras} saving={saving} />
       </form>
     </>

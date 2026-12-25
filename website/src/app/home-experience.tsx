@@ -16,6 +16,7 @@ import { Md } from "./cms-render";
 import EventListing from "./event-list";
 import type { EventCardItem } from "./event-cards";
 import { HOME_HERO } from "../../convex/positioning";
+import SeasonalHero, { useActiveSeason } from "./seasonal-hero";
 
 
 
@@ -30,6 +31,8 @@ export type HomePlatform = { name: string; state: string; href: string };
 export type HomeItem = { label?: string; title: string; text?: string };
 export type HomeBlock = { hidden: boolean; eyebrow: string; heading: string; headingAccent: string; intro: string; body: string; items: HomeItem[]; buttonLabel: string; buttonUrl: string };
 export type HomeData = {
+  /** The server's cached clock, so a season shows from the first paint. */
+  now?: number;
   services: HomeService[];
   projects: HomeProject[];
   leaders: HomeLeader[];
@@ -57,6 +60,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
   const [activeService, setActiveService] = useState(0);
   const service = services[Math.min(activeService, services.length - 1)];
   const cmsHome = useCmsPage("home");
+  const season = useActiveSeason(data.now);
   const publishedHome = cmsHome?.status === "Published" ? cmsHome : undefined;
   const heroPhoto = useCmsMediaUrl(publishedHome?.image);
   const heroProofPoints = publishedHome?.heroProofPoints?.filter(Boolean);
@@ -69,6 +73,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
   return <div className="reference-site">
     <SiteHeader />
     <main id="main-content" tabIndex={-1}>
+      {season ? <SeasonalHero season={season} /> : <>
       <section className="reference-hero" id="hero" aria-labelledby="hero-title">
         <div className="reference-hero-photo" role="img" aria-label="An audience gathered for a talk" style={heroPhoto ? { backgroundImage: `url("${heroPhoto}")` } : undefined} />
         <div className="reference-hero-shade" />
@@ -84,6 +89,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="hero-curves" aria-hidden="true"><i/><i/><i/></div>
         <div className="hero-bottom-label"><span><Md text={publishedHome?.heroBottomLeft ?? "GOOD THINGS HAPPEN WHEN PEOPLE COME TOGETHER"} /></span><span><Md text={publishedHome?.heroBottomRight ?? "NAIROBI / KE"} /></span></div>
       </section>
+      </>}
 
       {publishedHome?.replaceDefaultSections ? <CmsPageBuilder sections={publishedHome.sections ?? []} /> : <>
       {!heads.upcoming.hidden && upcoming.length > 0 && <section className="reference-sheet home-upcoming-section" id="upcoming" aria-labelledby="home-upcoming-title">

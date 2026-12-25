@@ -3,7 +3,7 @@ import { emit } from "./tgc";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { cmsDesign, cmsPageContent, siteExtras } from "./schema";
+import { cmsDesign, cmsPageContent, season, siteExtras } from "./schema";
 import { internal } from "./_generated/api";
 import {
   adminEmails,
@@ -112,6 +112,36 @@ function cleanExtras(extras: Infer<typeof siteExtras> | undefined): Infer<typeof
     searchConsoleCode: code || undefined,
     structuredData: extras.structuredData !== false,
     searchEnabled: extras.searchEnabled !== false,
+    seasons: extras.seasons === undefined ? undefined : extras.seasons.slice(0, 24).map(cleanSeason),
+  };
+}
+
+const THEMES = ["festive", "new-year", "eid", "diwali", "easter", "kenya", "valentines", "brand"] as const;
+function cleanSeason(s: Infer<typeof season>): Infer<typeof season> {
+  const date = (value?: string) => (value && DATE_ONLY.test(value) ? value : undefined);
+  const href = (value: string) => safeHref(value) ?? "";
+  return {
+    id: cleanText(s.id, 60).replace(/[^A-Za-z0-9_-]/g, "") || `season-${Date.now()}`,
+    name: cleanText(s.name, 80) || "Season",
+    enabled: !!s.enabled,
+    start: date(s.start),
+    end: date(s.end),
+    theme: THEMES.includes(s.theme) ? s.theme : "brand",
+    logoAccent: s.logoAccent === "santa-hat" ? "santa-hat" : "none",
+    heroEnabled: !!s.heroEnabled,
+    kicker: cleanText(s.kicker, 80),
+    headline: cleanText(s.headline, 80),
+    highlight: cleanText(s.highlight, 80),
+    body: cleanText(s.body, 500),
+    primaryLabel: cleanText(s.primaryLabel, 50),
+    primaryHref: href(s.primaryHref),
+    secondaryLabel: cleanText(s.secondaryLabel, 50),
+    secondaryHref: href(s.secondaryHref),
+    noticeTitle: cleanText(s.noticeTitle, 60),
+    noticeBody: cleanText(s.noticeBody, 300),
+    badgeTop: cleanText(s.badgeTop, 40),
+    badgeTitle: cleanText(s.badgeTitle, 60),
+    badgeNote: cleanText(s.badgeNote, 80),
   };
 }
 

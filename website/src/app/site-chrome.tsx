@@ -16,6 +16,8 @@ import BrandWatermark from "./brand-watermark";
 import { whatsappHref } from "./contact-hrefs";
 import { Md } from "./cms-render";
 import ThemeToggle from "./theme-toggle";
+import { seasonalLogo } from "./seasons";
+import { useSeason } from "./use-season";
 
 const NEWSLETTER_CONSENT = "Occasional emails from The Gathering & Co. Unsubscribe at any time.";
 
@@ -36,6 +38,7 @@ function DesktopNavItem({ item }: { item: CmsNavigationItem }) {
 }
 
 export function SiteHeader() {
+  const season = useSeason();
   const [menuOpen, setMenuOpen] = useState(false);
   const [announcementOpen, setAnnouncementOpen] = useState(true);
   const design = useCmsDesign();
@@ -71,7 +74,7 @@ export function SiteHeader() {
     <header className="site-header route-header">
       <Link className="wordmark wordmark-official" href="/" aria-label={`${brandText} home`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="wordmark-logo" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={156} height={61} />
+        <img className="wordmark-logo" src={logoImageUrl || seasonalLogo("/brand/logo-horizontal-white-green.svg", season)} alt="The Gathering & Co." width={156} height={61} />
       </Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navigation.map((item) => <DesktopNavItem key={`${item.label}-${item.href}`} item={item} />)}{searchEnabled && <Link className="header-search-link" href="/search" aria-label="Search the website" title="Search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></Link>}</nav>
       <ThemeToggle />
@@ -152,6 +155,7 @@ function FooterNewsletter() {
 }
 
 export function SiteFooter() {
+  const season = useSeason();
   const design = useCmsDesign();
   const settings = useCmsSiteSettings();
   const logoImageUrl = useCmsMediaUrl(design.logoImageUrl);
@@ -167,7 +171,7 @@ export function SiteFooter() {
       <div className="footer-brand">
         <Link className="footer-wordmark footer-wordmark-official" href="/" aria-label={`${brandText} home`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="footer-logo-official" src={logoImageUrl || "/brand/logo-horizontal-white-green.svg"} alt="The Gathering & Co." width={300} height={118} loading="lazy" />
+          <img className="footer-logo-official" src={logoImageUrl || seasonalLogo("/brand/logo-horizontal-white-green.svg", season)} alt="The Gathering & Co." width={300} height={118} loading="lazy" />
         </Link>
         <p className="footer-tagline"><Md text={design.footerTagline} /></p>
         <Link className="footer-cta" href={contactAction}>

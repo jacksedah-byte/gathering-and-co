@@ -48,6 +48,7 @@ export default async function HomePage() {
   const upcoming = upcomingEventItems({ ...events, items: featuredEvents.length ? featuredEvents : events.items }, now);
   const featuredFaqs = faqs.items.filter((item) => item.data.showOnHomepage === true);
   const data: HomeData = {
+    now,
     services: services.items.map((item) => ({
       title: item.title,
       short: str(item.data.promise),
