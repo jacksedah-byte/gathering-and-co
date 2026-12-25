@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import Link from "next/link";
 import { Md } from "./cms-render";
 import { safeCmsHref } from "./cms-content";
@@ -76,6 +77,82 @@ function Decoration({ season }: { season: CmsSeason }) {
   );
 }
 
+
+/* The festive scene: the tree photo with animated light on top. Positions are pixels in the 966×710 image. */
+const SCENE_W = 966, SCENE_H = 710;
+const at = (x: number, y: number) => ({ left: `${(x / SCENE_W) * 100}%`, top: `${(y / SCENE_H) * 100}%` });
+const TREE_LIGHTS: [number, number][] = [[435, 200], [477, 198], [536, 154], [452, 276], [544, 273], [357, 307], [399, 309], [479, 345], [598, 335], [366, 334], [511, 353], [387, 420], [343, 406], [314, 420], [472, 447], [246, 492], [329, 494], [305, 512], [347, 511], [260, 514], [183, 515], [792, 501], [540, 220], [420, 380], [560, 400]];
+const BOKEH: [number, number, number][] = [[818, 107, 46], [930, 32, 34], [934, 205, 40], [866, 292, 48], [916, 310, 36], [826, 312, 44], [958, 80, 30]];
+const SPARKS: [number, number, number][] = [[486, 63, 0], [420, 30, 1.1], [552, 36, 2.2], [446, 104, 3.1], [530, 98, 1.7]];
+
+function Spark({ className, style }: { className: string; style?: React.CSSProperties }) {
+  return <svg aria-hidden="true" className={className} style={style} viewBox="0 0 24 24"><path d="M12 0c.6 6.6 5.4 11.4 12 12-6.6.6-11.4 5.4-12 12-.6-6.6-5.4-11.4-12-12 6.6-.6 11.4-5.4 12-12z" fill="currentColor" /></svg>;
+}
+
+function FestiveScene() {
+  return (
+    <div className="festive-scene" aria-hidden="true">
+      <div className="festive-frame">
+        <img src="/seasons/festive-scene.webp" alt="" width={SCENE_W} height={SCENE_H} decoding="async" fetchPriority="high" />
+        <div className="festive-star" style={at(486, 63)}>
+          <span className="festive-star-glow" />
+          <span className="festive-star-rays" />
+          <span className="festive-star-flare" />
+          <span className="festive-star-core" />
+        </div>
+        {SPARKS.map(([x, y, d], i) => <Spark key={i} className="festive-spark" style={{ ...at(x, y), animationDelay: `${d}s`, ["--s" as string]: i === 0 ? "34px" : "16px" }} />)}
+        {TREE_LIGHTS.map(([x, y], i) => <span key={i} className="festive-light" style={{ ...at(x, y), animationDelay: `${(i * 0.37) % 2.6}s`, animationDuration: `${1.8 + (i % 5) * 0.45}s` }} />)}
+        {BOKEH.map(([x, y, r], i) => <span key={i} className="festive-bokeh" style={{ ...at(x, y), width: r, height: r, animationDelay: `${i * 0.9}s` }} />)}
+        <span className="festive-lantern" style={at(704, 596)} />
+      </div>
+    </div>
+  );
+}
+
+const SNOW = Array.from({ length: 26 }, (_, i) => ({ left: (i * 37.3) % 100, size: 2 + (i % 4), delay: (i * 1.31) % 14, dur: 11 + (i % 6) * 2.2, drift: ((i % 5) - 2) * 14 }));
+
+function FestiveAtmosphere() {
+  return <>
+    <div className="festive-snow" aria-hidden="true">
+      {SNOW.map((f, i) => <i key={i} style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDelay: `-${f.delay}s`, animationDuration: `${f.dur}s`, ["--drift" as string]: `${f.drift}px` }} />)}
+    </div>
+    <div className="festive-edge-bokeh" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+    <svg aria-hidden="true" className="festive-wave" viewBox="0 0 1440 140" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="festive-wave-fill" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#0E5A3B" /><stop offset=".45" stopColor="#1E9D5F" /><stop offset="1" stopColor="#33CC7A" />
+        </linearGradient>
+        <linearGradient id="festive-wave-shine" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#33CC7A" stopOpacity="0" /><stop offset=".5" stopColor="#5FE09A" stopOpacity=".9" /><stop offset="1" stopColor="#7DF0B2" stopOpacity=".6" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#festive-wave-fill)" opacity=".9" d="M0 70 C 260 120 560 140 860 118 S 1280 58 1440 24 L 1440 140 L 0 140 Z">
+        <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"
+          values="M0 70 C 260 120 560 140 860 118 S 1280 58 1440 24 L 1440 140 L 0 140 Z;M0 80 C 280 128 600 132 880 110 S 1290 48 1440 32 L 1440 140 L 0 140 Z;M0 70 C 260 120 560 140 860 118 S 1280 58 1440 24 L 1440 140 L 0 140 Z" />
+      </path>
+      <path className="festive-wave-line" fill="none" stroke="url(#festive-wave-shine)" strokeWidth="3" strokeLinecap="round" d="M0 70 C 260 120 560 140 860 118 S 1280 58 1440 24" />
+      <path fill="#04223A" d="M0 112 C 300 150 640 150 960 138 S 1340 110 1440 100 L 1440 140 L 0 140 Z" opacity=".85" />
+    </svg>
+  </>;
+}
+
+function Holly() {
+  return <svg aria-hidden="true" className="festive-holly" viewBox="0 0 90 70">
+    <path d="M40 40 C 30 30 22 30 14 22 C 18 20 16 14 10 12 C 18 8 22 2 24 0 C 28 8 34 8 38 6 C 36 14 40 20 46 22 C 42 28 44 34 40 40 Z" fill="#1E9D5F" />
+    <path d="M30 22 L 40 38" stroke="#0E5A3B" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M44 38 C 52 28 60 26 64 16 C 66 20 72 20 76 16 C 76 24 82 30 88 32 C 80 34 78 40 80 46 C 72 42 66 44 62 50 C 60 44 52 40 44 38 Z" fill="#33CC7A" />
+    <path d="M48 38 L 74 26" stroke="#1E9D5F" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="38" cy="48" r="7" fill="#D7263D" /><circle cx="50" cy="52" r="6.5" fill="#B81E33" /><circle cx="40" cy="60" r="6.5" fill="#E2384D" />
+    <circle cx="36" cy="46" r="2" fill="#FFB3BE" opacity=".8" /><circle cx="48" cy="50" r="1.8" fill="#FFB3BE" opacity=".7" />
+  </svg>;
+}
+
+function Underline() {
+  return <svg aria-hidden="true" className="festive-underline" viewBox="0 0 300 20" preserveAspectRatio="none">
+    <path d="M4 15 C 70 4 200 2 296 12" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
+  </svg>;
+}
+
 /** The season the homepage hero should show, if it replaces the hero. */
 export function useActiveSeason(serverNow?: number) {
   const season = useSeason(serverNow);
@@ -86,20 +163,22 @@ export default function SeasonalHero({ season }: { season: CmsSeason }) {
   const p = PALETTES[season.theme] ?? PALETTES.brand;
   const primary = safeCmsHref(season.primaryHref);
   const secondary = safeCmsHref(season.secondaryHref);
+  const festive = season.theme === "festive";
   return (
-    <section className={`seasonal-hero seasonal-${season.theme}`} id="hero" aria-labelledby="hero-title">
-      <svg aria-hidden="true" className="seasonal-lights" viewBox="0 0 1440 60" preserveAspectRatio="none">
+    <section className={`seasonal-hero seasonal-${season.theme}${festive ? " seasonal-scene" : ""}`} id="hero" aria-labelledby="hero-title">
+      {festive && <FestiveAtmosphere />}
+      {!festive && <svg aria-hidden="true" className="seasonal-lights" viewBox="0 0 1440 60" preserveAspectRatio="none">
         <path d="M0 6 Q 180 44 360 14 T 720 16 T 1080 14 T 1440 8" fill="none" stroke="rgba(250,246,240,.22)" strokeWidth="1.5" />
         <g className="seasonal-tw1" fill={p.light1}>{[[60, 19], [250, 28], [470, 20], [690, 16], [910, 24], [1130, 19], [1350, 13]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.5" />)}</g>
         <g className="seasonal-tw2" fill={p.accent}>{[[150, 27], [360, 15], [580, 22], [800, 21], [1020, 16], [1240, 20]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.5" />)}</g>
-      </svg>
+      </svg>}
       <div className="seasonal-inner">
         <div className="seasonal-copy" data-motion="rise">
           {season.kicker && <p className="seasonal-kicker">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={p.light1} strokeWidth="2" strokeLinecap="round"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19" /></svg>
             <Md text={season.kicker} />
           </p>}
-          <h1 id="hero-title">{season.headline && <><Md text={season.headline} /><br /></>}{season.highlight && <em style={{ color: p.accent }}><Md text={season.highlight} /></em>}</h1>
+          <h1 id="hero-title">{season.headline && <><span className="seasonal-line1"><Md text={season.headline} />{festive && <Holly />}</span><br /></>}{season.highlight && <em style={{ color: p.accent }}><Md text={season.highlight} />{festive && <Underline />}</em>}</h1>
           {season.body && <p className="seasonal-lead"><Md text={season.body} /></p>}
           {(primary || secondary) && <div className="seasonal-actions">
             {primary && season.primaryLabel && <Link className="seasonal-btn seasonal-btn-primary" href={primary}><Md text={season.primaryLabel} />
@@ -108,15 +187,15 @@ export default function SeasonalHero({ season }: { season: CmsSeason }) {
           </div>}
           {(season.noticeTitle || season.noticeBody) && <div className="seasonal-notice">
             <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={p.light1} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
-            <p>{season.noticeTitle && <strong><Md text={season.noticeTitle} /> </strong>}<Md text={season.noticeBody} /></p>
+            <p>{season.noticeTitle && <strong><Md text={season.noticeTitle} /> </strong>}<span className="seasonal-notice-body"><Md text={season.noticeBody} /></span></p>
           </div>}
         </div>
-        <Decoration season={season} />
+        {festive ? <FestiveScene /> : <Decoration season={season} />}
       </div>
-      <div className="seasonal-strip">
+      {!festive && <div className="seasonal-strip">
         <p className="seasonal-strip-quote">Good things happen when people come together.</p>
         <p className="seasonal-strip-tag">#TheGatheringAndCo</p>
-      </div>
+      </div>}
     </section>
   );
 }

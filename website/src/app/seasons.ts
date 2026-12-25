@@ -37,7 +37,7 @@ export type CmsSeason = {
 };
 
 export const SEASON_THEMES: { value: SeasonTheme; label: string; hint: string }[] = [
-  { value: "festive", label: "Festive (Christmas)", hint: "A wreath in brand greens with warm lights and a red bow" },
+  { value: "festive", label: "Festive (Christmas)", hint: "A lit tree with gifts and a lantern, a glowing star and falling snow" },
   { value: "new-year", label: "New Year", hint: "Gold and white lights, a ring of sparkles" },
   { value: "eid", label: "Eid", hint: "A gold crescent and lantern lights" },
   { value: "diwali", label: "Diwali", hint: "A ring of glowing lamps" },
@@ -61,7 +61,7 @@ export function seasonPreset(theme: SeasonTheme, id: string): CmsSeason {
     case "festive":
       return { ...blank(id, `Festive season ${year}`, theme), logoAccent: "santa-hat", start: `${year}-12-15`, end: `${year + 1}-01-01`,
         kicker: `Season's greetings · ${year}`, headline: "This season,", highlight: "gather close.",
-        body: "Thank you for every table you joined, every room you filled and every conversation you started with us this year. From all of us at The Gathering & Co., wishing you rest, joy and good company.",
+        body: "Thank you for every table you joined, every room you filled and every conversation you started with us this year. From all of us at The Gathering & Co., wishing you rest, joy and good company this festive season.",
         primaryLabel: `See what's coming in ${year + 1}`, primaryHref: "/events", secondaryLabel: "Send us a season's greeting",
         noticeTitle: "Holiday hours.", noticeBody: "Our team is resting from [START DATE] to [END DATE]. Replies to hello@thegatheringandco.online resume on [RETURN DATE].",
         badgeTop: `${year} · ${year + 1}`, badgeTitle: "Thank you for gathering with us", badgeNote: "See you at the table next year." };
@@ -99,7 +99,8 @@ export function seasonPreset(theme: SeasonTheme, id: string): CmsSeason {
 /** This year's festive season, on until 1 January. Replaced by whatever the CMS saves. */
 export const DEFAULT_SEASONS: CmsSeason[] = [
   { ...seasonPreset("festive", "festive-2026"), name: "Festive season 2026", enabled: true, start: "2026-12-15", end: "2027-01-01",
-    kicker: "Season's greetings · 2026", primaryLabel: "See what's coming in 2027", badgeTop: "2026 · 2027" },
+    kicker: "Season's greetings · 2026", primaryLabel: "See what's coming in 2027", badgeTop: "2026 · 2027",
+    noticeBody: "Our team is resting from **24 Dec 2026** to **4 Jan 2027**. Replies to hello@thegatheringandco.online resume on **5 Jan 2027**." },
 ];
 
 export function seasonList(extras: { seasons?: CmsSeason[] } | undefined): CmsSeason[] {
