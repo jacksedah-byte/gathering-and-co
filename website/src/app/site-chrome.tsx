@@ -74,7 +74,7 @@ export function SiteHeader() {
     <header className="site-header route-header">
       <Link className="wordmark wordmark-official" href="/" aria-label={`${brandText} home`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="wordmark-logo" src={logoImageUrl || seasonalLogo("/brand/logo-horizontal-white-green.svg", season)} alt="The Gathering & Co." width={156} height={61} />
+        <img className={`wordmark-logo${!logoImageUrl && season?.logoAccent === "santa-hat" ? " wordmark-logo-holiday" : ""}`} src={logoImageUrl || seasonalLogo("/brand/logo-horizontal-white-green.svg", season)} alt="The Gathering & Co." width={156} height={61} />
       </Link>
       <nav className="desktop-nav" aria-label="Main navigation">{navigation.map((item) => <DesktopNavItem key={`${item.label}-${item.href}`} item={item} />)}{searchEnabled && <Link className="header-search-link" href="/search" aria-label="Search the website" title="Search"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m16.5 16.5 4 4" /></svg></Link>}</nav>
       <ThemeToggle />

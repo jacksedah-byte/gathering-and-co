@@ -133,3 +133,7 @@
   .festive-scene { position: relative; right: auto; bottom: auto; width: calc(100% + var(--ref-gutter, 48px)); margin: 8px calc(var(--ref-gutter, 48px) * -1) 64px auto; }
   .festive-wave { height: 80px; }
 }
+
+/* The holiday logo is taller (garland and bells under the name), so it gets a little more room. */
+.site-header .wordmark-logo.wordmark-logo-holiday { height: 84px; max-width: 140px; margin-block: -9px; }
+@media (max-width: 760px) { .site-header .wordmark-logo.wordmark-logo-holiday { height: 66px; max-width: 110px; margin-block: -6px; } }
