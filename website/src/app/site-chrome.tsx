@@ -11,7 +11,7 @@ import { safeCmsHref, withinDates, type CmsNavigationItem } from "./cms-content"
 import { FloatingContact, SitePopup } from "./site-extras";
 import { useCmsMediaUrl } from "./cms-media";
 import { DEFAULT_FOOTER_COLUMNS } from "../../convex/siteDefaults";
-import { WhatsAppButton, MobileActionBar } from "./contact-links";
+import { MobileActionBar } from "./contact-links";
 import BrandWatermark from "./brand-watermark";
 import { whatsappHref } from "./contact-hrefs";
 import { Md } from "./cms-render";
@@ -244,7 +244,6 @@ export function SiteFooter() {
       </div>
     </div>
     <BrandWatermark tone="dark" position="bottom-left" className="footer-watermark" />
-    <WhatsAppButton />
     <MobileActionBar />
   </footer><SitePopup /><FloatingContact /></>;
 }

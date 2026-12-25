@@ -42,7 +42,7 @@
 @page { size: A4; margin: 0; }
 @media print {
   .doc-page { padding: 0; background: #fff; }
-  .doc-toolbar, .whatsapp-float, .cms-cookie-notice { display: none !important; }
+  .doc-toolbar, .whatsapp-float, .contact-dock, .cms-cookie-notice { display: none !important; }
   .doc-paper { max-width: none; box-shadow: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

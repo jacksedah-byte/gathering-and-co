@@ -45,7 +45,7 @@ export default function CookieNotice() {
     {choosing && <div className="cms-cookie-options">
       <label><input type="checkbox" checked disabled /> <span><b>Needed</b> — keeps the site working. Always on.</span></label>
       <label><input type="checkbox" checked={analytics} onChange={(event) => setAnalytics(event.target.checked)} /> <span><b>Analytics</b> — anonymous counts of pages and clicks. No profile is built.</span></label>
-      <label><input type="checkbox" checked={chat} onChange={(event) => setChat(event.target.checked)} /> <span><b>Chat</b> — lets the message box load.</span></label>
+      <label><input type="checkbox" checked={chat} onChange={(event) => setChat(event.target.checked)} /> <span><b>Chat</b> — loads the message box straight away. It also loads whenever you press Chat.</span></label>
     </div>}
     <div className="cms-cookie-actions">
       {choosing

@@ -688,12 +688,25 @@ html[data-theme="dark"] .founder-story { background: rgb(20 36 54); color: rgb(2
 @media (prefers-reduced-motion: reduce) { .site-popup-backdrop, .site-popup { animation: none; } }
 
 /* Floating contact button */
-.floating-contact { position: fixed; right: 18px; bottom: 18px; z-index: 300; display: flex; align-items: center; gap: 10px; }
-.floating-contact a { display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(10, 20, 30, .28); transition: transform .2s ease; }
-.floating-contact a:hover { transform: translateY(-2px); }
-.floating-contact-wa { width: 56px; height: 56px; color: #fff; background: #25d366; border-radius: 50%; }
-.floating-contact-book { height: 46px; padding: 0 18px; color: var(--ref-paper); background: var(--ref-navy); border-radius: 999px; font: 700 13px var(--ref-font); }
-@media print { .floating-contact, .site-popup-backdrop { display: none; } }
+.contact-dock { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 300; display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(23, 44, 66, .94); border: 1px solid rgba(250, 246, 240, .14); box-shadow: 0 14px 34px rgba(10, 20, 30, .32); backdrop-filter: blur(10px); }
+.contact-dock-btn { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 13px; border: 0; border-radius: 999px; color: #FAF6F0; background: rgba(250, 246, 240, .08); font: 700 13.5px/1 var(--ref-font, sans-serif); text-decoration: none; cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.contact-dock .contact-dock-btn { font: 700 13.5px/1 var(--ref-font, sans-serif); letter-spacing: 0; }
+.contact-dock-btn svg { flex: none; }
+.contact-dock-btn:hover { transform: translateY(-1px); background: rgba(250, 246, 240, .16); }
+.contact-dock-btn:focus-visible { outline: 3px solid #33CC7A; outline-offset: 2px; }
+.contact-dock-wa { background: #1f9d55; }
+.contact-dock-wa:hover { background: #22b25f; }
+.contact-dock-chat { background: #33CC7A; color: #172C42; }
+.contact-dock-chat:hover { background: #5FE09A; }
+.contact-dock-dot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #E2384D; box-shadow: 0 0 0 2px #33CC7A; }
+@media (max-width: 760px) {
+  .contact-dock { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px); right: 12px; }
+  .contact-dock-wa { display: none; }
+  .contact-dock-btn { width: 44px; padding: 0; justify-content: center; }
+  .contact-dock-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (prefers-reduced-motion: reduce) { .contact-dock-btn { transition: none; } .contact-dock-btn:hover { transform: none; } }
+@media print { .contact-dock, .site-popup-backdrop { display: none; } }
 
 /* Header search link */
 .site-header.route-header .desktop-nav a.header-search-link { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(250,245,240,.28); border-radius: 50%; color: rgba(250,245,240,.9); }
