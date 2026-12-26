@@ -43,7 +43,7 @@ html[data-theme="dark"] .partner-room a.partner-mark:hover { transform: translat
 .partner-room .partner-logo { width: 72px; height: 72px; border: 0; border-radius: 0; background: transparent; color: #33cc7a; font-size: 18px; }
 .partner-room .partner-logo-image { background: transparent; border: 0; }
 /* Logos show light on navy: dark backgrounds drop away, marks turn white. */
-.partner-room .partner-logo-art { filter: grayscale(1) contrast(1.25) brightness(1.5); mix-blend-mode: screen; }
+.partner-room .partner-logo-art { filter: grayscale(1) contrast(2.4) brightness(1.35); mix-blend-mode: screen; }
 .partner-room.partner-section-mono .partner-logo, .partner-room.partner-section-mono a.partner-mark:hover .partner-logo { filter: none; }
 .partner-room a.partner-mark:hover .partner-logo-art { filter: grayscale(0) brightness(1.15); }
 .partner-mark-divider { flex: 0 0 auto; width: 1px; height: 58px; margin: 0 22px; background: rgba(250, 246, 240, .25); }
