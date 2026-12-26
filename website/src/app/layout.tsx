@@ -21,6 +21,7 @@ import "./dark-theme.css";
 import "./dark-fixes.css";
 import "./seasons.css";
 import "./closing-cta.css";
+import "./partners-room.css";
 
 const fallbackDescription =
   "We create and deliver meaningful gatherings, experiences and convenings that bring people, ideas and opportunities into the same room.";

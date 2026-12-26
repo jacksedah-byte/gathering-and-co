@@ -171,10 +171,10 @@ export type CmsPartnerSettings = {
 
 export const DEFAULT_PARTNER_SETTINGS: CmsPartnerSettings = {
   enabled: true,
-  eyebrow: "06 / In good company",
+  eyebrow: "In good company",
   heading: "The people who help make the room.",
   intro:
-    "A growing network of partners, platforms and collaborators who help shape each gathering.",
+    "**A growing network of partners, platforms and collaborators** who bring expertise, resources and shared purpose to co-create impactful gatherings, programmes and platforms across Kenya, Africa and beyond.",
   speedSeconds: 46,
   direction: "left",
   pauseOnHover: true,
