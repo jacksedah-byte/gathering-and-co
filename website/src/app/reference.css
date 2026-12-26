@@ -587,6 +587,10 @@ a.partner-mark:hover .partner-mark-arrow { transform: translate(3px, -3px); }
 .partner-section-mono .partner-logo { filter: grayscale(1); }
 .partner-section-mono a.partner-mark:hover .partner-logo { filter: grayscale(0); }
 
+/* The partners row on inner pages (e.g. Partnerships): a rounded panel inside the page. */
+.partner-section-page { position: relative; margin: clamp(40px, 6vw, 80px) 0; padding: clamp(44px, 6vw, 78px) clamp(22px, 4vw, 60px); border-radius: 30px; }
+.partner-section-page .partner-marquee { margin-inline: calc(clamp(22px, 4vw, 60px) * -1); }
+.partner-section-page .partner-section-head h2 { font-size: clamp(36px, 4.6vw, 62px); }
 .partner-section-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 28px; margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(27,20,17,.17); color: var(--ref-muted); font: 700 10px/1.4 var(--ref-font); letter-spacing: .04em; text-transform: uppercase; }
 .partner-tier-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .partner-tier-list i { padding: 5px 9px; border: 1px solid rgba(27,20,17,.14); border-radius: 999px; font-style: normal; font-size: 9px; letter-spacing: .03em; }

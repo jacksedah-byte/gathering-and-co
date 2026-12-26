@@ -47,7 +47,11 @@ function PartnerMark({
           <Md text={partner.name} />
           {showTier && <em className="partner-mark-tier"><Md text={partner.tier} /></em>}
         </b>
-        <small><Md text={partner.description || partner.tier} /></small>
+        {/* The type is shown above when "show type" is on, so it isn't repeated here. */}
+        {(() => {
+          const line = partner.description && partner.description.trim().toLowerCase() !== partner.tier.trim().toLowerCase() ? partner.description : showTier ? "" : partner.tier;
+          return line ? <small><Md text={line} /></small> : null;
+        })()}
       </span>
       {href && (
         <span className="partner-mark-arrow row-button" aria-hidden="true">
@@ -85,7 +89,11 @@ export function ClientsWall({ eyebrow = "Who we work with", heading = "Organisat
   </section>;
 }
 
-export default function PartnersCarousel() {
+/**
+ * Partners and collaborators in a moving row. On the homepage it is a numbered section; on other
+ * pages (variant "page") it drops the section number and the button points to the page's own form.
+ */
+export default function PartnersCarousel({ variant = "home", ctaHref = "/contact", ctaLabel = "Partner with us" }: { variant?: "home" | "page"; ctaHref?: string; ctaLabel?: string } = {}) {
   const { partners, settings, loading } = useCmsPartners();
 
   const ordered = partners.filter((partner) => !CLIENT_TIERS.includes(partner.tier)).sort((a, b) => a.order - b.order);
@@ -95,19 +103,19 @@ export default function PartnersCarousel() {
 
   return (
     <section
-      className={`reference-sheet partner-section${settings.grayscale ? " partner-section-mono" : ""}`}
-      id="partners"
+      className={`${variant === "home" ? "reference-sheet " : "partner-section-page "}partner-section${settings.grayscale ? " partner-section-mono" : ""}`}
+      id={variant === "home" ? "partners" : "our-partners"}
       aria-labelledby="partners-title"
     >
       <div className="partner-section-head" data-motion="rise">
         <div>
-          <p className="reference-kicker"><Md text={settings.eyebrow} /></p>
+          <p className="reference-kicker"><Md text={variant === "home" ? settings.eyebrow : settings.eyebrow.replace(/^\s*\d+\s*\/\s*/, "")} /></p>
           <h2 id="partners-title"><Md text={settings.heading} /></h2>
         </div>
         <div className="partner-section-intro">
           <p><Md text={settings.intro} /></p>
-          <Link className="reference-text-link" href="/contact">
-            Partner with us
+          <Link className="reference-text-link" href={ctaHref}>
+            {ctaLabel}
           </Link>
         </div>
       </div>
