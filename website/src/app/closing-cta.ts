@@ -41,7 +41,7 @@ export type ClosingCta = {
   cards: CtaCard[];
 };
 
-export const NAIROBI_SKYLINE = "/brand/cta-nairobi-skyline.webp";
+export const NAIROBI_SKYLINE = "/brand/cta-nairobi-skyline.webp?v=2";
 
 export const DEFAULT_CTAS: ClosingCta[] = [
   {

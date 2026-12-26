@@ -57,14 +57,14 @@ export function ClosingCtaSection() {
 
   return (
     <section ref={ref} className={`closing-cta${imageUrl ? " has-photo" : ""}`} id="start" aria-labelledby={`cta-${cta.id}-title`}>
-      <svg className="closing-cta-swoosh closing-cta-swoosh-purple" viewBox="0 0 900 300" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id={`cta-p-${cta.id}`} x1="0" x2="1"><stop offset="0" stopColor="#7C3AED" /><stop offset="1" stopColor="#4C1D95" stopOpacity="0" /></linearGradient></defs>
+      <svg className="closing-cta-swoosh closing-cta-swoosh-deep" viewBox="0 0 900 300" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id={`cta-p-${cta.id}`} x1="0" x2="1"><stop offset="0" stopColor="#33CC7A" stopOpacity=".38" /><stop offset=".55" stopColor="#1F3954" stopOpacity=".55" /><stop offset="1" stopColor="#1F3954" stopOpacity="0" /></linearGradient></defs>
         <path fill={`url(#cta-p-${cta.id})`} d="M0 40 C 220 190 520 270 900 300 L 0 300 Z">
           <animate attributeName="d" dur="11s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="M0 40 C 220 190 520 270 900 300 L 0 300 Z;M0 70 C 260 200 540 260 900 296 L 0 300 Z;M0 40 C 220 190 520 270 900 300 L 0 300 Z" />
         </path>
       </svg>
       <svg className="closing-cta-swoosh closing-cta-swoosh-green" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id={`cta-g-${cta.id}`} x1="0" x2="1"><stop offset="0" stopColor="#1FE07A" stopOpacity="0" /><stop offset=".35" stopColor="#1FE07A" /><stop offset="1" stopColor="#33CC7A" /></linearGradient></defs>
+        <defs><linearGradient id={`cta-g-${cta.id}`} x1="0" x2="1"><stop offset="0" stopColor="#33CC7A" stopOpacity="0" /><stop offset=".35" stopColor="#33CC7A" /><stop offset="1" stopColor="#5FD99A" /></linearGradient></defs>
         <path className="closing-cta-swoosh-line" fill="none" stroke={`url(#cta-g-${cta.id})`} strokeWidth="26" strokeLinecap="round" d="M80 320 C 360 150 760 190 1200 40">
           <animate attributeName="d" dur="9s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" values="M80 320 C 360 150 760 190 1200 40;M60 320 C 380 170 780 170 1200 60;M80 320 C 360 150 760 190 1200 40" />
         </path>
@@ -113,7 +113,7 @@ export function ClosingCtaSection() {
           <ul className="closing-cta-cards" style={{ ["--cols" as string]: String(cards.length) }}>
             {cards.map((c, i) => {
               const inner = <>
-                <span className={`closing-cta-icon ${i % 2 ? "is-green" : "is-purple"}`}><CtaIconSvg name={c.icon as CtaIcon} /></span>
+                <span className={`closing-cta-icon ${i % 2 ? "is-green" : "is-sand"}`}><CtaIconSvg name={c.icon as CtaIcon} /></span>
                 <span className="closing-cta-card-label"><Md text={c.label} /></span>
                 <svg className="closing-cta-card-line" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M3 7 C 30 2 70 2 97 6" /></svg>
               </>;
