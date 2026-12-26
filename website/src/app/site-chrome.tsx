@@ -1,5 +1,6 @@
 "use client";
 
+import { ClosingCtaSection } from "./closing-cta-section";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -166,7 +167,7 @@ export function SiteFooter() {
   const config = useQuery(api.site.publicConfig, isConvexConfigured ? {} : "skip");
   const columns = (config?.footerColumns ?? DEFAULT_FOOTER_COLUMNS).filter((column) => column.links.length);
 
-  return <><footer className="route-footer">
+  return <><ClosingCtaSection /><footer className="route-footer">
     <div className="footer-main">
       <div className="footer-brand">
         <Link className="footer-wordmark footer-wordmark-official" href="/" aria-label={`${brandText} home`}>

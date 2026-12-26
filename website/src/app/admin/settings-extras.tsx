@@ -5,6 +5,7 @@ import CmsMediaField from "../cms-media-field";
 import { useState } from "react";
 import { nairobiDay, SEASON_THEMES, seasonIsOn, seasonList, seasonPreset, type CmsSeason, type SeasonTheme } from "../seasons";
 import { useNow } from "./cms-ui";
+import { blankCta, CTA_ICONS, ctaList, type ClosingCta, type CtaCard, type CtaIcon } from "../closing-cta";
 
 type Props = { extras: CmsSiteExtras; onChange: (patch: Partial<CmsSiteExtras>) => void };
 
@@ -245,6 +246,111 @@ export function SeasonsSettings({ extras, onChange }: Props) {
           </label>
           <button type="button" className="admin-primary" onClick={add} style={{ alignSelf: "flex-end" }}>Add season</button>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Calls to action above the footer: create, edit, choose pages, order. */
+export function ClosingCtaSettings({ extras, onChange }: Props) {
+  const ctas = ctaList(extras);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const save = (next: ClosingCta[]) => onChange({ ctas: next });
+  const patch = (id: string, p: Partial<ClosingCta>) => save(ctas.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  const patchCard = (id: string, index: number, p: Partial<CtaCard>) => {
+    const c = ctas.find((x) => x.id === id);
+    if (!c) return;
+    patch(id, { cards: c.cards.map((k, i) => (i === index ? { ...k, ...p } : k)) });
+  };
+  const add = () => {
+    let n = ctas.length + 1;
+    while (ctas.some((x) => x.id === `cta-${n}`)) n++;
+    const c = blankCta(`cta-${n}`);
+    save([...ctas, c]);
+    setOpenId(c.id);
+  };
+  const duplicate = (c: ClosingCta) => {
+    let n = 2;
+    while (ctas.some((x) => x.id === `${c.id}-${n}`)) n++;
+    const copy = { ...c, id: `${c.id}-${n}`, name: `${c.name} (copy)`, enabled: false, cards: c.cards.map((k) => ({ ...k })) };
+    save([...ctas, copy]);
+    setOpenId(copy.id);
+  };
+  const remove = (id: string) => {
+    if (!window.confirm("Delete this call to action? It's removed when you save.")) return;
+    save(ctas.filter((c) => c.id !== id));
+  };
+  const move = (id: string, dir: -1 | 1) => {
+    const i = ctas.findIndex((c) => c.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= ctas.length) return;
+    const next = [...ctas];
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    save(next);
+  };
+  return (
+    <section className="admin-box">
+      <div className="admin-subhead" style={{ padding: "16px 18px 0" }}>
+        <div>
+          <p className="admin-kicker">CLOSING CALLS TO ACTION</p>
+          <h2>The banner above the footer</h2>
+          <p>Each one shows on the pages you list (use <code>/</code> for the homepage, <code>/events*</code> for a whole section, or <code>all</code>). A page shows the first switched-on one that matches, so order matters. The contact, start-a-project and admin pages never show one.</p>
+        </div>
+      </div>
+      <div style={{ padding: "8px 18px 18px", display: "grid", gap: 10 }}>
+        {ctas.length === 0 && <p className="admin-note">No calls to action. Pages end straight at the footer.</p>}
+        {ctas.map((c, index) => {
+          const open = openId === c.id;
+          return (
+            <div key={c.id} style={{ border: "1px solid rgba(31,57,84,.18)", borderRadius: 10, overflow: "hidden" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "10px 12px", background: c.enabled ? "rgba(51,204,122,.10)" : "transparent" }}>
+                <button type="button" className="admin-secondary" aria-expanded={open} onClick={() => setOpenId(open ? null : c.id)} style={{ flex: "1 1 220px", textAlign: "left" }}>
+                  <strong>{c.name}</strong> <span style={{ opacity: 0.75 }}>· {c.pages.replace(/\n/g, ", ") || "all"}</span>
+                </button>
+                <span style={{ fontSize: 12, fontWeight: 700, color: c.enabled ? "#167A47" : "#6B7785" }}>{c.enabled ? "ON" : "OFF"}</span>
+                <button type="button" className="admin-secondary" aria-label={`Move ${c.name} up`} disabled={index === 0} onClick={() => move(c.id, -1)}>↑</button>
+                <button type="button" className="admin-secondary" aria-label={`Move ${c.name} down`} disabled={index === ctas.length - 1} onClick={() => move(c.id, 1)}>↓</button>
+              </div>
+              {open && (
+                <div className="settings-grid" style={{ borderTop: "1px solid rgba(31,57,84,.12)" }}>
+                  <label className="admin-toggle admin-field-span"><input type="checkbox" checked={c.enabled} onChange={(e) => patch(c.id, { enabled: e.target.checked })} /> Switched on</label>
+                  <label className="admin-field">Name (for you)<input value={c.name} maxLength={80} onChange={(e) => patch(c.id, { name: e.target.value })} /></label>
+                  <label className="admin-field">Pages<textarea rows={2} value={c.pages} onChange={(e) => patch(c.id, { pages: e.target.value })} placeholder={"/\n/what-we-do*"} /><small>One per line or separated by commas. <code>all</code> for every page.</small></label>
+                  <label className="admin-field admin-field-span">Small line above the headline<input value={c.kicker} maxLength={80} onChange={(e) => patch(c.id, { kicker: e.target.value })} /></label>
+                  <label className="admin-field">Headline, first line<input value={c.headline} maxLength={80} onChange={(e) => patch(c.id, { headline: e.target.value })} /></label>
+                  <label className="admin-field">Headline, second line (underlined)<input value={c.highlight} maxLength={80} onChange={(e) => patch(c.id, { highlight: e.target.value })} /></label>
+                  <label className="admin-field admin-field-span">Message<textarea rows={3} value={c.body} maxLength={500} onChange={(e) => patch(c.id, { body: e.target.value })} /></label>
+                  <label className="admin-field">Main button<input value={c.primaryLabel} maxLength={50} onChange={(e) => patch(c.id, { primaryLabel: e.target.value })} /></label>
+                  <label className="admin-field">Main button link<input value={c.primaryHref} onChange={(e) => patch(c.id, { primaryHref: e.target.value })} placeholder="/start-a-project" /></label>
+                  <label className="admin-field">Second button (leave empty to hide)<input value={c.secondaryLabel} maxLength={50} onChange={(e) => patch(c.id, { secondaryLabel: e.target.value })} /></label>
+                  <label className="admin-field">Second button link<input value={c.secondaryHref} onChange={(e) => patch(c.id, { secondaryHref: e.target.value })} placeholder="Empty: your booking calendar" /></label>
+                  <div className="admin-field-span"><CmsMediaField label="Picture (top right)" kind="image" value={c.image} onChange={(image) => patch(c.id, { image: image || undefined })} helpText="A wide photo works best. Leave empty for no picture." /></div>
+                  <label className="admin-field admin-field-span">Picture description (for screen readers)<input value={c.imageAlt} maxLength={200} onChange={(e) => patch(c.id, { imageAlt: e.target.value })} /></label>
+                  <div className="admin-field-span" style={{ display: "grid", gap: 8 }}>
+                    <strong style={{ fontSize: 13 }}>Cards (up to 4)</strong>
+                    {c.cards.map((k, i) => (
+                      <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(140px,1fr) minmax(160px,1.4fr) minmax(140px,1fr) auto", gap: 8, alignItems: "end" }}>
+                        <label className="admin-field" style={{ margin: 0 }}>Icon<select value={k.icon} onChange={(e) => patchCard(c.id, i, { icon: e.target.value as CtaIcon })}>{CTA_ICONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+                        <label className="admin-field" style={{ margin: 0 }}>Words<input value={k.label} maxLength={60} onChange={(e) => patchCard(c.id, i, { label: e.target.value })} /></label>
+                        <label className="admin-field" style={{ margin: 0 }}>Link (optional)<input value={k.href ?? ""} onChange={(e) => patchCard(c.id, i, { href: e.target.value || undefined })} placeholder="/what-we-do" /></label>
+                        <button type="button" className="admin-secondary" onClick={() => patch(c.id, { cards: c.cards.filter((_, j) => j !== i) })}>Remove</button>
+                      </div>
+                    ))}
+                    {c.cards.length < 4 && <button type="button" className="admin-secondary" style={{ justifySelf: "start" }} onClick={() => patch(c.id, { cards: [...c.cards, { icon: "spark", label: "New card" }] })}>Add a card</button>}
+                  </div>
+                  <div className="admin-field-span" style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                    <small>Remember to save, then open the page to see it.</small>
+                    <span style={{ display: "flex", gap: 8 }}>
+                      <button type="button" className="admin-secondary" onClick={() => duplicate(c)}>Duplicate</button>
+                      <button type="button" className="admin-secondary" onClick={() => remove(c.id)}>Delete</button>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <div><button type="button" className="admin-primary" onClick={add}>Add a call to action</button></div>
       </div>
     </section>
   );

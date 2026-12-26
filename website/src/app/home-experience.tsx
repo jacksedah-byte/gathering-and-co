@@ -55,7 +55,7 @@ function Heading({ block }: { block: HomeBlock }) {
 const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
 export default function HomeExperience({ data }: { data: HomeData }) {
-  const { services, projects: experiences, leaders, platforms, faqs: faq, principles, purpose, approach, cta, upcoming, heads } = data;
+  const { services, projects: experiences, leaders, platforms, faqs: faq, principles, purpose, approach, upcoming, heads } = data;
   const counted = (text: string, count: number) => text.replace(/(of )?\{count\}/g, (_match, of?: string) => { const word = NUMBER_WORDS[count] ?? String(count); return of ? `${of}${word.toLowerCase()}` : word; });
   const [activeService, setActiveService] = useState(0);
   const service = services[Math.min(activeService, services.length - 1)];
@@ -170,11 +170,7 @@ export default function HomeExperience({ data }: { data: HomeData }) {
         <div className="faq-list">{faq.map(([question, answer]) => <details className="faq-item" key={question}><summary><Md text={question} /><span aria-hidden="true">+</span></summary><p><Md text={answer} /></p></details>)}</div>
       </section>
 
-      <section className="reference-cta has-watermark" id="start"><BrandWatermark tone="dark" position="right" />
-        <div className="reference-cta-photo" role="img" aria-label="A gathering in a bright hall" />
-        <div className="reference-cta-shade" />
-        <div className="reference-cta-copy"><p className="reference-kicker"><Md text={cta.eyebrow} /></p><h2><Heading block={cta} /></h2>{cta.intro && <p><Md text={cta.intro} /></p>}<div className="reference-actions"><Link className="reference-pill" href={cta.buttonUrl || "/start-a-project"}><Md text={cta.buttonLabel || "Start a project"} /></Link><BookCallLink /></div></div>
-      </section>
+
       </>}
     </main>
     <SiteFooter />

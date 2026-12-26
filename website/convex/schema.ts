@@ -219,10 +219,31 @@ export const season = v.object({
   badgeNote: v.string(),
 });
 
+/** A call to action shown just above the footer, on the pages it lists. */
+export const closingCta = v.object({
+  id: v.string(),
+  name: v.string(),
+  enabled: v.boolean(),
+  pages: v.string(),
+  kicker: v.string(),
+  headline: v.string(),
+  highlight: v.string(),
+  body: v.string(),
+  primaryLabel: v.string(),
+  primaryHref: v.string(),
+  secondaryLabel: v.string(),
+  secondaryHref: v.string(),
+  image: v.optional(v.string()),
+  imageAlt: v.string(),
+  cards: v.array(v.object({ icon: v.string(), label: v.string(), href: v.optional(v.string()) })),
+});
+
 /** Pop-up, announcement schedule and floating contact button. All optional. */
 export const siteExtras = v.object({
   /** Holidays and occasions (Settings › Seasons). Missing means the built-in festive season. */
   seasons: v.optional(v.array(season)),
+  /** Calls to action above the footer (Settings › Closing calls to action). Missing means the built-in one. */
+  ctas: v.optional(v.array(closingCta)),
   announcementStart: v.optional(v.string()),
   announcementEnd: v.optional(v.string()),
   popupEnabled: v.optional(v.boolean()),

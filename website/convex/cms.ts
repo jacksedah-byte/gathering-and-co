@@ -3,7 +3,7 @@ import { emit } from "./tgc";
 import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { cmsDesign, cmsPageContent, season, siteExtras } from "./schema";
+import { closingCta, cmsDesign, cmsPageContent, season, siteExtras } from "./schema";
 import { internal } from "./_generated/api";
 import {
   adminEmails,
@@ -113,6 +113,29 @@ function cleanExtras(extras: Infer<typeof siteExtras> | undefined): Infer<typeof
     structuredData: extras.structuredData !== false,
     searchEnabled: extras.searchEnabled !== false,
     seasons: extras.seasons === undefined ? undefined : extras.seasons.slice(0, 24).map(cleanSeason),
+    ctas: extras.ctas === undefined ? undefined : extras.ctas.slice(0, 20).map(cleanCta),
+  };
+}
+
+const CTA_ICON_NAMES = ["calendar", "layers", "megaphone", "people", "handshake", "spark", "globe", "ticket", "mic", "chart"];
+function cleanCta(c: Infer<typeof closingCta>): Infer<typeof closingCta> {
+  const href = (value: string) => safeHref(value) ?? "";
+  return {
+    id: cleanText(c.id, 60).replace(/[^A-Za-z0-9_-]/g, "") || `cta-${Date.now()}`,
+    name: cleanText(c.name, 80) || "Call to action",
+    enabled: !!c.enabled,
+    pages: cleanText(c.pages, 600) || "all",
+    kicker: cleanText(c.kicker, 80),
+    headline: cleanText(c.headline, 80),
+    highlight: cleanText(c.highlight, 80),
+    body: cleanText(c.body, 500),
+    primaryLabel: cleanText(c.primaryLabel, 50),
+    primaryHref: href(c.primaryHref),
+    secondaryLabel: cleanText(c.secondaryLabel, 50),
+    secondaryHref: href(c.secondaryHref),
+    image: cleanText(c.image, 500) || undefined,
+    imageAlt: cleanText(c.imageAlt, 200),
+    cards: c.cards.slice(0, 4).map((k) => ({ icon: CTA_ICON_NAMES.includes(k.icon) ? k.icon : "spark", label: cleanText(k.label, 60), href: k.href ? href(k.href) || undefined : undefined })).filter((k) => k.label),
   };
 }
 
