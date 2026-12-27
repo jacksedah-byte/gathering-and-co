@@ -2,7 +2,7 @@ import { DEFAULT_BOOKING_URL } from "../../convex/siteDefaults";
 import type { CmsSeason } from "./seasons";
 import type { ClosingCta } from "./closing-cta";
 
-export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs" | "gallery" | "logos" | "steps" | "embed" | "contact";
+export type CmsPageBlockType = "rich-text" | "image" | "quote" | "callout" | "faq" | "divider" | "card-grid" | "two-column" | "stats" | "video" | "tabs" | "gallery" | "logos" | "steps" | "embed" | "contact" | "countdown" | "timeline" | "pricing" | "testimonials" | "events-list" | "team-grid" | "map" | "split" | "buttons" | "ticker";
 
 export type CmsPageBlockItem = {
   question?: string;
@@ -32,6 +32,9 @@ export type CmsPageBlock = {
   textColor?: string;
   textAlign?: "left" | "center" | "right";
   spacing?: "compact" | "standard" | "generous";
+  targetDate?: string;
+  limit?: number;
+  filter?: string;
   items?: CmsPageBlockItem[];
 };
 

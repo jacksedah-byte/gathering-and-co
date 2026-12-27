@@ -38,6 +38,7 @@ import type * as siteRoutes from "../siteRoutes.js";
 import type * as system from "../system.js";
 import type * as tgc from "../tgc.js";
 import type * as tgcHandlers from "../tgcHandlers.js";
+import type * as workbench from "../workbench.js";
 
 import type {
   ApiFromModules,
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   system: typeof system;
   tgc: typeof tgc;
   tgcHandlers: typeof tgcHandlers;
+  workbench: typeof workbench;
 }>;
 
 /**

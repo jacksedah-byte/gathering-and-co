@@ -1,5 +1,6 @@
 "use client";
 
+import { BoardPanel, CalendarPanel, ReplacePanel } from "./workbench-panels";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type React from "react";
@@ -251,6 +252,9 @@ function SectionView({ section }: { section: SectionId }): ReactNode {
     case "connections": return <ConnectionsPanel />;
     case "bin": return <BinPanel />;
     case "activity": return <ActivityPanel />;
+    case "calendar": return <CalendarPanel />;
+    case "board": return <BoardPanel />;
+    case "replace": return <ReplacePanel />;
     default: return null;
   }
 }

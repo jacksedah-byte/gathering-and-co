@@ -18,6 +18,8 @@ import {
 } from "../cms-content";
 import CmsMediaField from "../cms-media-field";
 import BuilderExtraFields, { EXTRA_BLOCK_DEFAULTS, NavItemExtras } from "./builder-extra-fields";
+import { SECTIONS_2027, SECTION_DEFAULTS_2027 } from "./builder-sections-2027";
+import { SaveSectionButton, SavedSectionsPicker } from "./saved-sections";
 import { migrateCmsMediaTree, useCmsMediaUrl } from "../cms-media";
 import { useCms, type CmsViewer } from "./cms-context";
 import { Notice, errorMessage, useUi } from "./cms-ui";
@@ -394,7 +396,8 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
       video: { eyebrow: "Watch", title: "A moment from the gathering.", videoUrl: "" },
       tabs: { eyebrow: "Explore", title: "Choose a perspective.", items: [{ label: "01", title: "First option", body: "Describe this option." }, { label: "02", title: "Second option", body: "Describe this option." }] },
       ...EXTRA_BLOCK_DEFAULTS,
-    };
+      ...SECTION_DEFAULTS_2027,
+    } as Record<CmsPageBlockType, Partial<CmsPageBlock>>;
     const block: CmsPageBlock = { id: crypto.randomUUID(), type, ...defaults[type] };
     setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current);
   };
@@ -1228,9 +1231,10 @@ export function PagesWorkspace({ viewer, section }: { viewer: CmsViewer; section
                 </div>
                 <div className="builder-layout">
                   <div className="builder-controls">
-                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["tabs", "Tabs"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["gallery", "Photo gallery"], ["logos", "Logo strip"], ["steps", "Process steps"], ["embed", "Embed (video, map, booking)"], ["contact", "Contact form"], ["divider", "Divider"] ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
+                    <div className="builder-add-blocks"><span>Add a section</span>{([ ["rich-text", "Text"], ["two-column", "Split copy"], ["image", "Image"], ["card-grid", "Card grid"], ["tabs", "Tabs"], ["stats", "Metrics"], ["quote", "Quote"], ["callout", "Call to action"], ["faq", "FAQ"], ["video", "Video"], ["gallery", "Photo gallery"], ["logos", "Logo strip"], ["steps", "Process steps"], ["embed", "Embed (video, map, booking)"], ["contact", "Contact form"], ["divider", "Divider"], ...SECTIONS_2027 ] as [CmsPageBlockType, string][]).map(([type, label]) => <button type="button" key={type} onClick={() => addBlock(type)}><b>+</b>{label}</button>)}</div>
+                    <SavedSectionsPicker onInsert={(block) => setEditing((current) => current ? { ...current, sections: [...(current.sections ?? []), block] } : current)} />
                     {(editing.sections ?? []).map((block, index) => <article className="builder-block-card" key={block.id}>
-                      <div className="builder-block-heading"><span><i>{String(index + 1).padStart(2, "0")}</i>{block.type.replaceAll("-", " ")}</span><div><button type="button" aria-label="Move section up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button><button type="button" aria-label="Move section down" disabled={index === (editing.sections?.length ?? 0) - 1} onClick={() => moveBlock(index, 1)}>↓</button><button type="button" aria-label="Duplicate section" title="Duplicate" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).flatMap((item) => item.id === block.id ? [item, { ...structuredClone(item), id: crypto.randomUUID() }] : [item]) })}>⧉</button><button type="button" aria-label="Remove section" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).filter((item) => item.id !== block.id) })}>×</button></div></div>
+                      <div className="builder-block-heading"><span><i>{String(index + 1).padStart(2, "0")}</i>{block.type.replaceAll("-", " ")}</span><div><button type="button" aria-label="Move section up" disabled={index === 0} onClick={() => moveBlock(index, -1)}>↑</button><button type="button" aria-label="Move section down" disabled={index === (editing.sections?.length ?? 0) - 1} onClick={() => moveBlock(index, 1)}>↓</button><button type="button" aria-label="Duplicate section" title="Duplicate" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).flatMap((item) => item.id === block.id ? [item, { ...structuredClone(item), id: crypto.randomUUID() }] : [item]) })}>⧉</button><SaveSectionButton block={block} /><button type="button" aria-label="Remove section" onClick={() => setEditing({ ...editing, sections: (editing.sections ?? []).filter((item) => item.id !== block.id) })}>×</button></div></div>
                       {block.type !== "divider" && <div className="builder-block-fields">
                         {block.type !== "quote" && <label>Section label<input value={block.eyebrow ?? ""} onChange={(event) => updateBlock(block.id, { eyebrow: event.target.value })} /></label>}
                         {block.type !== "quote" && <label>Heading<input value={block.title ?? ""} onChange={(event) => updateBlock(block.id, { title: event.target.value })} /></label>}

@@ -39,7 +39,7 @@ const pageBlockItem = v.object({
   features: v.optional(v.array(v.string())),
 });
 
-const pageBlock = v.object({
+export const pageBlock = v.object({
   id: v.string(),
   type: v.union(
     v.literal("rich-text"),
@@ -58,6 +58,16 @@ const pageBlock = v.object({
     v.literal("steps"),
     v.literal("embed"),
     v.literal("contact"),
+    v.literal("countdown"),
+    v.literal("timeline"),
+    v.literal("pricing"),
+    v.literal("testimonials"),
+    v.literal("events-list"),
+    v.literal("team-grid"),
+    v.literal("map"),
+    v.literal("split"),
+    v.literal("buttons"),
+    v.literal("ticker"),
   ),
   eyebrow: v.optional(v.string()),
   title: v.optional(v.string()),
@@ -70,6 +80,12 @@ const pageBlock = v.object({
   textColor: v.optional(v.string()),
   textAlign: v.optional(v.union(v.literal("left"), v.literal("center"), v.literal("right"))),
   spacing: v.optional(v.union(v.literal("compact"), v.literal("standard"), v.literal("generous"))),
+  /** Countdown: the date and time it counts to (YYYY-MM-DDTHH:MM, Nairobi time). */
+  targetDate: v.optional(v.string()),
+  /** Collection sections: how many to show. */
+  limit: v.optional(v.number()),
+  /** Collection sections: a filter (team group, event type). Split: "left" or "right" image. */
+  filter: v.optional(v.string()),
   items: v.optional(v.array(pageBlockItem)),
 });
 
@@ -638,6 +654,28 @@ export default defineSchema({
     chat: v.boolean(),
     sourcePath: v.optional(v.string()),
     createdAt: v.number(),
+  }).index("by_created_at", ["createdAt"]),
+  /** Editorial board: tasks for the website team. */
+  cmsTasks: defineTable({
+    title: v.string(),
+    notes: v.optional(v.string()),
+    status: v.union(v.literal("To do"), v.literal("In progress"), v.literal("Review"), v.literal("Done")),
+    priority: v.union(v.literal("Low"), v.literal("Normal"), v.literal("High")),
+    assignee: v.optional(v.string()),
+    dueDate: v.optional(v.string()),
+    link: v.optional(v.string()),
+    order: v.number(),
+    createdAt: v.number(),
+    createdBy: v.string(),
+    updatedAt: v.number(),
+    updatedBy: v.string(),
+  }).index("by_status", ["status", "order"]),
+  /** Page-builder sections saved for reuse on other pages. */
+  savedSections: defineTable({
+    name: v.string(),
+    block: pageBlock,
+    createdAt: v.number(),
+    createdBy: v.string(),
   }).index("by_created_at", ["createdAt"]),
   cmsRecords: defineTable({
     recordId: v.string(),

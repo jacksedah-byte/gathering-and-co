@@ -42,7 +42,10 @@ export type SectionId =
   | "privacy"
   | "connections"
   | "bin"
-  | "activity";
+  | "activity"
+  | "calendar"
+  | "board"
+  | "replace";
 
 export type NavItem = { id: SectionId; label: string; icon: string; area?: string; ownerOnly?: boolean };
 
@@ -55,11 +58,20 @@ export const NAV_ICONS: Partial<Record<SectionId, import("../animated-icon").Ico
   press: "rss", faqs: "help", media: "folder", enquiries: "inbox", people: "user", subscribers: "mail", newsletter: "send",
   forms: "clipboard", analytics: "barChart", design: "penTool", settings: "settings", seo: "globe", redirects: "cornerUpRight",
   sitemap: "grid", health: "activity", access: "lock", privacy: "shield", connections: "link", bin: "trash2", activity: "clock",
+  calendar: "calendar", board: "clipboard", replace: "edit",
 };
 export type NavGroup = { label: string | null; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
   { label: null, items: [{ id: "overview", label: "Overview", icon: "⌂" }] },
+  {
+    label: "Plan",
+    items: [
+      { id: "calendar", label: "Content calendar", icon: "◷" },
+      { id: "board", label: "Editorial board", icon: "☑" },
+      { id: "replace", label: "Find and replace", icon: "⌕" },
+    ],
+  },
   {
     label: "Website",
     items: [

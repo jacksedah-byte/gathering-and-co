@@ -8,6 +8,7 @@ import { useCmsMediaUrl } from "./cms-media";
 import { Md } from "./cms-render";
 import ContactForm from "./contact-form";
 import { embedSrc } from "./cms-embeds";
+import { EXTRA_BLOCK_TYPES, ExtraBlock } from "./cms-blocks-extra";
 
 function paragraphs(text?: string) {
   return (text ?? "").split(/\n\s*\n/).filter(Boolean);
@@ -85,6 +86,7 @@ export default function CmsPageBuilder({ sections }: { sections: CmsPageBlock[] 
         ...(section.textAlign ? { textAlign: section.textAlign } : {}),
         ...(section.spacing === "compact" ? { paddingBlock: "32px" } : section.spacing === "generous" ? { paddingBlock: "clamp(72px, 10vw, 130px)" } : {}),
       };
+      if (EXTRA_BLOCK_TYPES.includes(section.type)) return <ExtraBlock key={section.id} section={section} style={style} />;
       if (section.type === "gallery") return <section className="cms-builder-section cms-builder-gallery" key={section.id} style={style}><SectionHead section={section} /><div className="cms-builder-gallery-grid">{(section.items ?? []).map((item, index) => <CmsGalleryImage key={`${section.id}-g-${index}`} item={item} sectionId={section.id} index={index} />)}</div></section>;
       if (section.type === "logos") return <section className="cms-builder-section cms-builder-logos" key={section.id} style={style}><SectionHead section={section} /><div className="cms-builder-logo-row">{(section.items ?? []).map((item, index) => <CmsLogo key={`${section.id}-l-${index}`} item={item} />)}</div></section>;
       if (section.type === "steps") return <section className="cms-builder-section cms-builder-steps" key={section.id} style={style}><SectionHead section={section} /><ol className="cms-builder-step-list">{(section.items ?? []).map((item, index) => <li key={`${section.id}-s-${index}`}><b>{item.label || String(index + 1).padStart(2, "0")}</b><div>{item.title && <h3><Md text={item.title} /></h3>}{paragraphs(item.body).map((paragraph, i) => <p key={i}><Md text={paragraph} /></p>)}</div></li>)}</ol>{section.linkLabel && safeCmsHref(section.linkUrl ?? "") && <Link className="reference-pill" href={safeCmsHref(section.linkUrl ?? "")}><Md text={section.linkLabel} /></Link>}</section>;

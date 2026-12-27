@@ -3,11 +3,17 @@
 import type { CmsNavigationItem, CmsPageBlock, CmsPageBlockItem } from "../cms-content";
 import CmsMediaField from "../cms-media-field";
 import { EMBED_HELP, embedSrc } from "../cms-embeds";
+import { BuilderSectionFields2027, SECTION_TYPES_2027 } from "./builder-sections-2027";
 
 type Props = { block: CmsPageBlock; update: (patch: Partial<CmsPageBlock>) => void };
 
 /** Editor fields for the gallery, logo strip, process steps, embed and contact form sections. */
 export default function BuilderExtraFields({ block, update }: Props) {
+  if (SECTION_TYPES_2027.includes(block.type)) return <BuilderSectionFields2027 block={block} update={update} />;
+  return <BuilderExtraFieldsInner block={block} update={update} />;
+}
+
+function BuilderExtraFieldsInner({ block, update }: Props) {
   const items = block.items ?? [];
   const setItem = (index: number, patch: Partial<CmsPageBlockItem>) => update({ items: items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
   const removeItem = (index: number) => update({ items: items.filter((_, i) => i !== index) });
