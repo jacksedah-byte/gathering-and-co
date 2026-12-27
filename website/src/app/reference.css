@@ -717,3 +717,11 @@ html[data-theme="dark"] .founder-story { background: rgb(20 36 54); color: rgb(2
 /* Header search link */
 .site-header.route-header .desktop-nav a.header-search-link { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 1px solid rgba(250,245,240,.28); border-radius: 50%; color: rgba(250,245,240,.9); }
 .site-header.route-header .desktop-nav a.header-search-link:hover, .site-header.route-header .desktop-nav a.header-search-link:focus-visible { border-color: var(--ref-green); color: var(--ref-green); }
+
+/* Footer: contact lines and social links with animated icons. */
+.route-footer .footer-icon-link { display: inline-flex; align-items: center; gap: 10px; }
+.route-footer .footer-icon-link [data-useanimations] { flex: none; color: var(--ref-green); }
+.route-footer .footer-socials { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.route-footer .footer-social-icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid rgba(250, 245, 240, .22); border-radius: 50%; color: var(--ref-paper); transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease; }
+.route-footer .footer-social-icon:hover, .route-footer .footer-social-icon:focus-visible { background: var(--ref-green); border-color: var(--ref-green); color: #172c42; transform: translateY(-2px); }
+.cms-nav-icon [data-useanimations], .cms-quick [data-useanimations] { display: block; }

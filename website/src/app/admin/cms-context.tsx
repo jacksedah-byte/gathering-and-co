@@ -45,6 +45,17 @@ export type SectionId =
   | "activity";
 
 export type NavItem = { id: SectionId; label: string; icon: string; area?: string; ownerOnly?: boolean };
+
+/** Animated icon for each CMS section (see ../animated-icon). The text glyph in NAV is the fallback. */
+export const NAV_ICONS: Partial<Record<SectionId, import("../animated-icon").IconName>> = {
+  overview: "home", pages: "fileText", homepage: "layout", heroes: "image", services: "briefcase", experiences: "star",
+  platforms: "layers", insights: "bookOpen", sections: "columns", events: "calendar", registrations: "checkCircle",
+  speakers: "microphone", galleries: "camera", team: "users", testimonials: "messageSquare", partners: "award",
+  packages: "package", appearances: "microphone2", opportunities: "zap", applications: "edit", downloads: "download",
+  press: "rss", faqs: "help", media: "folder", enquiries: "inbox", people: "user", subscribers: "mail", newsletter: "send",
+  forms: "clipboard", analytics: "barChart", design: "penTool", settings: "settings", seo: "globe", redirects: "cornerUpRight",
+  sitemap: "grid", health: "activity", access: "lock", privacy: "shield", connections: "link", bin: "trash2", activity: "clock",
+};
 export type NavGroup = { label: string | null; items: NavItem[] };
 
 export const NAV: NavGroup[] = [

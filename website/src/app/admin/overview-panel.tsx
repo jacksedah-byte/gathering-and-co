@@ -1,10 +1,13 @@
 "use client";
 
+import { IconTrigger } from "../animated-icon";
+import type React from "react";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { COLLECTIONS, isCollectionKey } from "../../../convex/collections";
 import { useCms, type SectionId } from "./cms-context";
+import { NAV_ICONS } from "./cms-context";
 import { Button, Card, EmptyState, PageHeader, Skeleton, StatusPill, dateTime, relativeTime, useNow } from "./cms-ui";
 
 function greeting(now: number) {
@@ -113,9 +116,9 @@ export function OverviewPanel() {
 
       <Card title="Quick actions">
         <div className="cms-quick-grid">
-          {quick.filter((item) => role !== "Viewer" && canEdit(item.area)).map((item) => <button type="button" key={item.label} className="cms-quick" onClick={() => navigate(item.section, item.item ?? null)}>
-            <span aria-hidden="true">{item.icon}</span>{item.label}
-          </button>)}
+          {quick.filter((item) => role !== "Viewer" && canEdit(item.area)).map((item) => <IconTrigger key={item.label} name={NAV_ICONS[item.section] ?? "edit"} size={22}>{(props, icon) => <button type="button" {...props} className="cms-quick" onClick={(event) => { (props.onClick as ((e: React.MouseEvent) => void) | undefined)?.(event); navigate(item.section, item.item ?? null); }}>
+            <span aria-hidden="true">{icon}</span>{item.label}
+          </button>}</IconTrigger>)}
           {role === "Viewer" && <p className="cms-quiet">You have view-only access.</p>}
         </div>
       </Card>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type React from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useCmsAuth } from "../cms-runtime-provider";
@@ -17,8 +18,10 @@ import {
   type CmsContextValue,
   type CmsViewer,
   type SectionId,
+  NAV_ICONS,
 } from "./cms-context";
 import { CollectionPanel } from "./collection-panel";
+import { AnimatedIcon, IconTrigger } from "../animated-icon";
 import { OverviewPanel } from "./overview-panel";
 import { EnquiriesPanel } from "./enquiries-panel";
 import PeoplePanel from "./people-panel";
@@ -170,21 +173,7 @@ function CmsShell({ viewer }: { viewer: CmsViewer }) {
                 const active = item.id === location.section;
                 const locked = role === "Viewer" || (role === "Editor" && item.area && sections && !sections.includes(item.area));
                 return <li key={item.id}>
-                  <a
-                    href={`/admin?s=${item.id}`}
-                    className={active ? "cms-nav-item cms-nav-active" : "cms-nav-item"}
-                    aria-current={active ? "page" : undefined}
-                    onClick={(event) => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-                      event.preventDefault();
-                      void go(item.id, null);
-                    }}
-                  >
-                    <span className="cms-nav-icon" aria-hidden="true">{item.icon}</span>
-                    <span className="cms-nav-text">{item.label}</span>
-                    {locked && <span className="cms-nav-lock" title="View only">◔</span>}
-                    {Boolean(badges[item.id]) && <span className="cms-nav-badge" aria-label={`${badges[item.id]} need attention`}>{badges[item.id]}</span>}
-                  </a>
+                  <NavEntry id={item.id} label={item.label} glyph={item.icon} active={active} locked={Boolean(locked)} badge={badges[item.id]} onGo={() => void go(item.id, null)} />
                 </li>;
               })}
             </ul>
@@ -297,7 +286,7 @@ function JumpMenu({ onClose, onGo, isOwner }: { onClose: () => void; onGo: (id: 
     <ul className="cms-jump-list" role="listbox" aria-label="Results">
       {items.map((item, itemIndex) => <li key={item.id} role="option" aria-selected={itemIndex === index}>
         <button type="button" className={itemIndex === index ? "cms-jump-active" : ""} onMouseEnter={() => setIndex(itemIndex)} onClick={() => choose(itemIndex)}>
-          <span aria-hidden="true">{item.icon}</span>{item.label}<small>{NAV.find((group) => group.items.includes(item))?.label ?? ""}</small>
+          <span aria-hidden="true">{NAV_ICONS[item.id] ? <AnimatedIcon name={NAV_ICONS[item.id]!} size={16} interaction="hover-replay" /> : item.icon}</span>{item.label}<small>{NAV.find((group) => group.items.includes(item))?.label ?? ""}</small>
         </button>
       </li>)}
       {hits.map((hit, hitIndex) => {
@@ -318,4 +307,29 @@ function JumpMenu({ onClose, onGo, isOwner }: { onClose: () => void; onGo: (id: 
 export function BrandMark() {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src="/brand/logo-circle-white-green.svg" alt="" width={30} height={30} />;
+}
+
+/** One CMS navigation link; its animated icon plays when the link is hovered or focused. */
+function NavEntry({ id, label, glyph, active, locked, badge, onGo }: { id: SectionId; label: string; glyph: string; active: boolean; locked: boolean; badge?: number; onGo: () => void }) {
+  const iconName = NAV_ICONS[id];
+  const onNav = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    onGo();
+  };
+  const body = (props: Record<string, unknown>, icon: React.ReactNode) => (
+    <a
+      {...props}
+      href={`/admin?s=${id}`}
+      className={active ? "cms-nav-item cms-nav-active" : "cms-nav-item"}
+      aria-current={active ? "page" : undefined}
+      onClick={(event) => { (props.onClick as ((e: React.MouseEvent) => void) | undefined)?.(event); onNav(event); }}
+    >
+      <span className="cms-nav-icon" aria-hidden="true">{icon}</span>
+      <span className="cms-nav-text">{label}</span>
+      {locked && <span className="cms-nav-lock" title="View only">◔</span>}
+      {Boolean(badge) && <span className="cms-nav-badge" aria-label={`${badge} need attention`}>{badge}</span>}
+    </a>
+  );
+  return iconName ? <IconTrigger name={iconName} size={18}>{(props, icon) => body(props, icon)}</IconTrigger> : body({}, glyph);
 }

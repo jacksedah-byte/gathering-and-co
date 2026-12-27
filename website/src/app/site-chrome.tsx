@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatedIcon, IconTrigger, socialIcon } from "./animated-icon";
 import { ClosingCtaSection } from "./closing-cta-section";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -201,22 +202,29 @@ export function SiteFooter() {
         )}
         <div className="footer-column footer-contact">
           <p className="footer-column-title">Connect</p>
-          {settings.email && <a href={`mailto:${settings.email}`}><Md text={settings.email} /></a>}
-          {settings.partnershipsEmail && <a href={`mailto:${settings.partnershipsEmail}`}><Md text={settings.partnershipsEmail} /></a>}
-          {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}><Md text={settings.phone} /></a>}
-          {settings.whatsappNumber && whatsappHref(settings.whatsappNumber) && <a href={whatsappHref(settings.whatsappNumber)} target="_blank" rel="noopener noreferrer">WhatsApp us</a>}
+          {settings.email && <IconTrigger name="mail" size={18}>{(p, icon) => <a {...p} className="footer-icon-link" href={`mailto:${settings.email}`}>{icon}<Md text={settings.email} /></a>}</IconTrigger>}
+          {settings.partnershipsEmail && <IconTrigger name="mail" size={18}>{(p, icon) => <a {...p} className="footer-icon-link" href={`mailto:${settings.partnershipsEmail}`}>{icon}<Md text={settings.partnershipsEmail} /></a>}</IconTrigger>}
+          {settings.phone && <IconTrigger name="phone" size={18}>{(p, icon) => <a {...p} className="footer-icon-link" href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{icon}<Md text={settings.phone} /></a>}</IconTrigger>}
+          {settings.whatsappNumber && whatsappHref(settings.whatsappNumber) && <IconTrigger name="messageCircle" size={18}>{(p, icon) => <a {...p} className="footer-icon-link" href={whatsappHref(settings.whatsappNumber)} target="_blank" rel="noopener noreferrer">{icon}WhatsApp us</a>}</IconTrigger>}
           {!settings.email && !settings.phone && <Link href="/contact">Send an enquiry</Link>}
           {socials.length > 0 && (
             <div className="footer-socials" aria-label="Social links">
               {socials.map((social) => (
-                <a
-                  key={`${social.label}-${social.href}`}
-                  href={safeCmsHref(social.href)}
-                  target={social.href.startsWith("https://") ? "_blank" : undefined}
-                  rel={social.href.startsWith("https://") ? "noreferrer" : undefined}
-                >
-                  <Md text={social.label} />
-                </a>
+                <IconTrigger key={`${social.label}-${social.href}`} name={socialIcon(social.label, social.href)} size={20} interaction="hover-loop">
+                  {(p, icon) => (
+                    <a
+                      {...p}
+                      className="footer-social-icon"
+                      href={safeCmsHref(social.href)}
+                      target={social.href.startsWith("https://") ? "_blank" : undefined}
+                      rel={social.href.startsWith("https://") ? "noreferrer" : undefined}
+                      aria-label={social.label}
+                      title={social.label}
+                    >
+                      {icon}
+                    </a>
+                  )}
+                </IconTrigger>
               ))}
             </div>
           )}
@@ -227,7 +235,7 @@ export function SiteFooter() {
       <FooterNewsletter />
       <div className="footer-visit">
         <p className="footer-column-title">Visit</p>
-        {settings.location && <p className="footer-location"><Md text={settings.location} /></p>}
+        {settings.location && <p className="footer-location footer-icon-link"><AnimatedIcon name="mapPin" size={18} interaction="hover-replay" /><Md text={settings.location} /></p>}
         {settings.hours && <p><Md text={settings.hours} /></p>}
       </div>
     </div>
