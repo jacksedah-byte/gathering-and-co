@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { SiteFooter, SiteHeader } from "./site-chrome";
 import ScrollScenes from "./scroll-scenes";
+import SitePolish from "./site-polish";
 import { useCmsPage } from "./use-cms-page";
 import CmsPageBuilder from "./cms-page-builder";
 import PartnersCarousel, { ClientsWall } from "./partners-carousel";
@@ -175,5 +176,6 @@ export default function HomeExperience({ data }: { data: HomeData }) {
     </main>
     <SiteFooter />
     <ScrollScenes key={sceneKey} />
+    <SitePolish />
   </div>;
 }

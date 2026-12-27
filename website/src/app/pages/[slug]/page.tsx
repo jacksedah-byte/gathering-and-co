@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useParams } from "next/navigation";
 import { SiteFooter, SiteHeader } from "../../site-chrome";
 import ScrollScenes from "../../scroll-scenes";
+import SitePolish from "../../site-polish";
 import { useCmsPage } from "../../use-cms-page";
 import CmsPageBuilder from "../../cms-page-builder";
 import { safeCmsHref } from "../../cms-content";
@@ -44,6 +45,7 @@ function CmsCreatedPageInner() {
     </main>
     <SiteFooter />
     <ScrollScenes />
+    <SitePolish />
   </>;
 }
 
