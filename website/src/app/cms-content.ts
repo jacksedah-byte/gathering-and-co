@@ -100,7 +100,7 @@ export const DEFAULT_CMS_DESIGN: CmsDesignSettings = {
   headerActionLabel: "Start a conversation",
   headerActionUrl: "/start-a-project",
   footerTagline: "Good things happen when people come together.",
-  footerCopyright: "© 2026 The Gathering & Co.",
+  footerCopyright: "© 2026 The Gathering & Co. · A trading name of Kusanyiko Events (BN-EOSBKW8Z)",
   footerPrivacyUrl: "/privacy-policy",
   footerTermsUrl: "/terms-and-conditions",
   showAdminFooterLink: true,

@@ -48,9 +48,36 @@ async function replaceEmailIn(ctx: MutationCtx, table: "siteSettings" | "cmsReco
   return changed;
 }
 
+/** The registered business behind the brand, from the Business Name Registration Certificate (28 December 2026). */
+const REGISTERED_TEXT: [string, string][] = [
+  ['This website is run by The Gathering & Co. (“we”, “us”), based in Nairobi, Kenya.', 'This website is run by The Gathering & Co. (“we”, “us”), the brand name of Kusanyiko Events, a business name registered in Kenya under the Registration of Business Names Act (Cap. 499), No. BN-EOSBKW8Z, of P.O. Box 29721-00505, Ngong Road, Nairobi.'],
+  ['This website is run by The Gathering & Co., based in Nairobi, Kenya.', 'This website is run by The Gathering & Co., the brand name of Kusanyiko Events, a business name registered in Kenya under the Registration of Business Names Act (Cap. 499), No. BN-EOSBKW8Z, of P.O. Box 29721-00505, Ngong Road, Nairobi.'],
+];
+const OLD_FOOTER = '© 2026 The Gathering & Co.';
+const NEW_FOOTER = '© 2026 The Gathering & Co. · A trading name of Kusanyiko Events (BN-EOSBKW8Z)';
+
 export const apply = internalMutation({
   args: {},
   handler: async (ctx) => {
+    await once(ctx, "content-update:2026-12-29:registered-business-name", async () => {
+      let pages = 0;
+      for (const slug of ["privacy-policy", "terms-and-conditions"]) {
+        const entry = await ctx.db.query("entries").withIndex("by_collection_slug", (q) => q.eq("collection", "sections").eq("slug", slug)).first();
+        const body = typeof entry?.data?.body === "string" ? (entry.data.body as string) : "";
+        let next = body;
+        for (const [from, to] of REGISTERED_TEXT) next = next.split(from).join(to);
+        if (entry && next !== body && (await patchEntry(ctx, "sections", slug, { body: next }))) pages++;
+      }
+      // Footer line, only where it still reads as originally set.
+      const design = await ctx.db.query("cmsDesign").withIndex("by_key", (q) => q.eq("key", "global")).first();
+      let footer = false;
+      if (design && design.settings.footerCopyright === OLD_FOOTER) {
+        await ctx.db.patch(design._id, { settings: { ...design.settings, footerCopyright: NEW_FOOTER }, updatedAt: Date.now(), updatedBy: ACTOR });
+        footer = true;
+      }
+      await logActivity(ctx, ACTOR, "Updated", "Website", "Registered business name", `Kusanyiko Events (BN-EOSBKW8Z) added to ${pages} legal page(s)${footer ? " and the footer" : ""}`);
+      await scheduleRevalidate(ctx, ["design", "site", "collection:sections", "collection:*"]);
+    });
     await once(ctx, "content-update:2026-11-26:hello-email", async () => {
       let changed = 0;
       for (const table of ["siteSettings", "cmsRecords", "entries", "forms", "cmsDesign", "partnerSettings", "replyTemplates", "cmsSettings"] as const) changed += await replaceEmailIn(ctx, table);
