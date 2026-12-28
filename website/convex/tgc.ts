@@ -125,6 +125,13 @@ export async function emit(ctx: MutationCtx, to: SystemName | SystemName[], type
   }
 }
 
+/** Sends only when that system is connected, so nothing waits in the outbox for a system we never joined. */
+export async function emitIfConnected(ctx: MutationCtx, to: SystemName, type: string, payload: unknown) {
+  const row = await ctx.db.query("tgcSettings").first();
+  if (!row?.peers?.some((p: { name: string }) => p.name === to)) return;
+  await emit(ctx, to, type, payload);
+}
+
 /**
  * Something the Knowledge Hub copies into its documents changed on the site (team, services,
  * platforms, experiences, figures, contact details). One message per minute at most.

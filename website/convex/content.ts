@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { entryStatus } from "./schema";
+import { emitIfConnected } from "./tgc";
 import {
   COLLECTIONS,
   isCollectionKey,
@@ -946,6 +947,32 @@ const saveArgs = {
   data: v.any(),
 };
 
+/* ------------------------------------------------------------------ */
+/* Social Studio: new public items become ideas to promote             */
+/* ------------------------------------------------------------------ */
+
+const STUDIO_PATHS: Record<string, string | null> = {
+  insights: "/insights/", events: "/events/", press: "/press/", galleries: "/gallery/",
+  opportunities: "/opportunities/", experiences: "/experiences/", testimonials: null, appearances: null,
+};
+
+async function tellStudio(ctx: MutationCtx, entry: { collection: string; title: string; slug: string; data?: unknown }) {
+  if (!(entry.collection in STUDIO_PATHS)) return;
+  const data = (entry.data ?? {}) as Record<string, unknown>;
+  const text = (k: string) => (typeof data[k] === "string" ? (data[k] as string).trim() : "");
+  const base = (process.env.SITE_URL || "https://thegatheringandco.online").replace(/\/+$/, "");
+  const path = STUDIO_PATHS[entry.collection];
+  await emitIfConnected(ctx, "social", "content.published", {
+    ref: `${entry.collection}:${entry.slug}`,
+    collection: entry.collection,
+    title: entry.title,
+    url: path ? `${base}${path}${entry.slug}` : base,
+    summary: (text("excerpt") || text("summary") || text("shortDescription") || text("description") || text("quote")).slice(0, 400) || null,
+    date: text("date") || text("startDate") || text("startsOn") || null,
+    venue: text("venue") || text("location") || null,
+  });
+}
+
 export const saveEntry = mutation({
   args: saveArgs,
   handler: async (ctx, args) => {
@@ -1045,6 +1072,7 @@ export const saveEntry = mutation({
         ? args.status === "Published" ? "Published" : args.status === "Scheduled" ? "Scheduled" : args.status === "Review" ? "Submitted for review" : args.status === "Archived" ? "Archived" : "Unpublished"
         : "Updated";
     await logActivity(ctx, identity.email, action, def.singular, title);
+    if (args.status === "Published" && existing?.status !== "Published" && !existing?.publishedAt) await tellStudio(ctx, { collection: args.collection, title, slug, data });
     if (existing?.status === "Published" || args.status === "Published") {
       await scheduleRevalidate(ctx, revalidateTagsFor({ collection: args.collection, slug }, existing?.slug));
     }
@@ -1078,6 +1106,7 @@ export const setEntryStatus = mutation({
       updatedBy: identity.email,
     });
     await syncSchedule(ctx, id);
+    if (status === "Published" && !entry.publishedAt) await tellStudio(ctx, entry);
     await logActivity(ctx, identity.email, status === "Published" ? "Published" : status === "Scheduled" ? "Scheduled" : status === "Archived" ? "Archived" : status === "Review" ? "Submitted for review" : "Unpublished", def.singular, entry.title);
     await scheduleRevalidate(ctx, revalidateTagsFor(entry));
   },
@@ -1162,6 +1191,7 @@ export const bulkEntries = mutation({
         if (problems.length || entry.pending) { skipped += 1; continue; }
         await saveEntryRevision(ctx, entry, identity.email);
         await ctx.db.patch(id, { status: "Published", publishedAt: entry.publishedAt ?? Date.now(), updatedAt: Date.now(), updatedBy: identity.email });
+        if (!entry.publishedAt) await tellStudio(ctx, entry);
         await scheduleRevalidate(ctx, revalidateTagsFor(entry));
       } else if (action === "unpublish") {
         if (entry.status !== "Published") continue;
@@ -1276,6 +1306,7 @@ export const applySchedule = internalMutation({
       if (entry.status !== "Scheduled" || !entry.publishAt || entry.publishAt > now + 1000) return;
       await ctx.db.patch(id, { status: "Published", publishedAt: now, scheduledJob: undefined, updatedAt: now });
       await logActivity(ctx, "Schedule", "Published", def?.singular ?? entry.collection, entry.title);
+      if (!entry.publishedAt) await tellStudio(ctx, entry);
     } else {
       if (!entry.unpublishAt || entry.unpublishAt > now + 1000) return;
       await ctx.db.patch(id, { status: "Archived", unpublishAt: undefined, unpublishJob: undefined, updatedAt: now });
